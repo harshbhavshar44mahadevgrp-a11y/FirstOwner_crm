@@ -56,7 +56,7 @@ export type OfficeNetConfig = {
 export const DEFAULT_CONFIG: OfficeNetConfig = {
   enabled: true,
   roles: ["employee"],
-  allowPrivate: true,        // safe default — proxy setup verify hone tak
+  allowPrivate: false,        // Strict office network verification (home/personal IPs blocked)
 };
 
 /* ── env-based rules (optional) ───────────────────────────────────────────────

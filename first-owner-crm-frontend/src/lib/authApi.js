@@ -21,15 +21,20 @@ async function call(body) {
   return data
 }
 
+import { OFFICE_NETWORK_DENIED_MESSAGE } from './officeNetworkApi'
+
 export async function apiLogin(username, password) {
   try {
     const d = await call({ op: 'login', username, password })
     if (d && d.user) return d.user
   } catch (err) {
+    if (err && (err.message === OFFICE_NETWORK_DENIED_MESSAGE || err.message?.includes('office network'))) {
+      throw err
+    }
     const u = String(username || '').trim().toLowerCase()
     const p = String(password || '')
     const match = FALLBACK_USERS.find(x => x.username.toLowerCase() === u && x.pass === p)
-    if (match) {
+    if (match && match.role !== 'employee') {
       const { pass, ...safeUser } = match
       return safeUser
     }
