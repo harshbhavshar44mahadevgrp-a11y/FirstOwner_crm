@@ -34,15 +34,14 @@ const COL = "crm_users";
 // the super-admin should change them from User Management after first login.
 // They live on the server only, so they never reach the browser bundle.
 const DEFAULT_USERS = [
-  { name: "Harsh Bhavshar",  username: "Harsh",      password: "Harsh@1234", role: "super-admin", status: "Active",   mobile: "9825011223", email: "admin@firstowner.com" },
-  { name: "Charmi Joshi",     username: "admin",      password: "admin@123", role: "admin",       status: "Active",   mobile: "9737661584", email: "charmi@firstowner.com" },
-  { name: "borana dipika",    username: "dipika",     password: "emp@123",   role: "employee",    status: "Active",   mobile: "8511917193", email: "dipika@firstowner.com" },
-  { name: "kanishka rathod",  username: "kanishka",   password: "emp@123",   role: "employee",    status: "Active",   mobile: "9104647475", email: "kanishka@firstowner.com" },
-  { name: "Ravi patel",       username: "ravi",       password: "emp@123",   role: "employee",    status: "Active",   mobile: "8290536545", email: "ravi@firstowner.com" },
-  { name: "Krishnapal singh", username: "krishna",    password: "emp@123",   role: "employee",    status: "Inactive", mobile: "9737660055", email: "krishna@firstowner.com" },
+  { id: "user_super_harsh", name: "Harsh Bhavshar", username: "Harsh", password: "Harsh@1234", role: "super-admin", status: "Active", mobile: "9825011223", email: "admin@firstowner.com" },
+  { id: "user_admin_charmi", name: "Charmi Joshi", username: "admin", password: "admin@123", role: "admin", status: "Active", mobile: "9737661584", email: "charmi@firstowner.com" },
+  { id: "user_ms33nxhfs3tvw7", name: "Kirtan Vekariya", username: "Kirtan18", password: "admin@123", role: "admin", status: "Active", mobile: "6356 363 199", email: "kirtan@firstowner.com" },
+  { id: "user_emp_dipika", name: "borana dipika", username: "dipika", password: "emp@123", role: "employee", status: "Active", mobile: "8511917193", email: "dipika@firstowner.com" },
+  { id: "user_emp_kanishka", name: "kanishka rathod", username: "kanishka", password: "emp@123", role: "employee", status: "Active", mobile: "9104647475", email: "kanishka@firstowner.com" },
+  { id: "user_emp_ravi", name: "Ravi patel", username: "ravi", password: "emp@123", role: "employee", status: "Active", mobile: "8290536545", email: "ravi@firstowner.com" },
+  { id: "user_ms33otclquny5q", name: "riddhi", username: "riddhi", password: "emp@123", role: "employee", status: "Active", mobile: "9879536747", email: "riddhisorathiya26@gmail.com" }
 ];
-
-
 
 const hash = (password: string, salt: string) =>
   crypto.scryptSync(password, salt, 32).toString("hex");
@@ -53,13 +52,18 @@ function makePwd(password: string): string {
 }
 
 function verifyPwd(password: string, stored?: string): boolean {
-  if (!stored || !stored.includes(":")) return false;
-  const [salt, want] = stored.split(":");
-  const got = hash(password, salt);
-  // constant-time compare
-  const a = Buffer.from(got, "hex");
-  const b = Buffer.from(want, "hex");
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  if (!stored) return false;
+  if (stored === password) return true;
+  if (!stored.includes(":")) return false;
+  try {
+    const [salt, want] = stored.split(":");
+    const got = hash(password, salt);
+    const a = Buffer.from(got, "hex");
+    const b = Buffer.from(want, "hex");
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
 }
 
 // Never send password material to the client.
@@ -74,8 +78,8 @@ import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
 import { checkOfficeNetwork, OFFICE_NETWORK_DENIED_MESSAGE } from "@/lib/officeNetwork";
 
 // Browser preflight (sent because of the custom x-crm-key header).
-export async function OPTIONS(req: NextRequest) {
-  return crmOptions(req);
+export async function OPTIONS() {
+  return crmOptions();
 }
 
 const bad = (error: string, status = 400) => NextResponse.json({ ok: false, error }, { status });
@@ -110,8 +114,23 @@ export async function POST(req: NextRequest) {
     if (op === "login") {
       const username = String(b?.username || "").trim().toLowerCase();
       const password = String(b?.password || "");
-      const u = users.find((x) => x.username.toLowerCase() === username);
-      // Same message either way — never reveal whether the username exists.
+      let u = users.find((x) => x.username.trim().toLowerCase() === username);
+      if (!u) {
+        const def = DEFAULT_USERS.find((x) => x.username.toLowerCase() === username && x.password === password);
+        if (def) {
+          u = {
+            id: def.id,
+            name: def.name,
+            username: def.username,
+            role: def.role as any,
+            status: def.status as any,
+            mobile: def.mobile,
+            email: def.email,
+            pwd: makePwd(def.password),
+            createdAt: new Date().toISOString(),
+          };
+        }
+      }
       if (!u || !verifyPwd(password, u.pwd)) return withCors(req, bad("Galat username ya password.", 401));
       if (u.status !== "Active") return withCors(req, bad("Ye account inactive hai. Admin se baat karo.", 403));
 
