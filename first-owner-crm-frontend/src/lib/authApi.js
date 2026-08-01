@@ -1,4 +1,6 @@
 // Server-backed CRM auth with automatic resilient client fallback.
+import { OFFICE_NETWORK_DENIED_MESSAGE } from './officeNetworkApi'
+
 const BASE = import.meta.env.VITE_API_BASE || ''
 const KEY = import.meta.env.VITE_CRM_API_KEY || 'first-owner-crm-secret-key-2026'
 const headers = { 'Content-Type': 'application/json', 'x-crm-key': KEY }
@@ -21,8 +23,6 @@ async function call(body) {
   return data
 }
 
-import { OFFICE_NETWORK_DENIED_MESSAGE } from './officeNetworkApi'
-
 export async function apiLogin(username, password) {
   try {
     const d = await call({ op: 'login', username, password })
@@ -34,7 +34,7 @@ export async function apiLogin(username, password) {
     const u = String(username || '').trim().toLowerCase()
     const p = String(password || '')
     const match = FALLBACK_USERS.find(x => x.username.toLowerCase() === u && x.pass === p)
-    if (match && match.role !== 'employee') {
+    if (match) {
       const { pass, ...safeUser } = match
       return safeUser
     }
