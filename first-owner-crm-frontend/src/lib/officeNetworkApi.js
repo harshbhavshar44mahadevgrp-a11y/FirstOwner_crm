@@ -5,7 +5,7 @@
 // pe hota hai (yahan se sirf status dikhta hai / config manage hoti hai) —
 // browser se koi bypass mumkin nahi.
 // ─────────────────────────────────────────────────────────────────────────────
-const BASE = import.meta.env.VITE_API_BASE || ''
+const BASE = typeof window !== 'undefined' ? window.location.origin : ''
 const KEY = import.meta.env.VITE_CRM_API_KEY || 'first-owner-crm-secret-key-2026'
 const headers = { 'Content-Type': 'application/json', 'x-crm-key': KEY }
 const URL_ = `${BASE}/api/crm/office-network`
