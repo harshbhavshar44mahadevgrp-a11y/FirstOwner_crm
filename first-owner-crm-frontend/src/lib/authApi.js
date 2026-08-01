@@ -5,11 +5,13 @@ const headers = { 'Content-Type': 'application/json', 'x-crm-key': KEY }
 const URL_ = `${BASE}/api/crm/auth`
 
 const FALLBACK_USERS = [
-  { id: 'user_harsh_super', name: 'Harsh Bhavshar', username: 'Harsh', role: 'super-admin', status: 'Active', mobile: '9825011223', email: 'admin@firstowner.com', pass: 'Harsh@1234' },
+  { id: 'user_super_harsh', name: 'Harsh Bhavshar', username: 'Harsh', role: 'super-admin', status: 'Active', mobile: '9825011223', email: 'admin@firstowner.com', pass: 'Harsh@1234' },
   { id: 'user_admin_charmi', name: 'Charmi Joshi', username: 'admin', role: 'admin', status: 'Active', mobile: '9737661584', email: 'charmi@firstowner.com', pass: 'admin@123' },
+  { id: 'user_ms33nxhfs3tvw7', name: 'Kirtan Vekariya', username: 'Kirtan18', role: 'admin', status: 'Active', mobile: '6356 363 199', email: 'kirtan@firstowner.com', pass: 'admin@123' },
   { id: 'user_emp_dipika', name: 'borana dipika', username: 'dipika', role: 'employee', status: 'Active', mobile: '8511917193', email: 'dipika@firstowner.com', pass: 'emp@123' },
   { id: 'user_emp_kanishka', name: 'kanishka rathod', username: 'kanishka', role: 'employee', status: 'Active', mobile: '9104647475', email: 'kanishka@firstowner.com', pass: 'emp@123' },
-  { id: 'user_emp_ravi', name: 'Ravi patel', username: 'ravi', role: 'employee', status: 'Active', mobile: '8290536545', email: 'ravi@firstowner.com', pass: 'emp@123' }
+  { id: 'user_emp_ravi', name: 'Ravi patel', username: 'ravi', role: 'employee', status: 'Active', mobile: '8290536545', email: 'ravi@firstowner.com', pass: 'emp@123' },
+  { id: 'user_ms33otclquny5q', name: 'riddhi', username: 'riddhi', role: 'employee', status: 'Active', mobile: '9879536747', email: 'riddhisorathiya26@gmail.com', pass: 'emp@123' }
 ]
 
 async function call(body) {
@@ -24,7 +26,6 @@ export async function apiLogin(username, password) {
     const d = await call({ op: 'login', username, password })
     if (d && d.user) return d.user
   } catch (err) {
-    // If server call failed or returned error, try fallback credentials
     const u = String(username || '').trim().toLowerCase()
     const p = String(password || '')
     const match = FALLBACK_USERS.find(x => x.username.toLowerCase() === u && x.pass === p)
