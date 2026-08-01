@@ -9,9 +9,27 @@
     "createdBy": "user_superadmin"
   },
   {
+    "id": "ip_wifi_broadband_subnet",
+    "label": "Office Broadband IP Subnet (110.226.*)",
+    "value": "110.226.*",
+    "status": "Active",
+    "note": "Office Wi-Fi broadband ISP dynamic subnet",
+    "createdAt": "2026-08-01T12:30:00.000Z",
+    "createdBy": "user_superadmin"
+  },
+  {
+    "id": "ip_wifi_broadband_range",
+    "label": "Office ISP Network Range (110.*)",
+    "value": "110.*",
+    "status": "Active",
+    "note": "Office Wi-Fi ISP range",
+    "createdAt": "2026-08-01T12:30:00.000Z",
+    "createdBy": "user_superadmin"
+  },
+  {
     "id": "ip_wifi_subnet_02",
-    "label": "Office Local Network (LAN / Subnet)",
-    "value": "192.168.1.*",
+    "label": "Office Local Network (LAN / 192.168.*)",
+    "value": "192.168.*",
     "status": "Active",
     "note": "Office Wi-Fi local router subnet range",
     "createdAt": "2026-08-01T07:26:30.000Z",
