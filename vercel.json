@@ -1,6 +1,6 @@
 {
   "version": 2,
   "framework": "nextjs",
-  "buildCommand": "cd first-owner-crm-frontend && npx vite build && cd ../first-owner-crm-backend && npx next build",
+  "buildCommand": "cd .. ; cd first-owner-crm-frontend ; npx vite build ; cd ../first-owner-crm-backend ; npx next build",
   "outputDirectory": "first-owner-crm-backend/.next"
 }
