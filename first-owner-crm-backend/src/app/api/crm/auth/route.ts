@@ -90,7 +90,22 @@ export async function POST(req: NextRequest) {
   try {
     const b = await req.json();
     const op = String(b?.op || "");
-    const users = readAll<CrmUser>(COL);
+    let users = readAll<CrmUser>(COL);
+    if (!users || !users.length) {
+      const rows: CrmUser[] = DEFAULT_USERS.map((u: any, i: number) => ({
+        id: String(u.id ?? genId("user_")),
+        name: String(u.name || "User"),
+        username: String(u.username || `user${i}`),
+        role: u.role || "employee",
+        status: u.status === "Inactive" ? "Inactive" : "Active",
+        mobile: u.mobile || "",
+        email: u.email || "",
+        pwd: makePwd(String(u.password || "changeme")),
+        createdAt: new Date().toISOString(),
+      }));
+      writeAll(COL, rows);
+      users = rows;
+    }
 
     if (op === "login") {
       const username = String(b?.username || "").trim().toLowerCase();
