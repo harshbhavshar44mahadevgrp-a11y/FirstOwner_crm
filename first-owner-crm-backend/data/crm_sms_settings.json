@@ -1,0 +1,22 @@
+[
+  {
+    "automation": false,
+    "provider": "",
+    "httpMethod": "GET",
+    "countryCode": "91",
+    "senderId": "",
+    "dltTemplateId": "",
+    "apiKey": "",
+    "apiUrlTemplate": "",
+    "postBodyTemplate": "",
+    "registrationSms": false,
+    "paymentSms": false,
+    "bookingConfirmSms": false,
+    "registrationTemplate": "",
+    "paymentTemplate": "",
+    "bookingConfirmTemplate": "",
+    "id": "sms_settings_ms32n87p2p8fn9",
+    "createdAt": "2026-07-27T10:15:57.012Z",
+    "updatedAt": "2026-07-27T10:16:03.781Z"
+  }
+]

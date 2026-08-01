@@ -1,0 +1,101 @@
+import { Crown, ShieldCheck, UserRound } from 'lucide-react'
+
+/*
+ * Role-based access control for First Owner CRM.
+ * `nav: 'all'` = every sidebar item. Otherwise, only the listed nav ids are visible.
+ * Nav ids must match the ids in src/data/mockData.js (navMain + navGroups items).
+ */
+export const ROLES = {
+  'super-admin': {
+    id: 'super-admin',
+    label: 'Super Admin',
+    icon: Crown,
+    badge: 'from-violet-500 to-fuchsia-500',
+    accent: 'violet',
+    desc: 'Full control — every module, accounts, settings, company profile and system health.',
+    nav: 'all',
+  },
+  admin: {
+    id: 'admin',
+    label: 'Admin',
+    icon: ShieldCheck,
+    badge: 'from-brand-500 to-accent-500',
+    accent: 'indigo',
+    desc: 'Manage leads, customers, staff, approvals and reports. No critical system settings.',
+    nav: [
+      'dashboard', 'daily-tasks', 'leads', 'special-group',
+      'approval', 'customer', 'blog-studio', 'team-profile', 'staff', 'reports',
+      'expense-categories', 'meta-ads', 'whatsapp-agent', 'master-data', 'activity-log', 'appearance', 'my-profile',
+      'internal-chat',
+      // Account module (owner-partner stays super-admin only — capital & drawings)
+      'receive-master', 'payment-master', 'banking-master', 'vendor', 'account-reports', 'cash-bank',
+    ],
+  },
+  employee: {
+    id: 'employee',
+    label: 'Employee',
+    icon: UserRound,
+    badge: 'from-sky-500 to-blue-500',
+    accent: 'sky',
+    desc: 'Day-to-day work — leads, customers, daily reporting, attendance and own profile.',
+    nav: [
+      'dashboard',
+      'daily-tasks',    // → sirf "Mera Kaam" tab (assign / report admin ke liye)
+      'leads', 'customer',
+      'brochure',       // → client ko service brochure bana ke WhatsApp pe bhejna (sirf employee role me)
+      'staff',          // → sirf Daily Reporting / Attendance / Leave / Advance tabs
+      'special-group',  // → sirf Invoice Master tab
+      'internal-chat',
+      'blog-studio', 'team-profile', 'my-profile',
+    ],
+  },
+}
+
+/* Login screen aur User Management ke dropdown me yahi roles dikhte hain.
+ * CRM me sirf teen role hain. */
+export const ROLE_ORDER = ['super-admin', 'admin', 'employee']
+
+export function roleCanAccess(roleId, navId) {
+  // Brochure Studio sirf Employee role ke liye khula hai
+  if (navId === 'brochure') return roleId === 'employee'
+  const r = ROLES[roleId]
+  if (!r) return false
+  return r.nav === 'all' || r.nav.includes(navId)
+}
+
+/* ============================================================
+   SUB-TAB permissions.
+
+   Kai naye pages ke andar tabs hain (Clients & Accounts ke steps, Staff
+   Management ke tabs, Special Group ke 3 tab). Purane CRM me ye alag-alag
+   module the aur employee ko unme se sirf kuch hi dikhte the — payroll,
+   incentive aur approval employee ke liye band the.
+
+   Yahan wahi rule dohraya gaya hai. `null` = saare tabs allowed.
+   ============================================================ */
+const SUB_TABS = {
+  employee: {
+    // Employee List / Incentive Report = super-admin only
+    // 'daily-update' — din me 2 baar ka work update employee khud deta hai
+    staff: ['reporting', 'daily-update', 'attendance', 'leaves', 'advance'],
+    // Special Form aur uski report super-admin only; sirf Invoice Master khula
+    'special-group': ['invoice'],
+    // Daily Work Tasks — employee sirf apna kaam dekhta/submit karta hai.
+    // Assign karna aur team ka report sirf admin / super-admin ke paas hai.
+    'daily-tasks': ['mine'],
+  },
+}
+
+/* Kya is role ko `pageId` ke andar `tabId` dikhna chahiye? */
+export function roleCanAccessTab(roleId, pageId, tabId) {
+  if (!roleCanAccess(roleId, pageId)) return false
+  const allowed = SUB_TABS[roleId]?.[pageId]
+  return allowed ? allowed.includes(tabId) : true
+}
+
+/* Tab list ko role ke hisaab se chhaanta hai (tabs me `id` hona chahiye) */
+export function filterTabsForRole(roleId, pageId, tabs) {
+  const allowed = SUB_TABS[roleId]?.[pageId]
+  if (!allowed) return tabs
+  return tabs.filter((t) => allowed.includes(t.id))
+}

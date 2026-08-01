@@ -1,0 +1,279 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// useDashboardData — Main Dashboard ka live data.
+//
+// Pehle dashboard ke KPI/table arrays mockData.js me khaali pade the, isliye
+// cards blank dikhte the. Ab yahan se seedhe CRM collections (/api/crm/<col>)
+// padhkar wahi details compute hoti hain jo dashboard par dikhni chahiye:
+// KPI cards, Command Center, Account Summary, Pending Work, Service-wise summary
+// aur approval queues.
+//
+// Design/UI kuch nahi badla — sirf inhi components ko asli numbers milte hain.
+// Scope chips (My Data / All Team · Today / This Month) ab asli filter hain:
+// rows date-range aur owner ke hisaab se chhante jaate hain, koi guna-bhaag nahi.
+// ─────────────────────────────────────────────────────────────────────────────
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { apiList } from './crmApi'
+
+/* Collections jinse dashboard ke numbers bante hain */
+const COLLECTIONS = [
+  'leads', 'customers', 'staff',
+  'payments', 'receipts', 'expenses', 'banking', 'approvals',
+  'staff_leaves', 'staff_advances', 'vendors',
+]
+
+/* ---------- chhote helpers ---------- */
+const num = (v) => {
+  const n = Number(String(v ?? '').replace(/[^0-9.-]/g, ''))
+  return Number.isFinite(n) ? n : 0
+}
+
+const localISO = (d) => {
+  const t = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+  return t.toISOString().slice(0, 10)
+}
+
+// Kisi bhi date-ish value ko YYYY-MM-DD me badalta hai (khaali ho to '')
+const toISO = (v) => {
+  if (!v) return ''
+  const s = String(v)
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10)
+  const d = new Date(s)
+  return Number.isNaN(d.getTime()) ? '' : localISO(d)
+}
+
+// Pehla field jisme date mile — "service_date with order_date/created_at fallback"
+const dateOf = (row, keys) => {
+  for (const k of keys) {
+    const iso = toISO(row?.[k])
+    if (iso) return iso
+  }
+  return ''
+}
+
+const MONEY_DATE = ['paymentDate', 'payment_date', 'paidDate', 'paid_date', 'date', 'createdAt']
+
+const inRange = (iso, from, to) => !!iso && iso >= from && iso <= to
+const sum = (rows, key) => rows.reduce((s, r) => s + num(r?.[key]), 0)
+
+// "Kiska data" — My Data ke liye owner-jaise saare fields me naam dhoondte hain
+const OWNER_KEYS = [
+  'assignedTo', 'leadBy', 'bookedBy', 'salesBy', 'executive', 'owner',
+  'createdBy', 'staff', 'employee', 'approvedBy', 'preparedBy', 'paymentBy',
+]
+function ownedBy(row, who) {
+  if (!who.length) return true
+  return OWNER_KEYS.some((k) => {
+    const v = String(row?.[k] || '').trim().toLowerCase()
+    return v && who.includes(v)
+  })
+}
+
+const pct = (now, before) => {
+  if (!before) return now > 0 ? 100 : 0
+  return Math.round(((now - before) / Math.abs(before)) * 100)
+}
+
+/* Period ki range + uska pichhla barabar period (trend % ke liye) */
+function ranges(period, today = new Date()) {
+  if (period === 'Today') {
+    const y = new Date(today); y.setDate(y.getDate() - 1)
+    const t = localISO(today)
+    return { from: t, to: t, prevFrom: localISO(y), prevTo: localISO(y), label: t }
+  }
+  const first = new Date(today.getFullYear(), today.getMonth(), 1)
+  const last = new Date(today.getFullYear(), today.getMonth() + 1, 0)
+  const pFirst = new Date(today.getFullYear(), today.getMonth() - 1, 1)
+  const pLast = new Date(today.getFullYear(), today.getMonth(), 0)
+  return {
+    from: localISO(first), to: localISO(last),
+    prevFrom: localISO(pFirst), prevTo: localISO(pLast),
+    label: `${localISO(first)} to ${localISO(last)}`,
+  }
+}
+
+/* Pichhle N dinon ki list (aaj tak) */
+function lastDays(n, today = new Date()) {
+  const out = []
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(today)
+    d.setDate(d.getDate() - i)
+    out.push({ iso: localISO(d), day: d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) })
+  }
+  return out
+}
+
+/* ---------- asli hisaab ---------- */
+function computeAll(data, audience, period, currentUser) {
+  const who = audience === 'My Data'
+    ? [currentUser?.name, currentUser?.username, currentUser?.email]
+        .filter(Boolean).map((s) => String(s).trim().toLowerCase())
+    : []
+
+  const mine = (rows) => (who.length ? rows.filter((r) => ownedBy(r, who)) : rows)
+
+  const leads = mine(data.leads)
+  const receipts = mine(data.receipts)
+  const payments = mine(data.payments)
+  const expenses = mine(data.expenses)
+  const banking = data.banking            // ledger poora rehta hai (balance snapshot)
+  const staff = data.staff
+  const approvals = mine(data.approvals)
+  const customers = mine(data.customers)
+
+  const R = ranges(period)
+  const today = localISO(new Date())
+
+  /* — Collection: approved receive-vouchers (money-in ledger) — legacy jaisa —
+     Legacy dashboard "collection" = approved receipts (Rejected/Verify Payment
+     chhod kar), payment date ke hisaab se. */
+  const receiptCounts = (r) => {
+    const s = String(r.status || '').trim()
+    return !/rejected|verify payment|pending/i.test(s)
+  }
+  const receiptsIn = (from, to) =>
+    receipts.filter((r) => receiptCounts(r) && inRange(dateOf(r, MONEY_DATE), from, to))
+  const collection = sum(receiptsIn(R.from, R.to), 'amount')
+  const prevCollection = sum(receiptsIn(R.prevFrom, R.prevTo), 'amount')
+
+  /* — Expense: approved expense + approved payment voucher — */
+  const approved = (r) => !r.status || /approved|paid|done/i.test(String(r.status))
+  const expenseIn = (from, to) =>
+    sum(expenses.filter((e) => approved(e) && inRange(dateOf(e, MONEY_DATE), from, to)), 'amount') +
+    sum(payments.filter((p) => approved(p) && inRange(dateOf(p, MONEY_DATE), from, to)), 'amount')
+  const expense = expenseIn(R.from, R.to)
+  const prevExpense = expenseIn(R.prevFrom, R.prevTo)
+
+  const netCash = collection - expense
+  const prevNetCash = prevCollection - prevExpense
+
+  /* — Account balance: live cash ledger = kul mila (approved receipts)
+       − kul diya (approved payments + expenses) + bank opening balance.
+       Legacy ka "Account Balance" bhi yahi cash-in minus cash-out hai. */
+  const openingBal = banking.reduce((s, b) => s + num(b.openingBalance ?? b.opening_balance), 0)
+  const ledger =
+    sum(receipts.filter(receiptCounts), 'amount') -
+    sum(payments.filter(approved), 'amount') -
+    sum(expenses.filter(approved), 'amount') +
+    openingBal
+
+  /* — Pending queues — */
+  const paymentApprovals = payments.filter((p) => /pending/i.test(String(p.status || '')))
+  const expenseApprovals = expenses.filter((e) => /pending/i.test(String(e.status || '')))
+  const leaveApprovals = data.staff_leaves.filter((l) => /pending/i.test(String(l.status || '')))
+  const advanceApprovals = data.staff_advances.filter((a) => /pending/i.test(String(a.status || '')))
+  const otherApprovals = approvals.filter((a) => /pending/i.test(String(a.status || '')))
+
+  const pendingApproval =
+    paymentApprovals.length + expenseApprovals.length +
+    leaveApprovals.length + advanceApprovals.length + otherApprovals.length
+
+  const followUpDue = leads.filter((l) => {
+    const f = toISO(l.followUp)
+    const open = !/won|lost|closed|converted/i.test(String(l.status || l.stage || ''))
+    return open && (!f || f <= today)
+  })
+  const docPending = customers.filter((c) => /pending|incomplete/i.test(String(c.docStatus || c.kyc || '')))
+  const refundPending = customers.filter((r) => num(r.refund) > 0)
+  const vendorPending = data.vendors.filter((v) => num(v.pending || v.balance) > 0)
+
+  const pendingWork = [
+    { work: 'Follow-up Calls Due',   count: followUpDue.length,      amount: 0 },
+    { work: 'Approval Requests',     count: pendingApproval,         amount: sum(paymentApprovals, 'amount') + sum(expenseApprovals, 'amount') },
+    { work: 'Document Verification', count: docPending.length,       amount: 0 },
+    { work: 'Refund Processing',     count: refundPending.length,    amount: sum(refundPending, 'refund') },
+    { work: 'Vendor Settlements',    count: vendorPending.length,    amount: vendorPending.reduce((s, v) => s + num(v.pending || v.balance), 0) },
+  ]
+  const pendingWorkTotal = pendingWork.reduce((s, r) => s + r.count, 0)
+
+  const pendingApprovalRows = [
+    { type: 'Payment Voucher',    pending: paymentApprovals.length,   page: 'payment-master' },
+    { type: 'Expense Approval',   pending: expenseApprovals.length,   page: 'expense-categories' },
+    { type: 'Staff Leave',        pending: leaveApprovals.length,     page: 'staff' },
+    { type: 'Salary / Advance',   pending: advanceApprovals.length,   page: 'staff' },
+    { type: 'Other Requests',     pending: otherApprovals.length,     page: 'approval' },
+  ].filter((r) => r.pending > 0)
+
+  /* — Head counts — */
+  const isActive = (r) => !r.status || /active|approved/i.test(String(r.status))
+  const todayLeads = leads.filter((l) => dateOf(l, ['leadDate', 'date', 'createdAt']) === today)
+  const clientCount = customers.length
+
+  /* — Primary KPI cards (upar wali grid) — */
+  const primaryKpis = [
+    { id: 'collection', label: 'Month Collection',   value: collection,   prefix: '₹', accent: 'cyan',    trend: pct(collection, prevCollection) },
+    { id: 'expense',    label: 'Monthly Expense',    value: expense,      prefix: '₹', accent: 'amber',   trend: pct(expense, prevExpense) },
+    { id: 'netcash',    label: 'Net Cash',           value: netCash,      prefix: '₹', accent: 'emerald', trend: pct(netCash, prevNetCash) },
+    { id: 'approval',   label: 'Pending Approval',   value: pendingApproval, accent: 'violet' },
+    { id: 'balance',    label: 'Account Balance',    value: ledger, decimals: 2, prefix: '₹', accent: 'teal' },
+    { id: 'leads',      label: 'Team Today Leads',   value: todayLeads.length, accent: 'fuchsia' },
+    { id: 'clients',    label: 'Total Clients',      value: clientCount, accent: 'orange' },
+    { id: 'employees',  label: 'Employees',          value: staff.filter(isActive).length, accent: 'blue' },
+  ]
+
+  /* — Command Center ke mini KPI — */
+  const commandKpis = [
+    { id: 'c-collection', label: 'Month Collection',   value: collection, prefix: '₹', accent: 'cyan',    sub: 'Received payment entries' },
+    { id: 'c-expense',    label: 'Monthly Expense',    value: expense,    prefix: '₹', accent: 'amber',   sub: 'Expenses + payment out' },
+    { id: 'c-netcash',    label: 'Net Cash',           value: netCash,    prefix: '₹', accent: 'emerald', sub: 'Collection - expense' },
+    { id: 'c-work',       label: 'Pending Work',       value: pendingWorkTotal, accent: 'fuchsia', sub: 'All pending work queues' },
+    { id: 'c-approval',   label: 'Pending Approval',   value: pendingApproval,  accent: 'orange',  sub: 'Approval-only queues' },
+    { id: 'c-balance',    label: 'Account Balance',    value: ledger, decimals: 2, prefix: '₹', accent: 'teal', sub: 'Bank + cash closing' },
+  ]
+
+  /* — Account Summary table — */
+  const accountSummary = [
+    { metric: 'Amount Received',    amount: collection },
+    { metric: 'Total Expense',      amount: expense },
+    { metric: 'Net Cash', amount: netCash, highlight: true },
+    { metric: 'Account Balance',    amount: ledger },
+  ]
+
+  /* — Chart + sparkline: pichhle 7/9 din — */
+  const dayColl = (iso) => sum(receipts.filter((r) => dateOf(r, MONEY_DATE) === iso), 'amount')
+  const dayExp = (iso) => expenseIn(iso, iso)
+
+  // Chart: paisa aana (collection) vs jaana (expense) — order value hata diya gaya
+  const revenueSeries = lastDays(7).map((d) => ({ day: d.day, collection: dayColl(d.iso), expense: dayExp(d.iso) }))
+  const nine = lastDays(9)
+  const sparkTrends = {
+    collection: nine.map((d) => dayColl(d.iso)),
+    expense: nine.map((d) => dayExp(d.iso)),
+    netcash: nine.map((d) => dayColl(d.iso) - dayExp(d.iso)),
+  }
+
+  return {
+    primaryKpis, commandKpis, accountSummary, pendingWork, pendingApprovalRows,
+    revenueSeries, sparkTrends, rangeLabel: R.label,
+  }
+}
+
+/* ---------- hook ---------- */
+export function useDashboardData(audience, period, currentUser) {
+  const [raw, setRaw] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const load = useCallback(async () => {
+    setLoading(true); setError('')
+    const results = await Promise.allSettled(COLLECTIONS.map((c) => apiList(c)))
+    const data = {}
+    let failed = 0
+    COLLECTIONS.forEach((c, i) => {
+      const r = results[i]
+      data[c] = r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : []
+      if (r.status !== 'fulfilled') failed += 1
+    })
+    if (failed === COLLECTIONS.length) setError('Dashboard data load nahi ho paya.')
+    setRaw(data)
+    setLoading(false)
+  }, [])
+
+  useEffect(() => { load() }, [load])
+
+  const computed = useMemo(
+    () => (raw ? computeAll(raw, audience, period, currentUser) : null),
+    [raw, audience, period, currentUser],
+  )
+
+  return { ...(computed || {}), loading, error, reload: load }
+}

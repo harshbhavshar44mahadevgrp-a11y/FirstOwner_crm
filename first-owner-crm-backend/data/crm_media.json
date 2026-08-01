@@ -1,0 +1,26 @@
+[
+  {
+    "id": "md_ms9ofipizlbxhy",
+    "name": "1.mp4",
+    "file": "1-ms9ofipey9trrh.mp4",
+    "url": "/api/crm/media/file?f=1-ms9ofipey9trrh.mp4",
+    "kind": "video",
+    "mime": "video/mp4",
+    "size": 2382812,
+    "folder": "Meta Ads",
+    "uploadedBy": "Super Admin",
+    "createdAt": "2026-08-01T01:12:25.974Z"
+  },
+  {
+    "id": "md_ms9narjtf8xlti",
+    "name": "ChatGPT Image Jul 30, 2026, 03_06_26 PM.png",
+    "file": "chatgpt-image-jul-30-2026-03-06-26-pm-ms9narjah2j6sy.png",
+    "url": "/api/crm/media/file?f=chatgpt-image-jul-30-2026-03-06-26-pm-ms9narjah2j6sy.png",
+    "kind": "image",
+    "mime": "image/png",
+    "size": 1085318,
+    "folder": "Meta Ads",
+    "uploadedBy": "Super Admin",
+    "createdAt": "2026-08-01T00:40:44.537Z"
+  }
+]

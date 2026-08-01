@@ -1,0 +1,73 @@
+import ScopeBar from '../../components/ScopeBar'
+import KpiCard from '../../components/KpiCard'
+import CommandCenter from '../../components/CommandCenter'
+import BottomTables from '../../components/BottomTables'
+import PendingApprovalSummary from '../../components/PendingApprovalSummary'
+import ApprovalMaster from '../../components/ApprovalMaster'
+import TeamPerformance from '../../components/dashboard/TeamPerformance'
+import TeamAttendance from '../../components/dashboard/TeamAttendance'
+import BirthdayPanel from '../../components/dashboard/BirthdayPanel'
+import TodayTasksPanel from '../../components/dashboard/TodayTasksPanel'
+import { useAuth } from '../../context/Auth'
+import { useDashboardData } from '../../lib/useDashboardData'
+import { useMyDashboardData } from '../../lib/useMyDashboardData'
+
+/*
+ * SUPER ADMIN DASHBOARD — poora company view.
+ * Ye wahi purana full dashboard hai (KPI grid, command center, account summary,
+ * approvals, service-wise), plus team performance aur attendance snapshot.
+ */
+export default function SuperAdminDashboard({ audience, setAudience, period, setPeriod, onNavigate }) {
+  const { currentUser } = useAuth()
+  const d = useDashboardData(audience, period, currentUser)
+  const t = useMyDashboardData(currentUser)
+  const kpis = d.primaryKpis || []
+
+  return (
+    <div className="space-y-5 pb-10">
+      <ScopeBar
+        audience={audience}
+        setAudience={setAudience}
+        period={period}
+        setPeriod={setPeriod}
+      />
+
+      {d.error && (
+        <p className="mx-6 rounded-2xl bg-rose-500/10 px-4 py-3 text-[13px] font-semibold text-rose-600">
+          {d.error}
+        </p>
+      )}
+
+      {/* Primary KPI grid */}
+      <div className="mx-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        {kpis.map((kpi, i) => (
+          <KpiCard key={kpi.id} kpi={kpi} index={i} spark={d.sparkTrends?.[kpi.id]} />
+        ))}
+      </div>
+
+      <CommandCenter
+        onNavigate={onNavigate}
+        audience={audience}
+        period={period}
+        kpis={d.commandKpis}
+        revenue={d.revenueSeries}
+        rangeLabel={d.rangeLabel}
+      />
+      <BottomTables
+        onNavigate={onNavigate}
+        audience={audience}
+        period={period}
+        summary={d.accountSummary}
+        pending={d.pendingWork}
+      />
+      {/* Aaj team ko kya kaam diya aur kitna submit hua */}
+      <TodayTasksPanel onNavigate={onNavigate} />
+
+      <BirthdayPanel />
+      <TeamPerformance team={t.team?.team} totals={t.team?.totals} onNavigate={onNavigate} />
+      <TeamAttendance att={t.team?.attendanceToday} onNavigate={onNavigate} />
+      <PendingApprovalSummary rows={d.pendingApprovalRows} onNavigate={onNavigate} />
+      <ApprovalMaster onNavigate={onNavigate} rows={d.pendingApprovalRows} />
+    </div>
+  )
+}

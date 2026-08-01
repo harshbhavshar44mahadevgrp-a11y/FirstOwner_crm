@@ -1,0 +1,262 @@
+import { useState, useMemo, useEffect } from 'react'
+import { motion } from 'motion/react'
+import { Users, UserCheck, Wallet, Percent, Eye, Pencil, IdCard, ArrowLeftRight, UserMinus, User, Phone, Mail } from 'lucide-react'
+import StatCards from './StatCards'
+import StaffTable from './StaffTable'
+import DetailModal from './DetailModal'
+import TransferLeadsModal from './TransferLeadsModal'
+import FollowUpAlert from './FollowUpAlert'
+import FormModal from '../ui/FormModal'
+import { Toolbar, Avatar, Pill, ActionBtn, activeTone } from './ui'
+import { employees as seedEmployees } from '../../data/staff'
+import { useCrmCollection } from '../../lib/useCrmCollection'
+import { useFollowUpPending } from '../../lib/useFollowUpPending'
+import { takeOnce, FOLLOWUP_ALERT } from '../../lib/oncePerLogin'
+import { useAuth } from '../../context/Auth'
+import { formatINR } from '../../lib/format'
+import { exportCSV } from '../../lib/exportCSV'
+import { useCrmUI } from '../../context/CrmUI'
+
+const GRID = 'grid-cols-[1.4fr_1fr_0.95fr_1.7fr_0.7fr_0.9fr_0.75fr_0.7fr_0.95fr_2.9fr]'
+
+const ROLE_OPTIONS = ['Sales Executive', 'Telecaller', 'Manager', 'Accountant', 'Developer', 'Employee']
+const STATUS_OPTIONS = ['Active', 'Inactive']
+
+const EMP_FIELDS = [
+  { key: 'name', label: 'Full Name', icon: User },
+  { key: 'role', label: 'Role', type: 'select', options: ROLE_OPTIONS },
+  { key: 'mobile', label: 'Mobile', type: 'tel', icon: Phone },
+  { key: 'email', label: 'Email', type: 'email', icon: Mail, full: true },
+  { key: 'salary', label: 'Salary (₹)', type: 'number', icon: Wallet },
+  { key: 'targetMult', label: 'Target Multiplier', type: 'number' },
+  { key: 'incentivePct', label: 'Incentive %', type: 'number' },
+  { key: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS },
+]
+
+const EXPORT_COLS = [
+  { key: 'name', label: 'Name' },
+  { key: 'role', label: 'Role' },
+  { key: 'mobile', label: 'Mobile' },
+  { key: 'email', label: 'Email' },
+  { key: 'salary', label: 'Salary' },
+  { key: 'targetMult', label: 'Target Multiplier' },
+  { key: 'incentivePct', label: 'Incentive %' },
+  { key: 'status', label: 'Status' },
+  { key: 'branch', label: 'Branch' },
+]
+
+export default function EmployeeView({ onNavigate }) {
+  const { toast, confirm, setExporter } = useCrmUI()
+  const { currentUser } = useAuth()
+  // Server-backed: staff records shared across every CRM user.
+  const { rows: data, loading: dataLoading, error: dataError, add, update, remove } =
+    useCrmCollection('staff', seedEmployees)
+  const [search, setSearch] = useState('')
+  const [addOpen, setAddOpen] = useState(false)
+  const [editRow, setEditRow] = useState(null)
+  const [transferRow, setTransferRow] = useState(null)
+  const [detail, setDetail] = useState(null)
+
+  // Har employee ka baaki follow-up kaam — ek login me sirf EK BAAR alert dikhta
+  // hai (flag sessionStorage me hai, isliye page/tab badalne par dobara nahi aata)
+  const pending = useFollowUpPending(data)
+  const [alertOpen, setAlertOpen] = useState(false)
+  useEffect(() => {
+    if (pending.loading || !data.length) return
+    if (pending.totals.dueNow > 0 && takeOnce(FOLLOWUP_ALERT, currentUser?.id)) setAlertOpen(true)
+  }, [pending.loading, pending.totals.dueNow, data.length, currentUser?.id])
+
+  const rows = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return data
+    return data.filter((e) => `${e.name} ${e.role} ${e.mobile} ${e.email}`.toLowerCase().includes(q))
+  }, [data, search])
+
+  const cards = useMemo(() => {
+    const active = data.filter((e) => e.status === 'Active').length
+    const totalSalary = data.reduce((s, e) => s + e.salary, 0)
+    const avgInc = data.reduce((s, e) => s + e.incentivePct, 0) / (data.length || 1)
+    return [
+      { id: 'total',  label: 'Total Employees', value: data.length, icon: Users,     grad: 'from-sky-500 to-blue-500',      glow: 'rgba(141,151,84,0.32)' },
+      { id: 'active', label: 'Active',          value: active,      icon: UserCheck, grad: 'from-emerald-500 to-teal-500',  glow: 'rgba(53,148,99,0.32)' },
+      { id: 'salary', label: 'Total Salary',    value: totalSalary, prefix: '₹', icon: Wallet, grad: 'from-indigo-500 to-violet-500', glow: 'rgba(61,128,85,0.32)' },
+      { id: 'inc',    label: 'Avg Incentive',   value: avgInc, decimals: 2, suffix: '%', icon: Percent, grad: 'from-amber-500 to-orange-500', glow: 'rgba(245,158,11,0.32)' },
+    ]
+  }, [data])
+
+  useEffect(() => {
+    setExporter(() => exportCSV('first-owner-employees', rows, EXPORT_COLS))
+  }, [rows, setExporter])
+
+  const detailItems = (r) => [
+    { label: 'Role', value: r.role },
+    { label: 'Mobile', value: r.mobile || '—' },
+    { label: 'Email', value: r.email || '—', full: true },
+    { label: 'Salary', value: `₹${formatINR(r.salary)}` },
+    { label: 'Target Multiplier', value: Number(r.targetMult).toFixed(2) },
+    { label: 'Incentive %', value: `${Number(r.incentivePct).toFixed(2)}%` },
+    { label: 'Status', value: r.status },
+    { label: 'Approval', value: r.approval },
+    ...(r.branch ? [{ label: 'Branch', value: r.branch }] : []),
+  ]
+
+  const openView = (r) => setDetail({ title: 'Employee Details', subtitle: r.role, name: r.name, items: detailItems(r) })
+  const openProfile = (r) => setDetail({ title: 'Employee Profile', subtitle: 'Full profile card', name: r.name, items: detailItems(r) })
+
+  const handleAdd = async (v) => {
+    try {
+      await add({
+        approval: 'No Action', ...v,
+        salary: Number(v.salary) || 0,
+        targetMult: Number(v.targetMult) || 10,
+        incentivePct: Number(v.incentivePct) || 5,
+        status: v.status || 'Active',
+      })
+      setAddOpen(false)
+      toast('Naya employee add ho gaya', 'success')
+    } catch (e) { toast(e.message, 'error') }
+  }
+
+  const handleEdit = async (v) => {
+    try {
+      await update(editRow.id, {
+        ...v,
+        salary: Number(v.salary) || 0,
+        targetMult: Number(v.targetMult) || 0,
+        incentivePct: Number(v.incentivePct) || 0,
+      })
+      setEditRow(null)
+      toast('Employee update ho gaya', 'success')
+    } catch (e) { toast(e.message, 'error') }
+  }
+
+  // Asli server leads (wahi jo follow-up alert use karta hai) — pehle yahan demo
+  // data tha, isliye transfer ka count hamesha galat aata tha
+  const { allLeads: leadRows, updateLead } = pending
+  const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase()
+  const leadsOf = (name) => leadRows.filter((l) => sameName(l.assignedTo || l.leadBy, name))
+  const leadsFor = (name) => leadsOf(name).length
+
+  const handleTransferLeads = async (target) => {
+    const source = transferRow
+    const list = leadsOf(source.name)
+    setTransferRow(null)
+    if (!list.length) {
+      toast(`${source.name} ke paas transfer karne ke liye koi lead nahi thi`, 'info')
+      return
+    }
+    try {
+      // Har lead server par sach me dusre employee ke naam ho jati hai
+      await Promise.all(list.map((l) => updateLead(l.id, {
+        leadBy: target.name,
+        assignedTo: target.name,
+        assignedAt: new Date().toISOString(),
+        updatedBy: currentUser?.name || 'CRM',
+      })))
+      toast(`${list.length} lead${list.length === 1 ? '' : 's'} transferred: ${source.name} → ${target.name}`, 'success')
+    } catch (e) { toast(e.message, 'error') }
+  }
+
+  const handleRemove = async (r) => {
+    const ok = await confirm({
+      title: `Remove ${r.name}?`,
+      message: 'Ye employee record CRM se hat jayega. Pehle inke leads transfer kar lein.',
+      confirmLabel: 'Remove Employee',
+    })
+    if (ok) {
+      try {
+        await remove(r.id)
+        toast(`${r.name} removed`, 'success')
+      } catch (e) { toast(e.message, 'error') }
+    }
+  }
+
+  const columns = [
+    { key: 'name', label: 'Name', render: (r) => <Avatar name={r.name} /> },
+    { key: 'role', label: 'Role', render: (r) => <span className="text-[12.5px] font-semibold text-slate-600">{r.role}</span> },
+    { key: 'mobile', label: 'Mobile', render: (r) => <span className="tnum text-[12.5px] font-semibold text-slate-700">{r.mobile || '—'}</span> },
+    { key: 'email', label: 'Email', render: (r) => <span className="truncate text-[12px] font-medium text-slate-600" title={r.email}>{r.email || '—'}</span> },
+    { key: 'salary', label: 'Salary', align: 'right', render: (r) => <span className="tnum text-[12.5px] font-extrabold text-slate-800">₹{formatINR(r.salary)}</span> },
+    { key: 'targetMult', label: 'Target Multiplier', align: 'center', render: (r) => <span className="tnum text-[12.5px] font-bold text-slate-600">{Number(r.targetMult).toFixed(2)}</span> },
+    { key: 'incentivePct', label: 'Incentive %', align: 'center', render: (r) => <span className="tnum text-[12.5px] font-bold text-slate-600">{Number(r.incentivePct).toFixed(2)}</span> },
+    { key: 'status', label: 'Status', render: (r) => <Pill tone={activeTone(r.status)}>{r.status}</Pill> },
+    { key: 'approval', label: 'Approval Action', render: (r) => <Pill tone="emerald">{r.approval}</Pill> },
+    {
+      key: 'action', label: 'Action', align: 'right',
+      render: (r) => (
+        <div className="flex items-center justify-end gap-1.5">
+          <ActionBtn icon={Eye} label="View" tone="brand" onClick={() => openView(r)} />
+          <ActionBtn icon={Pencil} label="Edit" tone="slate" onClick={() => setEditRow(r)} />
+          <ActionBtn icon={IdCard} label="Profile" tone="sky" onClick={() => openProfile(r)} />
+          <ActionBtn icon={ArrowLeftRight} label="Transfer Leads" tone="brand" onClick={() => setTransferRow(r)} />
+          <ActionBtn icon={UserMinus} label="Remove Employee" tone="roseSoft" onClick={() => handleRemove(r)} />
+        </div>
+      ),
+    },
+  ]
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
+      <StatCards cards={cards} />
+      <Toolbar
+        title="Employee List"
+        search={search}
+        setSearch={setSearch}
+        placeholder="Search Employee List…"
+        addLabel="+ Add Employee"
+        onAdd={() => setAddOpen(true)}
+        note="Employee Master is now auto-mapped with approved CRM login users. If an employee login exists but master row was missing, CRM creates/syncs it automatically without deleting old records."
+      />
+      {dataLoading && (
+        <div className="rounded-2xl bg-brand-500/8 px-4 py-3 text-[13px] font-medium text-brand-700">
+          Staff server se load ho raha hai…
+        </div>
+      )}
+      {dataError && (
+        <div className="rounded-2xl bg-rose-500/8 px-4 py-3 text-[13px] font-medium text-rose-600">{dataError}</div>
+      )}
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1880} emptyText="No employees found" />
+
+      <FormModal
+        open={addOpen}
+        title="Add New Employee"
+        subtitle="Create a fresh employee record"
+        fields={EMP_FIELDS}
+        initial={{ status: 'Active', targetMult: 10, incentivePct: 5 }}
+        saveLabel="Add Employee"
+        onSave={handleAdd}
+        onClose={() => setAddOpen(false)}
+      />
+
+      <FormModal
+        open={!!editRow}
+        title={`Edit Employee — ${editRow?.name || ''}`}
+        subtitle="Update employee details"
+        fields={EMP_FIELDS}
+        initial={editRow || {}}
+        saveLabel="Save Changes"
+        onSave={handleEdit}
+        onClose={() => setEditRow(null)}
+      />
+
+      <TransferLeadsModal
+        open={!!transferRow}
+        source={transferRow}
+        employees={data}
+        leadCount={transferRow ? leadsFor(transferRow.name) : 0}
+        onConfirm={handleTransferLeads}
+        onClose={() => setTransferRow(null)}
+      />
+
+      <DetailModal open={!!detail} {...(detail || {})} onClose={() => setDetail(null)} />
+
+      <FollowUpAlert
+        open={alertOpen}
+        data={pending}
+        kind="Employee"
+        onClose={() => setAlertOpen(false)}
+        onOpenLeads={() => { setAlertOpen(false); onNavigate?.('leads') }}
+      />
+    </motion.div>
+  )
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "id": "user_ms33otclquny5q",
+    "name": "riddhi",
+    "username": "riddhi",
+    "role": "employee",
+    "status": "Active",
+    "mobile": "9879536747",
+    "email": "riddhisorathiya26@gmail.com",
+    "pwd": "95db69c9516f4a0a3f117cb0:f954a7ea1d1105308e95c647f51b0628da1e53de22c760d7003327f5e973575e",
+    "createdAt": "2026-07-27T10:45:10.775Z"
+  },
+  {
+    "id": "user_ms33nxhfs3tvw7",
+    "name": "Kirtan Vekariya",
+    "username": "Kirtan18",
+    "role": "admin",
+    "status": "Active",
+    "mobile": "6356 363 199",
+    "email": "",
+    "pwd": "f0a31320da74db72d99199b5:6da89026ec99cb42eec4d75a6a636fe05fd41764aeb28c46bc5362f3136780d6",
+    "createdAt": "2026-07-27T10:44:29.482Z"
+  },
+  {
+    "id": "user_ms333v299mgwho",
+    "name": "Harsh Bhavshar",
+    "username": "Harsh",
+    "role": "super-admin",
+    "status": "Active",
+    "mobile": "9825011223",
+    "email": "admin@firstowner.com",
+    "pwd": "4908c2b97e9c0683aa69d4b3:950a2869e034b6d0af41822c6a5b8be26736f39fb22d6f6355fa08f154c272da",
+    "createdAt": "2026-07-27T10:28:53.186Z"
+  }
+]

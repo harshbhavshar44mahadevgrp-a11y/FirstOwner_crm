@@ -1,0 +1,132 @@
+import { useState, useMemo, useEffect } from 'react'
+import { motion } from 'motion/react'
+import { Wallet, Clock, CheckCircle2, Coins, CalendarDays, Check, X, User } from 'lucide-react'
+import StatCards from './StatCards'
+import StaffTable from './StaffTable'
+import FormModal from '../ui/FormModal'
+import { Toolbar, Avatar, Pill, ActionBtn, approvalTone } from './ui'
+import { employees } from '../../data/staff'
+import { formatINR } from '../../lib/format'
+import { exportCSV } from '../../lib/exportCSV'
+import { useCrmUI } from '../../context/CrmUI'
+import { useOwnScope } from '../../lib/useOwnScope'
+import { useRequests } from '../../context/Requests'
+
+const GRID = 'grid-cols-[1.6fr_1fr_1fr_1.9fr_1fr_1.5fr]'
+
+const EMP_NAMES = employees.map((e) => e.name)
+
+const ADV_FIELDS = [
+  { key: 'emp', label: 'Employee', type: 'select', options: EMP_NAMES, icon: User },
+  { key: 'amount', label: 'Amount (₹)', type: 'number', icon: Coins },
+  { key: 'date', label: 'Request Date', type: 'date', icon: CalendarDays },
+  { key: 'reason', label: 'Reason', type: 'textarea', full: true },
+]
+
+const EXPORT_COLS = [
+  { key: 'emp', label: 'Employee' },
+  { key: 'amount', label: 'Amount' },
+  { key: 'date', label: 'Request Date' },
+  { key: 'reason', label: 'Reason' },
+  { key: 'status', label: 'Status' },
+]
+
+export default function AdvanceView() {
+  const { toast, setExporter } = useCrmUI()
+  const { advances: allRows, addAdvance, setAdvanceStatus } = useRequests()
+  // Employee ko sirf apni advance salary requests dikhti hain
+  const scope = useOwnScope()
+  const data = useMemo(() => scope(allRows), [scope, allRows])
+  // Employee apne hi naam par entry bana sakta hai — dropdown lock
+  const formFields = useMemo(() => (scope.isOwnOnly
+    ? ADV_FIELDS.map((f) => (f.key === 'emp' ? { ...f, options: [scope.name] } : f))
+    : ADV_FIELDS), [scope])
+  const formInitial = useMemo(() => ({ ...{ date: '' }, ...(scope.lockedEmp ? { emp: scope.lockedEmp } : {}) }), [scope])
+  const [search, setSearch] = useState('')
+  const [addOpen, setAddOpen] = useState(false)
+
+  const rows = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return data
+    return data.filter((a) => `${a.emp} ${a.reason} ${a.status}`.toLowerCase().includes(q))
+  }, [data, search])
+
+  const cards = useMemo(() => {
+    const pending = data.filter((a) => a.status === 'Pending')
+    const approved = data.filter((a) => a.status === 'Approved')
+    const pendingAmt = pending.reduce((s, a) => s + a.amount, 0)
+    const approvedAmt = approved.reduce((s, a) => s + a.amount, 0)
+    return [
+      { id: 'total',    label: 'Requests',        value: data.length,    icon: Wallet,       grad: 'from-indigo-500 to-violet-500', glow: 'rgba(61,128,85,0.32)' },
+      { id: 'pending',  label: 'Pending',         value: pending.length, icon: Clock,        grad: 'from-amber-500 to-orange-500',  glow: 'rgba(245,158,11,0.32)' },
+      { id: 'pendAmt',  label: 'Pending Amount',  value: pendingAmt, prefix: '₹', icon: Coins, grad: 'from-rose-500 to-pink-500',    glow: 'rgba(244,63,94,0.32)' },
+      { id: 'apprAmt',  label: 'Approved Amount', value: approvedAmt, prefix: '₹', icon: CheckCircle2, grad: 'from-emerald-500 to-teal-500', glow: 'rgba(53,148,99,0.32)' },
+    ]
+  }, [data])
+
+  useEffect(() => {
+    setExporter(() => exportCSV('first-owner-advances', rows, EXPORT_COLS))
+  }, [rows, setExporter])
+
+  const setStatus = (r, status) => {
+    setAdvanceStatus(r.id, status)
+    toast(`${r.emp} ka advance ${status.toLowerCase()}`, status === 'Approved' ? 'success' : 'warn')
+  }
+
+  const handleAdd = (v) => {
+    addAdvance(v)
+    setAddOpen(false)
+    toast('Advance request submit ho gayi', 'success')
+  }
+
+  const columns = [
+    { key: 'emp', label: 'Employee', render: (r) => <Avatar name={r.emp} sub="Employee" /> },
+    { key: 'amount', label: 'Amount', align: 'right', render: (r) => (
+        <span className="tnum text-[12.5px] font-extrabold text-slate-800">₹{formatINR(r.amount)}</span>
+      ) },
+    { key: 'date', label: 'Request Date', render: (r) => (
+        <span className="flex items-center gap-1.5 text-slate-500"><CalendarDays size={12} className="text-slate-400" /><span className="tnum text-[12px] font-semibold">{r.date}</span></span>
+      ) },
+    { key: 'reason', label: 'Reason', render: (r) => <span className="truncate text-[12px] font-medium text-slate-600" title={r.reason}>{r.reason}</span> },
+    { key: 'status', label: 'Status', render: (r) => <Pill tone={approvalTone(r.status)}>{r.status}</Pill> },
+    {
+      key: 'action', label: 'Action', align: 'right',
+      render: (r) =>
+        r.status === 'Pending' ? (
+          <div className="flex items-center justify-end gap-1.5">
+            <ActionBtn icon={Check} label="Approve" tone="emerald" onClick={() => setStatus(r, 'Approved')} />
+            <ActionBtn icon={X} label="Reject" tone="rose" onClick={() => setStatus(r, 'Rejected')} />
+          </div>
+        ) : (
+          <div className="flex justify-end"><span className="text-[11.5px] font-semibold text-slate-400">Processed</span></div>
+        ),
+    },
+  ]
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
+      <StatCards cards={cards} />
+      <Toolbar
+        title="Advance Salary"
+        search={search}
+        setSearch={setSearch}
+        placeholder="Search Advance Requests…"
+        addLabel="+ Request Advance"
+        onAdd={() => setAddOpen(true)}
+        note="Advance salary requests from staff with amount, reason and status. Approvals are adjusted automatically against the upcoming payroll cycle."
+      />
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1150} emptyText="No advance requests found" />
+
+      <FormModal
+        open={addOpen}
+        title="Request Advance Salary"
+        subtitle="Raise a new advance salary request"
+        fields={formFields}
+        initial={formInitial}
+        saveLabel="Submit Request"
+        onSave={handleAdd}
+        onClose={() => setAddOpen(false)}
+      />
+    </motion.div>
+  )
+}

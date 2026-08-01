@@ -1,0 +1,12 @@
+[
+  {
+    "id": "config",
+    "enabled": true,
+    "roles": [
+      "employee"
+    ],
+    "allowPrivate": true,
+    "updatedAt": "2026-07-29T14:04:27.281Z",
+    "updatedBy": "user_ms333v299mgwho"
+  }
+]

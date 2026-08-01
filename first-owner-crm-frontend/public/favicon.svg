@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-33.6 -69.1 307.2 307.2" fill="none" role="img" aria-label="First Owner">
+  <mask id="mfav" maskUnits="userSpaceOnUse" x="-33.6" y="-69.1" width="307.2" height="307.2">
+    <rect x="-33.6" y="-69.1" width="307.2" height="307.2" fill="#fff"/>
+    <circle cx="158" cy="84.5" r="51" fill="#000"/>
+    <rect x="194" y="75.5" width="60" height="9" fill="#000" transform="rotate(-38 224 80)"/>
+  </mask>
+  <g>
+    <rect x="-33.6" y="-69.1" width="307.2" height="307.2" rx="68" fill="#1F3D5C"/>
+    <circle cx="158" cy="84.5" r="82" fill="#7EB2DB" mask="url(#mfav)"/>
+    <path d="M33 0 L127 0 L101 33 L59 33 A30 30 0 0 0 29 63 L29 169 L10 169 A10 10 0 0 1 0 159 L0 33 A33 33 0 0 1 33 0 Z" fill="#FFFFFF"/>
+    <path d="M25 63 L100 63 L74 92 L25 92 Z" fill="#FFFFFF"/>
+  </g>
+</svg>

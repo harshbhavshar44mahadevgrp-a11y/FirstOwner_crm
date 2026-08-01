@@ -1,0 +1,29 @@
+[
+  {
+    "id": "ip_wifi_public_01",
+    "label": "Office Wi-Fi (Public IP)",
+    "value": "110.226.114.136",
+    "status": "Active",
+    "note": "Office Wi-Fi broadband public IP address",
+    "createdAt": "2026-08-01T07:26:30.000Z",
+    "createdBy": "user_superadmin"
+  },
+  {
+    "id": "ip_wifi_subnet_02",
+    "label": "Office Local Network (LAN / Subnet)",
+    "value": "192.168.1.*",
+    "status": "Active",
+    "note": "Office Wi-Fi local router subnet range",
+    "createdAt": "2026-08-01T07:26:30.000Z",
+    "createdBy": "user_superadmin"
+  },
+  {
+    "id": "ip_wifi_loopback_03",
+    "label": "Localhost & Loopback (LAN)",
+    "value": "::1",
+    "status": "Active",
+    "note": "Localhost IPv6 loopback",
+    "createdAt": "2026-08-01T07:26:30.000Z",
+    "createdBy": "user_superadmin"
+  }
+]

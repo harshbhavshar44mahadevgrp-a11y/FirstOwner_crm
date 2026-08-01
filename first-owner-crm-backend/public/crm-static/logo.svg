@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 264 193" fill="none" role="img" aria-label="First Owner">
+  <mask id="mlg" maskUnits="userSpaceOnUse" x="-12" y="-12" width="264" height="193">
+    <rect x="-12" y="-12" width="264" height="193" fill="#fff"/>
+    <circle cx="158" cy="84.5" r="51" fill="#000"/>
+    <rect x="194" y="75.5" width="60" height="9" fill="#000" transform="rotate(-38 224 80)"/>
+  </mask>
+  <g>
+    
+    <circle cx="158" cy="84.5" r="82" fill="#5B9BD5" mask="url(#mlg)"/>
+    <path d="M33 0 L127 0 L101 33 L59 33 A30 30 0 0 0 29 63 L29 169 L10 169 A10 10 0 0 1 0 159 L0 33 A33 33 0 0 1 33 0 Z" fill="#1F3D5C"/>
+    <path d="M25 63 L100 63 L74 92 L25 92 Z" fill="#1F3D5C"/>
+  </g>
+</svg>
