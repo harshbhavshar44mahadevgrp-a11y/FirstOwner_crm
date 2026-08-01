@@ -1,10 +1,28 @@
 [
   {
+    "id": "ip_airtel_ipv6_exact",
+    "label": "Airtel_FIRST Owner Wi-Fi (IPv6)",
+    "value": "2401:4900:1c80:e38b:fbec:f7f6:1e56:ce73",
+    "status": "Active",
+    "note": "Exact IPv6 address of Airtel_FIRST Owner Wi-Fi",
+    "createdAt": "2026-08-01T13:30:00.000Z",
+    "createdBy": "user_superadmin"
+  },
+  {
+    "id": "ip_airtel_ipv6_subnet",
+    "label": "Airtel_FIRST Owner Wi-Fi Subnet (IPv6)",
+    "value": "2401:4900:*",
+    "status": "Active",
+    "note": "Airtel Broadband IPv6 subnet range for Airtel_FIRST Owner",
+    "createdAt": "2026-08-01T13:30:00.000Z",
+    "createdBy": "user_superadmin"
+  },
+  {
     "id": "ip_airtel_first_owner_exact",
-    "label": "Airtel_FIRST Owner Wi-Fi (Public IP)",
+    "label": "Airtel_FIRST Owner Wi-Fi (IPv4)",
     "value": "110.226.114.136",
     "status": "Active",
-    "note": "Airtel_FIRST Owner Wi-Fi broadband exact public IP",
+    "note": "Airtel_FIRST Owner Wi-Fi broadband exact public IPv4",
     "createdAt": "2026-08-01T13:00:00.000Z",
     "createdBy": "user_superadmin"
   },
@@ -13,8 +31,17 @@
     "label": "Airtel_FIRST Owner Wi-Fi Subnet (110.226.*)",
     "value": "110.226.*",
     "status": "Active",
-    "note": "Airtel_FIRST Owner Wi-Fi dynamic subnet",
+    "note": "Airtel_FIRST Owner Wi-Fi dynamic IPv4 subnet",
     "createdAt": "2026-08-01T13:00:00.000Z",
+    "createdBy": "user_superadmin"
+  },
+  {
+    "id": "ip_airtel_local_subnet",
+    "label": "Airtel_FIRST Owner Router LAN (192.168.1.*)",
+    "value": "192.168.1.*",
+    "status": "Active",
+    "note": "Airtel_FIRST Owner Wi-Fi router local subnet",
+    "createdAt": "2026-08-01T13:30:00.000Z",
     "createdBy": "user_superadmin"
   }
 ]

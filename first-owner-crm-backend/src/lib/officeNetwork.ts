@@ -150,7 +150,11 @@ export function matchesRule(ip: string, rule: string): boolean {
     return (a & mask) >>> 0 === (b & mask) >>> 0;
   }
 
-  if (r.includes("*")) {                                   // wildcard
+  if (r.includes("*")) {                                   // wildcard (IPv4 and IPv6)
+    if (r.includes(":")) {
+      const pattern = "^" + r.replace(/:/g, "\\:").replace(/\*/g, "[0-9a-fA-F:]+") + "$";
+      return new RegExp(pattern, "i").test(target);
+    }
     const re = new RegExp(`^${r.replace(/\./g, "\\.").replace(/\*/g, "\\d{1,3}")}$`);
     return re.test(target);
   }
@@ -177,7 +181,10 @@ export function isValidRule(rule: string): boolean {
     const [base, bits] = r.split("/");
     return isIpv4(normalizeIp(base)) && /^\d{1,2}$/.test(bits) && Number(bits) >= 8 && Number(bits) <= 32;
   }
-  if (r.includes("*")) return /^\d{1,3}(\.(\d{1,3}|\*)){3}$/.test(r) && r.split(".").length === 4;
+  if (r.includes("*")) {
+    if (r.includes(":")) return true;
+    return /^\d{1,3}(\.(\d{1,3}|\*)){3}$/.test(r) && r.split(".").length === 4;
+  }
   if (r.includes("-")) {
     const [a, b] = r.split("-").map((s) => s.trim());
     return isIpv4(normalizeIp(a)) && (/^\d{1,3}$/.test(b) || isIpv4(normalizeIp(b)));
