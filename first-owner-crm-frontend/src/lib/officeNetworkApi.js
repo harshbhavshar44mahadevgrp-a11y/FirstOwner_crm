@@ -12,7 +12,7 @@ const URL_ = `${BASE}/api/crm/office-network`
 
 // Wahi message jo server bhejta hai — session restore ke waqt local fallback.
 export const OFFICE_NETWORK_DENIED_MESSAGE =
-  "Login is only allowed when connected to the company's office network."
+  "Login is only allowed when connected to Airtel_FIRST Owner company Wi-Fi network."
 
 async function call(body) {
   const res = await fetch(URL_, { method: 'POST', headers, body: JSON.stringify(body) })

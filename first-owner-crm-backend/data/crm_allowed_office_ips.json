@@ -1,47 +1,20 @@
 [
   {
-    "id": "ip_wifi_public_01",
-    "label": "Office Wi-Fi (Public IP)",
+    "id": "ip_airtel_first_owner_exact",
+    "label": "Airtel_FIRST Owner Wi-Fi (Public IP)",
     "value": "110.226.114.136",
     "status": "Active",
-    "note": "Office Wi-Fi broadband public IP address",
-    "createdAt": "2026-08-01T07:26:30.000Z",
+    "note": "Airtel_FIRST Owner Wi-Fi broadband exact public IP",
+    "createdAt": "2026-08-01T13:00:00.000Z",
     "createdBy": "user_superadmin"
   },
   {
-    "id": "ip_wifi_broadband_subnet",
-    "label": "Office Broadband IP Subnet (110.226.*)",
+    "id": "ip_airtel_first_owner_subnet",
+    "label": "Airtel_FIRST Owner Wi-Fi Subnet (110.226.*)",
     "value": "110.226.*",
     "status": "Active",
-    "note": "Office Wi-Fi broadband ISP dynamic subnet",
-    "createdAt": "2026-08-01T12:30:00.000Z",
-    "createdBy": "user_superadmin"
-  },
-  {
-    "id": "ip_wifi_broadband_range",
-    "label": "Office ISP Network Range (110.*)",
-    "value": "110.*",
-    "status": "Active",
-    "note": "Office Wi-Fi ISP range",
-    "createdAt": "2026-08-01T12:30:00.000Z",
-    "createdBy": "user_superadmin"
-  },
-  {
-    "id": "ip_wifi_subnet_02",
-    "label": "Office Local Network (LAN / 192.168.*)",
-    "value": "192.168.*",
-    "status": "Active",
-    "note": "Office Wi-Fi local router subnet range",
-    "createdAt": "2026-08-01T07:26:30.000Z",
-    "createdBy": "user_superadmin"
-  },
-  {
-    "id": "ip_wifi_loopback_03",
-    "label": "Localhost & Loopback (LAN)",
-    "value": "::1",
-    "status": "Active",
-    "note": "Localhost IPv6 loopback",
-    "createdAt": "2026-08-01T07:26:30.000Z",
+    "note": "Airtel_FIRST Owner Wi-Fi dynamic subnet",
+    "createdAt": "2026-08-01T13:00:00.000Z",
     "createdBy": "user_superadmin"
   }
 ]

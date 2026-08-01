@@ -30,7 +30,7 @@ export const OFFICE_CONFIG_COL = "crm_office_network";    // single config row
 
 /* Exact message jo employee ko dikhega (requirement ke hisaab se, word-to-word) */
 export const OFFICE_NETWORK_DENIED_MESSAGE =
-  "Login is only allowed when connected to the company's office network.";
+  "Login is only allowed when connected to Airtel_FIRST Owner company Wi-Fi network.";
 
 /* Sirf ye roles restrict kiye ja sakte hain. admin / super-admin jaan-bujh kar
  * bahar rakhe gaye hain taaki company kabhi apne hi CRM se lock out na ho. */
