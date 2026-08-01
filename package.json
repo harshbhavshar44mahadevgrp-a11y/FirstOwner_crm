@@ -4,20 +4,27 @@
   "version": "1.0.0",
   "description": "First Owner CRM — Next.js backend + Vite frontend",
   "scripts": {
-    "setup": "npm install --prefix first-owner-crm-backend && npm install --prefix first-owner-crm-frontend",
-    "build": "npm run build --prefix first-owner-crm-frontend && npm run build --prefix first-owner-crm-backend",
-    "start": "npm run start --prefix first-owner-crm-backend",
+    "build": "cd first-owner-crm-frontend && npx vite build && cd ../first-owner-crm-backend && npx next build",
+    "start": "cd first-owner-crm-backend && npx next start",
     "dev": "concurrently -n BACKEND,FRONTEND -c blue,green \"npm run dev --prefix first-owner-crm-backend\" \"npm run dev --prefix first-owner-crm-frontend\""
   },
   "dependencies": {
+    "lucide-react": "^0.469.0",
+    "motion": "^11.15.0",
     "next": "16.2.9",
-    "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "react-router-dom": "^6.28.0",
+    "recharts": "^2.15.0"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
     "@types/node": "^20",
     "@types/react": "^19",
+    "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.0",
-    "typescript": "^5"
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5",
+    "vite": "^6.0.7"
   }
 }
