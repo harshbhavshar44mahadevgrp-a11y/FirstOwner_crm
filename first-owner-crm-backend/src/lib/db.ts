@@ -5,6 +5,10 @@ import os from "os";
 const PRIMARY_DATA_DIR = path.join(process.cwd(), "data");
 const TMP_DATA_DIR = path.join(os.tmpdir(), "first_owner_crm_data");
 
+const SUPABASE_URL = "https://uhfycmfxrlheyjqwjpxh.supabase.co";
+const SUPABASE_KEY = "sb_secret_BV9alMe95p0755aB7n7ebQ_OcdUZToz";
+const BUCKET = "crm-data";
+
 // In-memory fallback cache for Vercel serverless execution
 const MEMORY_CACHE: Record<string, any[]> = {};
 
@@ -28,47 +32,6 @@ function getDir(): string {
     }
   }
 }
-
-const ALLOWED = new Set([
-  "members", "proofs", "bookings", "inquiries", "blogposts", "pages", "seo",
-  "cms_packages", "cms_offers", "cms_reviews", "cms_team", "cms_gallery", "cms_videos",
-  "cms_category", "cms_season", "cms_location", "cms_branch", "cms_job", "cms_banner",
-  "cms_terms", "cms_faq", "cms_safety", "cms_stats", "cms_customers",
-  "settings", "whatsapp_config", "voice_config", "destinations",
-  "team_profiles",
-  "paid_bookings", "booking_persons", "payment_events",
-  "crm_leads", "crm_customers", "crm_staff", "crm_users",
-  "crm_approvals", "crm_vendors", "crm_payments", "crm_receipts", "crm_banking",
-  "crm_expenses", "crm_quotations", "crm_invoices", "crm_special_groups",
-  "crm_activity_log", "crm_notifications",
-  "crm_staff_reports", "crm_attendance",
-  "crm_daily_updates",
-  "crm_daily_tasks",
-  "crm_staff_leaves", "crm_staff_advances", "crm_incentives",
-  "crm_meta_account",
-  "crm_media",
-  "crm_special_submissions",
-  "crm_reports",
-  "crm_owners",
-  "crm_expense_categories", "crm_master_data", "crm_company_profile",
-  "crm_customer_registrations",
-  "crm_sms_logs", "crm_sms_settings",
-  "crm_system_health",
-  "crm_chat_messages", "crm_link_events",
-  "crm_parties", "crm_ledger_heads", "crm_income_categories",
-  "crm_refunds", "crm_claims", "crm_subscriptions",
-  "crm_credit_notes",
-  "crm_marketing_spend",
-  "crm_wa_templates",
-  "crm_feedback",
-  "crm_waitlist",
-  "crm_targets",
-  "crm_brochures",
-  "crm_trash",
-  "crm_login_history",
-  "crm_allowed_office_ips",
-  "crm_office_network",
-]);
 
 function fileFor(col: string) {
   const dir = getDir();
@@ -100,6 +63,21 @@ function readFile(f: string): any[] | null {
   }
 }
 
+async function syncToSupabase(col: string, rows: any[]) {
+  try {
+    await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${col}.json`, {
+      method: "POST",
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": `Bearer ${SUPABASE_KEY}`,
+        "Content-Type": "application/json",
+        "x-upsert": "true"
+      },
+      body: JSON.stringify(rows, null, 2)
+    });
+  } catch {}
+}
+
 export function readAll<T = any>(col: string): T[] {
   if (MEMORY_CACHE[col] && Array.isArray(MEMORY_CACHE[col])) {
     return MEMORY_CACHE[col] as T[];
@@ -111,7 +89,6 @@ export function readAll<T = any>(col: string): T[] {
     if (bak && bak.length) rows = bak;
   }
   if (!rows) {
-    // Try reading primary data directory if fileFor returned /tmp
     const altFile = path.join(PRIMARY_DATA_DIR, `${col}.json`);
     rows = readFile(altFile);
   }
@@ -134,9 +111,9 @@ export function writeAll(col: string, rows: any[]): void {
     const tmp = `${f}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, data, "utf8");
     fs.renameSync(tmp, f);
-  } catch {
-    // Fail silently in serverless environments — MEMORY_CACHE already holds the updated state
-  }
+  } catch {}
+
+  syncToSupabase(col, rows);
 }
 
 export function genId(prefix = ""): string {
