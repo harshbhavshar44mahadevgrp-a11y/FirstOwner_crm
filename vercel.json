@@ -1,7 +1,7 @@
 {
   "version": 2,
   "framework": "nextjs",
-  "installCommand": "npm install --prefix first-owner-crm-frontend && npm install --prefix first-owner-crm-backend",
-  "buildCommand": "npm run build --prefix first-owner-crm-frontend && npm run build --prefix first-owner-crm-backend",
+  "installCommand": "npm install",
+  "buildCommand": "npm run build",
   "outputDirectory": "first-owner-crm-backend/.next"
 }
