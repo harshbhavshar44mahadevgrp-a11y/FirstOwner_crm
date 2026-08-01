@@ -6,7 +6,7 @@
 // browser se koi bypass mumkin nahi.
 // ─────────────────────────────────────────────────────────────────────────────
 const BASE = import.meta.env.VITE_API_BASE || ''
-const KEY = import.meta.env.VITE_CRM_API_KEY || ''
+const KEY = import.meta.env.VITE_CRM_API_KEY || 'first-owner-crm-secret-key-2026'
 const headers = { 'Content-Type': 'application/json', 'x-crm-key': KEY }
 const URL_ = `${BASE}/api/crm/office-network`
 

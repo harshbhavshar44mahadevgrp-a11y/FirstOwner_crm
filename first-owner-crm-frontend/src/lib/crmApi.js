@@ -5,7 +5,7 @@
 // instead of living in one browser's localStorage.
 // ─────────────────────────────────────────────────────────────────────────────
 const BASE = import.meta.env.VITE_API_BASE || ''
-const KEY = import.meta.env.VITE_CRM_API_KEY || ''
+const KEY = import.meta.env.VITE_CRM_API_KEY || 'first-owner-crm-secret-key-2026'
 
 const headers = { 'Content-Type': 'application/json', 'x-crm-key': KEY }
 const url = (col, qs) => `${BASE}/api/crm/${col}${qs ? `?${qs}` : ''}`
