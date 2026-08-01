@@ -246,7 +246,9 @@ export async function POST(req: NextRequest) {
     }
 
     return withCors(req, bad("bad request"));
-  } catch {
-    return withCors(req, bad("bad request"));
+  } catch (err: any) {
+    return withCors(req, bad(err?.message || "server error", 500));
   }
 }
+
+
