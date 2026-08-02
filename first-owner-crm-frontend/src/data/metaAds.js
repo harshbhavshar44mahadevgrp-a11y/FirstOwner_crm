@@ -20,7 +20,7 @@ export const AD_ACCOUNT = {
 /* ----- Connected Facebook Pages + Instagram accounts ----- */
 export const CONNECTED = [
   { id: 'page_fo_tech', type: 'facebook', name: 'First Owner (Mahadev Group)', handle: 'firstownertech', followers: 0, reach: 0, verified: true, linked: true },
-  { id: 'page_fo_media', type: 'instagram', name: 'First Owner (Mahadev Group) IG', handle: 'firstowner.media', followers: 0, reach: 0, verified: true, linked: true },
+  { id: 'page_fo_media', type: 'instagram', name: 'First Owner (Mahadev Group) IG', handle: 'firstowner.ai', url: 'https://instagram.com/firstowner.ai', followers: 0, reach: 0, verified: true, linked: true },
 ]
 
 /* ----- Top KPI cards (account performance, this month) ----- */

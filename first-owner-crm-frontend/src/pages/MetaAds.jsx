@@ -91,7 +91,7 @@ export default function MetaAds() {
       name: `Boosted: ${post.caption.slice(0, 26)}…`, objective: 'engagement', status: 'active',
       budgetType: 'daily', budget, spend: 0, reach: 0, impressions: 0, clicks: 0,
       ctr: 0, cpc: 0, results: 0, resultType: 'Engagements', cpl: 0, roas: 0,
-      platforms: post.page.includes('firstowner.media') ? ['instagram'] : ['facebook'], page: post.page,
+      platforms: post.page.includes('firstowner.ai') || post.page.includes('firstowner.media') ? ['instagram'] : ['facebook'], page: post.page,
       start: 'Just now', end: `${days} days`, audience: 'Post Engagers', delivery: 'Learning',
     }
     setCampaigns((cs) => [campaign, ...cs])
