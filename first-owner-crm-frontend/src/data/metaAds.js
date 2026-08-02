@@ -1,27 +1,26 @@
 /* ============================================================
    Meta Ads Center — Facebook + Instagram ad management data
-   Sab kuch yahi CRM se: create ad · run/pause · edit · add funds
+   Connected Account: First Owner (Mahadev Group)
    ============================================================ */
 
 /* ----- Connected ad account ----- */
 export const AD_ACCOUNT = {
-  name: 'First Owner',
-  id: 'act_1028943771',
+  name: 'First Owner (Mahadev Group)',
+  id: 'act_harshbhavshar44',
   currency: 'INR',
-  balance: 18450,           // wallet balance (usable)
-  creditLine: 25000,
-  spentThisMonth: 84230,
-  spendCap: 150000,
+  balance: 0,           // wallet balance (usable)
+  creditLine: 0,
+  spentThisMonth: 0,
+  spendCap: 50000,
   status: 'Active',
   timezone: 'Asia/Kolkata (GMT+5:30)',
-  businessId: 'First Owner Business Manager',
+  businessId: 'First Owner (Mahadev Group) - harshbhavshar44.mahadevgrp@gmail.com',
 }
 
 /* ----- Connected Facebook Pages + Instagram accounts ----- */
-/* ----- Connected Facebook Pages + Instagram accounts ----- */
 export const CONNECTED = [
-  { id: 'page_fo_tech', type: 'facebook', name: 'First Owner Tech', handle: 'firstownertech', followers: 18400, reach: 45200, verified: true, linked: true },
-  { id: 'page_fo_media', type: 'instagram', name: 'First Owner Media (IG)', handle: 'firstowner.media', followers: 12500, reach: 38900, verified: true, linked: true },
+  { id: 'page_fo_tech', type: 'facebook', name: 'First Owner (Mahadev Group)', handle: 'firstownertech', followers: 0, reach: 0, verified: true, linked: true },
+  { id: 'page_fo_media', type: 'instagram', name: 'First Owner (Mahadev Group) IG', handle: 'firstowner.media', followers: 0, reach: 0, verified: true, linked: true },
 ]
 
 /* ----- Top KPI cards (account performance, this month) ----- */
@@ -77,11 +76,7 @@ export const POSTS = []
 export const TRANSACTIONS = []
 
 /* ----- Saved payment methods ----- */
-export const PAYMENT_METHODS = [
-  { id: 'pm1', type: 'card', brand: 'HDFC Visa',   last4: '4821', primary: true,  exp: '08/28' },
-  { id: 'pm2', type: 'upi',  brand: 'Google Pay',  vpa: 'firstowner@okhdfcbank', primary: false },
-  { id: 'pm3', type: 'card', brand: 'ICICI Master', last4: '7730', primary: false, exp: '11/27' },
-]
+export const PAYMENT_METHODS = []
 
 /* Quick top-up presets */
 export const TOPUP_PRESETS = [2000, 5000, 10000, 25000, 50000]
