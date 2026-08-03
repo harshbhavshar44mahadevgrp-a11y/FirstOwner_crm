@@ -145,9 +145,9 @@ export default function MetaAds() {
         <div className="flex items-center gap-2.5">
           <motion.button whileTap={{ scale: 0.94 }} disabled={syncing}
             onClick={async () => {
-              if (!account.connected) { toast('Pehle Settings me account connect karo', 'warn'); return }
+              if (!account.connected) { toast('Please connect your account in Settings first', 'warn'); return }
               const got = await syncFromMeta()
-              toast(got ? 'Meta se latest data sync ho gaya 🔄' : 'Meta se data nahi mila — Settings me token verify karo', got ? 'success' : 'warn')
+              toast(got ? 'Latest data synced from Meta 🔄' : 'Could not fetch data from Meta — Please verify token in Settings', got ? 'success' : 'warn')
             }}
             className="glass shine flex items-center gap-2 rounded-2xl px-4 py-2.5 text-[13px] font-bold text-slate-600 hover:text-[#1877F2] transition-colors disabled:opacity-60">
             <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} /> {syncing ? 'Syncing…' : 'Sync'}

@@ -129,10 +129,10 @@ export default function AdComposer({ audiences = [], connected = [], onLaunch })
       })
       setLibrary((s) => [...media, ...s])
       if (media[0]) setCreative(toCreative(media[0]))
-      if (media.length) toast(`${media.length} file server par upload ho gayi ✅`, 'success')
+      if (media.length) toast(`${media.length} file(s) uploaded successfully ✅`, 'success')
       errors?.forEach((err) => toast(err, 'warn'))
     } catch (e) {
-      toast(e.message || 'Upload nahi ho paya', 'error')
+      toast(e.message || 'Upload failed', 'error')
     } finally {
       setUploading(false)
       if (fileRef.current) fileRef.current.value = ''
@@ -157,7 +157,7 @@ export default function AdComposer({ audiences = [], connected = [], onLaunch })
   const obj = OBJECTIVES.find((o) => o.id === objective) || OBJECTIVES[0]
 
   const launch = () => {
-    if (!name.trim()) { toast('Campaign ka naam daalo', 'warn'); return }
+    if (!name.trim()) { toast('Please enter campaign name', 'warn'); return }
     setLaunching(true)
     const aud = audMode === 'saved'
       ? (effectiveAudiences.find((a) => a.id === audienceId) || effectiveAudiences[0])
@@ -175,7 +175,7 @@ export default function AdComposer({ audiences = [], connected = [], onLaunch })
     setTimeout(() => {
       setLaunching(false)
       onLaunch?.(campaign)
-      toast(`"${name}" LIVE ho gaya 🚀 — ads ab deliver ho rahe hain`, 'success')
+      toast(`"${name}" is now LIVE 🚀 — Ads delivering`, 'success')
     }, 900)
   }
 

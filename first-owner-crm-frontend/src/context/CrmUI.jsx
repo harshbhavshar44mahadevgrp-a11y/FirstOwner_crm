@@ -38,8 +38,8 @@ export function CrmUIProvider({ children }) {
 
   const toast = useCallback((message, type = 'success') => {
     const id = ++idRef.current
-    setToasts((t) => [...t, { id, message, type }])
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2800)
+    setToasts([{ id, message, type }])
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3000)
   }, [])
 
   const setExporter = useCallback((fn) => { exporterRef.current = fn }, [])
