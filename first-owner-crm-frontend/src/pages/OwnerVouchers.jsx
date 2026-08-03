@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
-  Receipt, Plus, Upload, Trash2, Search, Calendar, FileText, Check, X, IndianRupee
+  Receipt, Plus, Upload, Trash2, Search, Calendar, FileText, Check, X, IndianRupee, Filter
 } from 'lucide-react'
 import { useCrmUI } from '../context/CrmUI'
 import { useCrmCollection } from '../lib/useCrmCollection'
@@ -75,15 +75,30 @@ export default function OwnerVouchers() {
   const fileRef = useRef(null)
   
   const [q, setQ] = useState('')
+  const [filterMethod, setFilterMethod] = useState('All')
+  const [filterDate, setFilterDate] = useState('All Time')
   const [adding, setAdding] = useState(false)
 
   const vouchers = Array.isArray(rows) ? rows : []
 
   const filtered = useMemo(() => {
     return vouchers
-      .filter((v) => v.description?.toLowerCase().includes(q.toLowerCase()) || v.amount?.toString().includes(q))
+      .filter((v) => {
+        if (filterMethod !== 'All' && v.method !== filterMethod) return false
+        
+        if (filterDate !== 'All Time') {
+          const today = new Date().toISOString().split('T')[0]
+          const vDate = v.date || ''
+          if (filterDate === 'Today' && vDate !== today) return false
+          if (filterDate === 'This Month' && vDate.substring(0, 7) !== today.substring(0, 7)) return false
+        }
+        
+        if (q && !(v.description?.toLowerCase().includes(q.toLowerCase()) || v.amount?.toString().includes(q))) return false
+        
+        return true
+      })
       .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
-  }, [vouchers, q])
+  }, [vouchers, q, filterMethod, filterDate])
 
   const totalSpent = useMemo(() => vouchers.reduce((acc, v) => acc + (Number(v.amount) || 0), 0), [vouchers])
 
@@ -163,11 +178,32 @@ export default function OwnerVouchers() {
       </div>
 
       {/* Toolbar */}
-      <div className="glass flex items-center justify-between rounded-2xl p-2">
+      <div className="glass flex flex-wrap items-center justify-between gap-2 rounded-2xl p-2">
         <div className="field flex flex-1 items-center gap-2 rounded-xl px-3 py-2 sm:max-w-xs">
           <Search size={16} className="text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search expenses..."
             className="w-full bg-transparent text-[13px] font-semibold text-slate-700 placeholder:text-slate-400 focus:outline-none" />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="field flex items-center gap-2 rounded-xl px-3 py-2">
+            <Filter size={14} className="text-slate-400" />
+            <select value={filterMethod} onChange={(e) => setFilterMethod(e.target.value)} className="bg-transparent text-[12px] font-bold text-slate-700 outline-none">
+              <option>All</option>
+              <option>Cash</option>
+              <option>UPI</option>
+              <option>Card</option>
+              <option>Bank Transfer</option>
+              <option>CSV Import</option>
+            </select>
+          </div>
+          <div className="field flex items-center gap-2 rounded-xl px-3 py-2">
+            <Calendar size={14} className="text-slate-400" />
+            <select value={filterDate} onChange={(e) => setFilterDate(e.target.value)} className="bg-transparent text-[12px] font-bold text-slate-700 outline-none">
+              <option>All Time</option>
+              <option>Today</option>
+              <option>This Month</option>
+            </select>
+          </div>
         </div>
       </div>
 
