@@ -30,6 +30,7 @@ export const CRM_COLLECTIONS = {
   attendance: "crm_attendance",
   staff_leaves: "crm_staff_leaves",
   staff_advances: "crm_staff_advances",
+  salary_cuts: "crm_salary_cuts",
   incentives: "crm_incentives",
   users: "crm_users",
   approvals: "crm_approvals",
