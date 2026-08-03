@@ -252,7 +252,7 @@ export default function UserManagement() {
     } catch (e) { flash(e.message || 'Update nahi ho paya') }
   }
   const doDelete = async () => {
-    try { await deleteUser(confirm.id); flash('User deleted') }
+    try { await deleteUser(confirm); flash('User deleted ✅') }
     catch (e) { flash(e.message || 'Delete nahi ho paya') }
     setConfirm(null)
   }

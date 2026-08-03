@@ -88,10 +88,14 @@ export const apiUpdateUser = async (id, user) => {
   }
 }
 
-export const apiDeleteUser = async (id) => {
+export const apiDeleteUser = async (userOrId) => {
   try {
-    await call({ op: 'delete', id })
-  } catch {}
+    const id = typeof userOrId === 'object' ? userOrId?.id : userOrId
+    const username = typeof userOrId === 'object' ? userOrId?.username : undefined
+    await call({ op: 'delete', id, username })
+  } catch (err) {
+    console.error('apiDeleteUser failed:', err)
+  }
   return true
 }
 

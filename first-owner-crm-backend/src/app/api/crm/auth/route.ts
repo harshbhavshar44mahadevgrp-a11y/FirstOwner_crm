@@ -240,9 +240,13 @@ export async function POST(req: NextRequest) {
     }
 
     if (op === "update") {
-      const id = String(b?.id || "");
-      const i = users.findIndex((x) => String(x.id) === id);
-      if (i === -1) return withCors(req, bad("not found", 404));
+      const id = String(b?.id || b?.user?.id || "").trim();
+      const username = String(b?.username || b?.user?.username || "").trim().toLowerCase();
+      let i = users.findIndex((x) => String(x.id).trim() === id);
+      if (i === -1 && username) {
+        i = users.findIndex((x) => x.username.trim().toLowerCase() === username);
+      }
+      if (i === -1) return withCors(req, bad("User not found", 404));
       const d = b?.user || {};
       const next: CrmUser = { ...users[i] };
       if (d.name !== undefined) next.name = String(d.name);
@@ -258,9 +262,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (op === "delete") {
-      const id = String(b?.id || "");
-      const next = users.filter((x) => String(x.id) !== id);
-      if (next.length === users.length) return withCors(req, bad("not found", 404));
+      const id = String(b?.id || "").trim();
+      const username = String(b?.username || "").trim().toLowerCase();
+      const next = users.filter((x) => {
+        const matchId = id && String(x.id).trim() === id;
+        const matchUser = username && String(x.username).trim().toLowerCase() === username;
+        return !matchId && !matchUser;
+      });
+      if (next.length === users.length) return withCors(req, bad("User not found", 404));
       writeAll(COL, next);
       return withCors(req, NextResponse.json({ ok: true }));
     }
