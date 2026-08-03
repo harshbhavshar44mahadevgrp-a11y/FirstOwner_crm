@@ -19,7 +19,7 @@ import { useCrmUI } from '../../context/CrmUI'
 
 const GRID = 'grid-cols-[1.4fr_1fr_0.95fr_1.7fr_0.85fr_0.9fr_0.75fr_0.7fr_0.95fr_2.9fr]'
 
-const ROLE_OPTIONS = ['Sales Executive', 'Telecaller', 'Manager', 'Accountant', 'Developer', 'Employee', 'Admin', 'Super Admin']
+const ROLE_OPTIONS = ['Sales Executive', 'Telecaller', 'Manager', 'Accountant', 'Developer', 'Employee', 'Admin']
 const STATUS_OPTIONS = ['Active', 'Inactive']
 
 const EMP_FIELDS = [
@@ -59,12 +59,19 @@ export default function EmployeeView({ onNavigate }) {
   const [transferRow, setTransferRow] = useState(null)
   const [detail, setDetail] = useState(null)
 
-  // Auto-map ALL CRM login accounts (Employees, Admins, Super Admins) into Staff & Developers list
+  // Auto-map Admin & Employee accounts into Staff & Developers list (Excluding Super Admin)
   const effectiveData = useMemo(() => {
-    const list = Array.isArray(data) ? [...data] : []
-    const allUsers = users || []
+    const rawList = Array.isArray(data) ? [...data] : []
+    // Remove Super Admin rows from staff list
+    const list = rawList.filter(
+      (s) => s.role !== 'Super Admin' && s.role !== 'super-admin' && s.username !== 'Harsh'
+    )
+    // Filter users to exclude Super Admin accounts
+    const allowedUsers = (users || []).filter(
+      (u) => u.role !== 'super-admin' && u.role !== 'Super Admin' && u.username !== 'Harsh'
+    )
 
-    allUsers.forEach((u) => {
+    allowedUsers.forEach((u) => {
       const exists = list.some(
         (s) => (s.id && String(s.id) === String(u.id)) ||
                (s.username && u.username && String(s.username).toLowerCase() === String(u.username).toLowerCase()) ||
@@ -76,10 +83,10 @@ export default function EmployeeView({ onNavigate }) {
           id: u.id || `staff_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           name: u.name,
           username: u.username,
-          role: u.designation || (u.role === 'super-admin' ? 'Super Admin' : u.role === 'admin' ? 'Admin' : 'Employee'),
+          role: u.designation || (u.role === 'admin' ? 'Admin' : 'Employee'),
           mobile: u.mobile || '—',
           email: u.email || '—',
-          salary: Number(u.salary || (u.role === 'super-admin' || u.role === 'admin' ? 50000 : 25000)),
+          salary: Number(u.salary || (u.role === 'admin' ? 35000 : 25000)),
           targetMult: Number(u.targetMult || 1.5),
           incentivePct: Number(u.incentivePct || 5),
           status: u.status || 'Active',
