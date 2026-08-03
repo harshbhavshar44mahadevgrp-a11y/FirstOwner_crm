@@ -47,10 +47,10 @@ export default function DetailModal({ open, title, subtitle, name, items = [], o
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.3, delay: Math.min(i * 0.035, 0.3) }}
-                    className={`glass rounded-2xl px-4 py-3 ${it.full ? 'sm:col-span-2' : ''}`}
+                    className={`rounded-2xl border border-slate-200/80 bg-white/95 p-3.5 shadow-sm ${it.full ? 'sm:col-span-2' : ''}`}
                   >
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{it.label}</p>
-                    <p className="mt-1 text-[13.5px] font-bold text-slate-200 break-words">{it.value ?? '—'}</p>
+                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">{it.label}</p>
+                    <p className="mt-1 text-[14px] font-extrabold text-slate-800 break-words">{it.value ?? '—'}</p>
                   </motion.div>
                 ))}
               </div>
