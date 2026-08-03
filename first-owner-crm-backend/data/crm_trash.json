@@ -1,1 +1,146 @@
-[]
+[
+  {
+    "id": "trash_msdbjyd2pj9k1x",
+    "collection": "leads",
+    "deletedAt": "2026-08-03T14:23:02.582Z",
+    "deletedBy": "",
+    "row": {
+      "stage": "new",
+      "source": "WhatsApp",
+      "followUpTime": "12:00:00",
+      "amount": 0,
+      "packageTotal": 0,
+      "registrationNo": "",
+      "startDate": "",
+      "assignedTo": "Super Admin",
+      "updatedBy": "Super Admin",
+      "status": "Warm",
+      "leadDate": "2026-08-03",
+      "leadBy": "Super Admin",
+      "name": "mahavir",
+      "mobile": "9988776655",
+      "service": "SaaS Platform Development",
+      "deliveryMode": "today",
+      "notes": "fgergerg",
+      "persons": "2",
+      "id": "leads_msdbjplsigkho1",
+      "createdAt": "2026-08-03T14:22:51.232Z",
+      "updatedAt": "2026-08-03T14:22:51.232Z"
+    },
+    "label": "mahavir"
+  },
+  {
+    "id": "trash_msczssx5gzuzth",
+    "collection": "staff",
+    "deletedAt": "2026-08-03T08:54:00.041Z",
+    "deletedBy": "",
+    "row": {
+      "id": "user_emp_sneha",
+      "name": "Sneha Rank",
+      "username": "Sneha",
+      "role": "Employee",
+      "mobile": "9313914917",
+      "email": "sneha@firstowner.com",
+      "salary": 15000,
+      "targetMult": 1.5,
+      "incentivePct": 5,
+      "status": "Active",
+      "approval": "Approved",
+      "createdAt": "2026-08-03T11:15:00.000Z",
+      "salaryCut": 200,
+      "netSalary": 14800,
+      "cutReason": "For Formal Dress",
+      "updatedAt": "2026-08-03T07:03:23.190Z"
+    },
+    "label": "Sneha Rank"
+  },
+  {
+    "id": "trash_mscxt9m84c1kk9",
+    "collection": "salary_cuts",
+    "deletedAt": "2026-08-03T07:58:22.448Z",
+    "deletedBy": "",
+    "row": {
+      "emp": "Darshana Parmar",
+      "amount": 200,
+      "reason": "For Formal clothes",
+      "date": "2026-08-03",
+      "id": "salary_cuts_mscxt1ggbd4eh0",
+      "createdAt": "2026-08-03T07:58:11.872Z",
+      "updatedAt": "2026-08-03T07:58:11.872Z"
+    },
+    "label": "salary_cuts_mscxt1ggbd4eh0"
+  },
+  {
+    "id": "trash_mscxsplimtfx44",
+    "collection": "salary_cuts",
+    "deletedAt": "2026-08-03T07:57:56.502Z",
+    "deletedBy": "",
+    "row": {
+      "emp": "Riddhi Sorathiya",
+      "amount": 200,
+      "reason": "clothes",
+      "date": "2026-08-03",
+      "id": "salary_cuts_mscxns9ckpedyo",
+      "createdAt": "2026-08-03T07:54:06.672Z",
+      "updatedAt": "2026-08-03T07:54:06.672Z"
+    },
+    "label": "salary_cuts_mscxns9ckpedyo"
+  },
+  {
+    "id": "trash_mscxpwh0382c0s",
+    "collection": "staff",
+    "deletedAt": "2026-08-03T07:55:45.444Z",
+    "deletedBy": "",
+    "row": {
+      "id": "user_ms33otclquny5q",
+      "name": "Riddhi Sorathiya",
+      "username": "riddhi",
+      "role": "Employee",
+      "mobile": "9879536747",
+      "email": "riddhisorathiya26@gmail.com",
+      "salary": 10600,
+      "targetMult": 0,
+      "incentivePct": 0,
+      "status": "Active",
+      "approval": "Approved",
+      "createdAt": "2026-07-27T10:45:10.775Z",
+      "salaryCut": 800,
+      "netSalary": 9800,
+      "cutReason": "clothes",
+      "updatedAt": "2026-08-03T07:54:39.333Z"
+    },
+    "label": "Riddhi Sorathiya"
+  },
+  {
+    "id": "trash_mscv23v1brben5",
+    "collection": "daily_tasks",
+    "deletedAt": "2026-08-03T06:41:16.045Z",
+    "deletedBy": "",
+    "row": {
+      "title": "Safar Os complete kro",
+      "details": "all",
+      "assignedTo": "riddhi",
+      "assignedToId": "user_ms33otclquny5q",
+      "assignedToRole": "employee",
+      "assignedBy": "Harsh Bhavshar",
+      "assignedByRole": "super-admin",
+      "date": "2026-08-03",
+      "dueTime": "18:40",
+      "priority": "High",
+      "estHours": 3,
+      "repeat": "once",
+      "status": "In Progress",
+      "progress": 75,
+      "workDone": "",
+      "hoursSpent": 0,
+      "blockers": "",
+      "review": "Pending",
+      "reviewNote": "",
+      "id": "daily_tasks_mscv0gpzokoz4p",
+      "createdAt": "2026-08-03T06:39:59.399Z",
+      "updatedAt": "2026-08-03T06:40:24.094Z",
+      "startedAt": "2026-08-03T06:40:17.838Z"
+    },
+    "label": "Safar Os complete kro"
+  }
+]

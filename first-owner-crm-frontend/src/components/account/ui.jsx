@@ -115,7 +115,7 @@ export function Toolbar({ title, note, search, setSearch, placeholder = 'Searchâ
 
 /* ---- Generic 3D data table ----
    columns: [{ key, label, align?: 'left'|'right'|'center', render?: (row) => node, cell?: string }] */
-export function DataTable({ columns, rows, empty = 'Koi record nahi mila' }) {
+export function DataTable({ columns, rows, empty = 'Koi record nahi mila', onRowClick }) {
   const alignCls = (a) => (a === 'right' ? 'text-right' : a === 'center' ? 'text-center' : 'text-left')
 
   return (
@@ -140,7 +140,11 @@ export function DataTable({ columns, rows, empty = 'Koi record nahi mila' }) {
                 key={row.id ?? i}
                 initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.35, delay: Math.min(i * 0.03, 0.35) }}
-                className="row-accent border-b border-white/40 transition-colors last:border-0 hover:bg-white/50"
+                onClick={(e) => {
+                  if (e.target.closest('button, select, input, a')) return
+                  onRowClick?.(row)
+                }}
+                className={`row-accent border-b border-white/40 transition-colors last:border-0 hover:bg-white/60 ${onRowClick ? 'cursor-pointer' : ''}`}
               >
                 {columns.map((c) => (
                   <td key={c.key} className={`px-4 py-3 text-[13px] font-semibold text-slate-700 ${alignCls(c.align)} ${c.cell || ''}`}>

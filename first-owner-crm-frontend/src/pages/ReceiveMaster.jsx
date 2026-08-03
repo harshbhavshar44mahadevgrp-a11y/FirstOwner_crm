@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { PageHead, StatStrip, Toolbar, DataTable, Chips, Pill, Avatar } from '../components/account/ui'
 import FormModal from '../components/ui/FormModal'
+import DetailModal from '../components/staff/DetailModal'
 import { receipts as seed, PAY_MODES, accountOptions, CASH_ACCOUNT } from '../data/accounts'
 import { useCrmCollection } from '../lib/useCrmCollection'
 import { SERVICE_OPTIONS } from '../data/services'
@@ -50,6 +51,7 @@ export default function ReceiveMaster() {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [modal, setModal] = useState({ open: false, row: null })
+  const [viewRow, setViewRow] = useState(null)
 
   const enrichedList = useMemo(() => {
     return list.map((r) => {
@@ -157,7 +159,7 @@ export default function ReceiveMaster() {
         regNo: r.regNo,
         service: r.service,
         totalAmount: r.balance,
-        amount: r.balance,
+        amount: '',
         balance: 0,
         mode: 'UPI',
         bank: r.bank || 'HDFC Bank',
@@ -244,9 +246,9 @@ export default function ReceiveMaster() {
               <PlusCircle size={13} /> + Installment
             </button>
           )}
-          <button onClick={() => toast(`${r.receiptNo} · ${r.customer} · Total: ₹${formatINR(r.totalAmount)} · Advance: ₹${formatINR(r.amount)} · Balance: ₹${formatINR(r.balance)}`, 'info')} className="grid h-8 w-8 place-items-center rounded-lg text-sky-600 hover:bg-sky-500/12 transition-colors"><Eye size={15} /></button>
-          <button onClick={() => setModal({ open: true, row: r })} className="grid h-8 w-8 place-items-center rounded-lg text-brand-600 hover:bg-brand-500/12 transition-colors"><Pencil size={15} /></button>
-          <button onClick={() => del(r)} className="grid h-8 w-8 place-items-center rounded-lg text-rose-500 hover:bg-rose-500/12 transition-colors"><Trash2 size={15} /></button>
+          <button onClick={() => setViewRow(r)} className="grid h-8 w-8 place-items-center rounded-lg text-sky-600 hover:bg-sky-500/12 transition-colors" title="View Receipt Details"><Eye size={15} /></button>
+          <button onClick={() => setModal({ open: true, row: r })} className="grid h-8 w-8 place-items-center rounded-lg text-brand-600 hover:bg-brand-500/12 transition-colors" title="Edit"><Pencil size={15} /></button>
+          <button onClick={() => del(r)} className="grid h-8 w-8 place-items-center rounded-lg text-rose-500 hover:bg-rose-500/12 transition-colors" title="Delete"><Trash2 size={15} /></button>
         </div>
       ),
     },
@@ -295,7 +297,29 @@ export default function ReceiveMaster() {
         </span>
       </div>
 
-      <DataTable columns={columns} rows={filtered} empty="Koi client invoice/receipt nahi mili" />
+      <DataTable columns={columns} rows={filtered} empty="Koi client invoice/receipt nahi mili" onRowClick={(r) => setViewRow(r)} />
+
+      <DetailModal
+        open={Boolean(viewRow)}
+        title={`Receipt Details — ${viewRow?.receiptNo || ''}`}
+        subtitle={`${viewRow?.customer || 'Client'} · Payment & Advance Summary`}
+        name={viewRow?.customer}
+        items={[
+          { label: 'Receipt No', value: viewRow?.receiptNo },
+          { label: 'Receipt Date', value: viewRow?.date },
+          { label: 'Customer Name', value: viewRow?.customer, full: true },
+          { label: 'Service / Package', value: viewRow?.service, full: true },
+          { label: 'Total Invoice Value', value: viewRow?.totalAmount ? `₹${formatINR(viewRow.totalAmount)}` : '—' },
+          { label: 'Advance / Received', value: viewRow?.amount ? `₹${formatINR(viewRow.amount)}` : '—' },
+          { label: 'Balance Pending', value: viewRow?.balance !== undefined ? `₹${formatINR(viewRow.balance)}` : '—' },
+          { label: 'Payment Status', value: viewRow?.status },
+          { label: 'Payment Mode', value: viewRow?.mode },
+          { label: 'Deposited To Bank', value: viewRow?.bank },
+          { label: 'Received By', value: viewRow?.receivedBy || 'Anand Jethwa' },
+          { label: 'Notes', value: viewRow?.remarks || 'Client advance payment tracked', full: true },
+        ]}
+        onClose={() => setViewRow(null)}
+      />
 
       <FormModal
         open={modal.open}
