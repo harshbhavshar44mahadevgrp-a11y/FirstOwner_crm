@@ -41,7 +41,6 @@ export const navGroups = [
       { id: 'banking-master',     label: 'Company Bank Accounts',     icon: Landmark },
       { id: 'owner-partner',      label: 'Directors & Partners',     icon: Handshake },
       { id: 'account-reports',    label: 'Financial Reports',        icon: ClipboardList },
-      { id: 'cash-bank',          label: 'Cash & Bank Balance',      icon: PiggyBank },
       { id: 'expense-categories', label: 'Expense Categories',      icon: ReceiptText },
       { id: 'owner-vouchers',     label: 'Super Admin Vouchers',     icon: ReceiptText },
       { id: 'reports',            label: 'Analytics & Reports',      icon: FileBarChart2 },
@@ -71,10 +70,8 @@ export const navGroups = [
     icon: Settings,
     items: [
       { id: 'user-management', label: 'User Management',    icon: UsersRound },
-      { id: 'total-companies', label: 'Total Companies',    icon: Building2 },
       { id: 'appearance',      label: 'Appearance Settings', icon: Palette },
       { id: 'activity-log',    label: 'Activity Log',        icon: Activity },
-      { id: 'system-health',   label: 'System Health',       icon: HeartPulse },
       { id: 'my-profile',      label: 'My Profile',          icon: CircleUser },
     ],
   },
