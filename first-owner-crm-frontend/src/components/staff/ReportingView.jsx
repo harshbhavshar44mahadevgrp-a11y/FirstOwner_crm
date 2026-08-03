@@ -16,7 +16,7 @@ import { useOwnScope } from '../../lib/useOwnScope'
 const GRID = 'grid-cols-[1.5fr_1fr_0.7fr_0.7fr_0.9fr_0.8fr_1.1fr_0.9fr_0.8fr]'
 
 
-const ROLE_OPTIONS = ['Sales Executive', 'Telecaller', 'Manager', 'Accountant', 'Developer', 'Employee']
+const ROLE_OPTIONS = ['Telecaller', 'HR', 'Sales Executive', 'MetaAds', 'BD', 'Developer', 'Admin']
 
 const num = (v) => <span className="tnum text-[12.5px] font-bold text-slate-700">{v}</span>
 
