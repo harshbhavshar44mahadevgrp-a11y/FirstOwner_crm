@@ -17,14 +17,13 @@ function ToastItem({ message, type }) {
   const Icon = s.icon
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, y: 24, scale: 0.9 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 16, scale: 0.95 }}
-      transition={{ type: 'spring', stiffness: 380, damping: 26 }}
-      className={`glass-strong depth-3 flex items-center gap-2.5 rounded-2xl px-5 py-3 text-[13px] font-bold shadow-xl ${s.ring}`}
+      initial={{ opacity: 0, scale: 0.94 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.94 }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
+      className={`glass-strong depth-3 flex items-center gap-2.5 rounded-2xl px-5 py-3 text-[13px] font-bold shadow-2xl ${s.ring}`}
     >
-      <Icon size={18} /> <span className="text-slate-700">{message}</span>
+      <Icon size={18} /> <span className="text-slate-800">{message}</span>
     </motion.div>
   )
 }
@@ -82,9 +81,9 @@ export function CrmUIProvider({ children }) {
     <Ctx.Provider value={{ toast, confirm, setExporter, runExport }}>
       {children}
 
-      {/* Toast stack */}
-      <div className="pointer-events-none fixed bottom-6 left-1/2 z-[100] flex -translate-x-1/2 flex-col-reverse items-center gap-2">
-        <AnimatePresence>
+      {/* Toast single fixed slot — stuck in one exact spot at bottom center */}
+      <div className="pointer-events-none fixed bottom-8 left-1/2 z-[100] -translate-x-1/2 flex items-center justify-center">
+        <AnimatePresence mode="wait">
           {toasts.map((t) => <ToastItem key={t.id} {...t} />)}
         </AnimatePresence>
       </div>
