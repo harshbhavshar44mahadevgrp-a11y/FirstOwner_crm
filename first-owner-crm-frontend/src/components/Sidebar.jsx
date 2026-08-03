@@ -94,7 +94,7 @@ export default function Sidebar({ active, setActive }) {
 
   return (
     <aside className="relative z-20 flex h-full w-[264px] shrink-0 flex-col">
-      <div className="glass-strong m-3 flex h-[calc(100%-1.5rem)] flex-col rounded-3xl p-3 shadow-xl border border-white/80">
+      <div className="glass-strong m-3 flex h-[calc(100%-1.5rem)] flex-col rounded-3xl p-3 shadow-xl border border-white/80" style={{ background: 'var(--sidebar-bg, undefined)' }}>
         {/* Brand */}
         <motion.div
           initial={{ opacity: 0, y: -12 }}

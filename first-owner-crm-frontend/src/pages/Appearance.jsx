@@ -18,17 +18,48 @@ function shade(hex, amt) {
 }
 const VARS = ['--color-brand-500', '--color-brand-600', '--color-brand-700', '--color-accent-400', '--color-accent-500']
 
-export function applyToApp({ primary, highlight }) {
-  if (typeof document === 'undefined') return
+export function applyToApp(colors, modeParam) {
+  if (typeof document === 'undefined' || !colors) return
   const s = document.documentElement.style
+  const { primary, highlight, sidebar, bg } = colors
+  const mode = modeParam || (bg === '#0b1218' || bg === '#0f172a' ? 'dark' : 'light')
+
   if (primary) {
     s.setProperty('--color-brand-500', primary)
     s.setProperty('--color-brand-600', shade(primary, -18))
     s.setProperty('--color-brand-700', shade(primary, -32))
+    s.setProperty('--color-indigo-500', primary)
+    s.setProperty('--color-blue-500', primary)
   }
   if (highlight) {
     s.setProperty('--color-accent-400', highlight)
     s.setProperty('--color-accent-500', shade(highlight, -14))
+    s.setProperty('--color-sky-500', highlight)
+  }
+  if (sidebar) {
+    s.setProperty('--sidebar-bg', sidebar)
+  }
+
+  if (mode === 'dark') {
+    document.documentElement.classList.add('dark')
+    s.setProperty('--bg-1', bg || '#0b1218')
+    s.setProperty('--bg-2', '#0f1922')
+    s.setProperty('--bg-3', '#15222e')
+    s.setProperty('--glass-bg', 'rgba(15, 25, 34, 0.90)')
+    s.setProperty('--glass-bg-strong', 'rgba(21, 34, 46, 0.96)')
+    s.setProperty('--glass-border', 'rgba(255, 255, 255, 0.12)')
+    s.setProperty('--text-strong', '#f1f5f9')
+    s.setProperty('--text-muted', '#cbd5e1')
+  } else {
+    document.documentElement.classList.remove('dark')
+    s.setProperty('--bg-1', bg || '#f2f6fa')
+    s.setProperty('--bg-2', '#eaf0f6')
+    s.setProperty('--bg-3', '#e1ebf4')
+    s.setProperty('--glass-bg', 'rgba(255, 255, 255, 0.90)')
+    s.setProperty('--glass-bg-strong', 'rgba(255, 255, 255, 0.97)')
+    s.setProperty('--glass-border', 'rgba(45, 103, 149, 0.16)')
+    s.setProperty('--text-strong', '#122434')
+    s.setProperty('--text-muted', '#3d546a')
   }
 }
 
@@ -38,7 +69,7 @@ export function applyStoredTheme() {
     if (raw) {
       const data = JSON.parse(raw)
       if (data && data.colors) {
-        applyToApp(data.colors)
+        applyToApp(data.colors, data.mode)
       }
     }
   } catch {}
@@ -47,10 +78,12 @@ export function applyStoredTheme() {
 function restoreApp() {
   const s = document.documentElement.style
   VARS.forEach((v) => s.removeProperty(v))
+  s.removeProperty('--sidebar-bg')
+  document.documentElement.classList.remove('dark')
   try { localStorage.removeItem('first-owner-crm-appearance') } catch {}
 }
 
-const themeOf = (id) => THEMES.find((t) => t.id === id) || THEMES[2]
+const themeOf = (id) => THEMES.find((t) => t.id === id) || THEMES[0]
 
 /* Diagonal split swatch for each theme card */
 function ThemeIcon({ sidebar, primary, active }) {
@@ -106,9 +139,17 @@ export default function Appearance() {
   const pickTheme = (id) => {
     const t = themeOf(id)
     setSelected(id)
-    setColors({ primary: t.primary, highlight: t.highlight, sidebar: t.sidebar, bg: t.bg })
+    const newColors = { primary: t.primary, highlight: t.highlight, sidebar: t.sidebar, bg: t.bg }
+    setColors(newColors)
+    applyToApp(newColors, t.mode)
   }
-  const setColor = (key) => (val) => setColors((c) => ({ ...c, [key]: val }))
+  const setColor = (key) => (val) => {
+    setColors((c) => {
+      const next = { ...c, [key]: val }
+      applyToApp(next, mode)
+      return next
+    })
+  }
 
   const resetDefault = () => {
     pickTheme(DEFAULT_THEME)
@@ -116,15 +157,15 @@ export default function Appearance() {
     restoreApp()
     flash('Reset to default')
   }
-  const preview = () => { applyToApp(colors); flash('Previewing on live CRM') }
+  const preview = () => { applyToApp(colors, mode); flash('Previewing on live CRM') }
   const save = () => {
-    applyToApp(colors)
-    try { localStorage.setItem('first-owner-crm-appearance', JSON.stringify({ selected, colors })) } catch {}
+    applyToApp(colors, mode)
+    try { localStorage.setItem('first-owner-crm-appearance', JSON.stringify({ selected, colors, mode })) } catch {}
     flash('Appearance saved for your login ✅')
   }
   const setCompanyDefault = () => {
-    applyToApp(colors)
-    try { localStorage.setItem('first-owner-crm-appearance', JSON.stringify({ selected, colors })) } catch {}
+    applyToApp(colors, mode)
+    try { localStorage.setItem('first-owner-crm-appearance', JSON.stringify({ selected, colors, mode })) } catch {}
     flash('Set as company default for all users ✅')
   }
   const clearCompany = () => { restoreApp(); flash('Company default cleared') }
