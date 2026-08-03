@@ -47,7 +47,7 @@ const EXPORT_COLS = [
 
 export default function EmployeeView({ onNavigate }) {
   const { toast, confirm, setExporter } = useCrmUI()
-  const { currentUser, users } = useAuth()
+  const { currentUser, users, updateUser, deleteUser, addUser } = useAuth()
   // Server-backed: staff records shared across every CRM user.
   const { rows: data, loading: dataLoading, error: dataError, add, update, remove } =
     useCrmCollection('staff', seedEmployees)
@@ -137,28 +137,69 @@ export default function EmployeeView({ onNavigate }) {
 
   const handleAdd = async (v) => {
     try {
-      await add({
-        approval: 'No Action', ...v,
+      const payload = {
+        approval: 'Approved',
+        ...v,
         salary: Number(v.salary) || 0,
-        targetMult: Number(v.targetMult) || 10,
+        targetMult: Number(v.targetMult) || 1.5,
         incentivePct: Number(v.incentivePct) || 5,
         status: v.status || 'Active',
-      })
+      }
+      await add(payload)
+
+      if (v.name) {
+        const username = v.name.toLowerCase().replace(/\s+/g, '')
+        try {
+          await addUser({
+            name: v.name,
+            username: username,
+            password: 'emp@123',
+            role: 'employee',
+            mobile: v.mobile || '',
+            email: v.email || '',
+            status: v.status || 'Active',
+          })
+        } catch {}
+      }
+
       setAddOpen(false)
-      toast('Naya employee add ho gaya', 'success')
+      toast('Naya employee add ho gaya ✅', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
   const handleEdit = async (v) => {
     try {
-      await update(editRow.id, {
+      const updatedFields = {
         ...v,
         salary: Number(v.salary) || 0,
         targetMult: Number(v.targetMult) || 0,
         incentivePct: Number(v.incentivePct) || 0,
-      })
+      }
+      
+      const existsInStaff = data.some((s) => String(s.id) === String(editRow.id))
+      if (existsInStaff) {
+        await update(editRow.id, updatedFields)
+      } else {
+        await add({ id: editRow.id, ...updatedFields })
+      }
+
+      const matchingUser = (users || []).find(
+        (u) => String(u.id) === String(editRow.id) ||
+               (u.username && editRow.username && String(u.username).toLowerCase() === String(editRow.username).toLowerCase()) ||
+               (u.name && editRow.name && String(u.name).toLowerCase() === String(editRow.name).toLowerCase())
+      )
+      if (matchingUser && updateUser) {
+        await updateUser(matchingUser.id, {
+          name: v.name || matchingUser.name,
+          email: v.email || matchingUser.email,
+          mobile: v.mobile || matchingUser.mobile,
+          status: v.status || matchingUser.status,
+          designation: v.role,
+        })
+      }
+
       setEditRow(null)
-      toast('Employee update ho gaya', 'success')
+      toast('Employee update ho gaya ✅', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -197,8 +238,21 @@ export default function EmployeeView({ onNavigate }) {
     })
     if (ok) {
       try {
-        await remove(r.id)
-        toast(`${r.name} removed`, 'success')
+        const existsInStaff = data.some((s) => String(s.id) === String(r.id))
+        if (existsInStaff) {
+          await remove(r.id)
+        }
+
+        const matchingUser = (users || []).find(
+          (u) => String(u.id) === String(r.id) ||
+                 (u.username && r.username && String(u.username).toLowerCase() === String(r.username).toLowerCase()) ||
+                 (u.name && r.name && String(u.name).toLowerCase() === String(r.name).toLowerCase())
+        )
+        if (matchingUser && deleteUser) {
+          await deleteUser(matchingUser.id)
+        }
+
+        toast(`${r.name} removed ✅`, 'success')
       } catch (e) { toast(e.message, 'error') }
     }
   }
