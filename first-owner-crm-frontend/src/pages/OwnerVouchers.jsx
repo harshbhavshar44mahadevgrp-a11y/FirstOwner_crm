@@ -12,6 +12,7 @@ function AddVoucherModal({ onClose, onSave }) {
   const [desc, setDesc] = useState('')
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState('Cash')
+  const [bankDetails, setBankDetails] = useState('')
 
   const submit = () => {
     if (!desc.trim() || !amount || Number(amount) <= 0) return
@@ -20,7 +21,8 @@ function AddVoucherModal({ onClose, onSave }) {
       date,
       description: desc,
       amount: Number(amount),
-      method
+      method,
+      bankDetails: bankDetails.trim()
     })
   }
 
@@ -53,9 +55,16 @@ function AddVoucherModal({ onClose, onSave }) {
             <select value={method} onChange={(e) => setMethod(e.target.value)} className="w-full rounded-xl bg-white/50 px-4 py-2.5 text-[13px] font-bold text-slate-700 outline-none focus:ring-2 focus:ring-violet-500/50">
               <option>Cash</option>
               <option>UPI</option>
-              <option>Card</option>
-              <option>Bank Transfer</option>
+              <option>NEFT</option>
+              <option>IMPS</option>
+              <option>RTGS</option>
+              <option>Debit Card</option>
+              <option>Credit Card</option>
             </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Bank Details / Client Bank (Optional)</label>
+            <input type="text" value={bankDetails} onChange={(e) => setBankDetails(e.target.value)} placeholder="e.g. HDFC Bank, A/C: 12345..." className="w-full rounded-xl bg-white/50 px-4 py-2.5 text-[13px] font-bold text-slate-700 outline-none focus:ring-2 focus:ring-violet-500/50" />
           </div>
         </div>
         <div className="flex justify-end gap-3 bg-white/50 px-6 py-4">
@@ -191,8 +200,11 @@ export default function OwnerVouchers() {
               <option>All</option>
               <option>Cash</option>
               <option>UPI</option>
-              <option>Card</option>
-              <option>Bank Transfer</option>
+              <option>NEFT</option>
+              <option>IMPS</option>
+              <option>RTGS</option>
+              <option>Debit Card</option>
+              <option>Credit Card</option>
               <option>CSV Import</option>
             </select>
           </div>
@@ -229,7 +241,12 @@ export default function OwnerVouchers() {
                     </td>
                     <td className="px-6 py-4 font-bold text-slate-800">{v.description}</td>
                     <td className="px-6 py-4 font-semibold text-slate-500">
-                      <span className="rounded-lg bg-white/60 px-2 py-1 text-[11px]">{v.method}</span>
+                      <div className="flex flex-col items-start gap-0.5">
+                        <span className="rounded-lg bg-white/60 px-2 py-1 text-[11px] font-bold text-slate-700">{v.method}</span>
+                        {v.bankDetails && (
+                          <span className="text-[11px] font-medium text-slate-400">{v.bankDetails}</span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-6 py-4 text-right font-black text-slate-800">₹{formatINR(v.amount)}</td>
                     <td className="px-6 py-4 text-right">
