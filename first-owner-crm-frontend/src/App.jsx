@@ -29,6 +29,7 @@ import CashBank from './pages/CashBank'
 import AccountReports from './pages/AccountReports'
 import MasterData from './pages/MasterData'
 import ExpenseCategories from './pages/ExpenseCategories'
+import OwnerVouchers from './pages/OwnerVouchers'
 import MyProfile from './pages/MyProfile'
 import TotalCompany from './pages/TotalCompany'
 import Appearance, { applyStoredTheme } from './pages/Appearance'
@@ -148,6 +149,7 @@ export default function App() {
       case 'cash-bank':          return <CashBank />
       case 'account-reports':    return <AccountReports />
       case 'expense-categories': return <ExpenseCategories />
+      case 'owner-vouchers':     return <OwnerVouchers />
       case 'my-profile':         return <MyProfile />
       case 'total-companies':    return <TotalCompany />
       case 'appearance':         return <Appearance />

@@ -93,6 +93,8 @@ export const CRM_COLLECTIONS = {
   // Meta Ads Data
   meta_campaigns: "crm_meta_campaigns",
   meta_spend: "crm_meta_spend",
+  // Super Admin Vouchers
+  owner_vouchers: "crm_owner_vouchers",
 } as const;
 
 export type CrmCollection = keyof typeof CRM_COLLECTIONS;
