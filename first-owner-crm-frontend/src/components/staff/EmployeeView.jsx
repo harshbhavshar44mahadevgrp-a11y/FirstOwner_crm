@@ -56,6 +56,7 @@ export default function EmployeeView({ onNavigate }) {
   const [search, setSearch] = useState('')
   const [addOpen, setAddOpen] = useState(false)
   const [editRow, setEditRow] = useState(null)
+  const [transferRow, setTransferRow] = useState(null)
   const [detail, setDetail] = useState(null)
 
   // Auto-map Admin & Employee accounts into Staff & Developers list (Excluding Super Admin)
