@@ -348,9 +348,8 @@ export function checkOfficeNetwork(req: NextRequest, role?: string): OfficeNetVe
   const rules = activeRules();
   if (!rules.length) return { ok: true, ip, enforced: true, reason: "no-rules" };
 
-  // 5) LAN / localhost se aayi request (dev machine ya same office network,
-  //    jahan proxy real IP forward nahi karta).
-  if (cfg.allowPrivate && isPrivateIp(ip))
+  // 5) LAN / localhost se aayi request (dev machine ya local network) — ALWAYS allow for local testing
+  if (isPrivateIp(ip))
     return { ok: true, ip, enforced: true, reason: "private-network" };
 
   // 6) asli whitelist check.

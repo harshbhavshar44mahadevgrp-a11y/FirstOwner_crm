@@ -105,58 +105,57 @@ export function AuthProvider({ children }) {
   }, [])
 
   /* ------------------------------------------------------------
-   * 1-Minute Auto Logout: Jab koi user/employee CRM tab se nikle
-   * (tab switch, window blur, away) ya 1 min inactive rahe,
-   * toh 60 seconds ke andar account automatically log out ho jaye.
+   * 1-Minute Away Auto-Logout:
+   * Jab user CRM tab se kisi aur jagah / tab par jaye (hidden / blur),
+   * toh 1 minute (60 seconds) ka timer start hota hai.
+   * Agar 1 minute ke andar user wapas CRM tab par aa jaye, toh timer
+   * cancel ho jata hai. Agar 1 min tak wapas na aaye, toh account logout.
    * ------------------------------------------------------------ */
   useEffect(() => {
     if (!currentUser) return
 
-    let timer = null
+    let awayTimer = null
 
-    const startTimer = () => {
-      if (!timer) {
-        timer = setTimeout(() => {
+    const startAwayTimer = () => {
+      if (!awayTimer) {
+        awayTimer = setTimeout(() => {
           logout()
-        }, 60 * 1000) // 1 minute (60 seconds)
+        }, 60 * 1000) // 60 seconds = 1 minute
       }
     }
 
-    const clearTimer = () => {
-      if (timer) {
-        clearTimeout(timer)
-        timer = null
+    const clearAwayTimer = () => {
+      if (awayTimer) {
+        clearTimeout(awayTimer)
+        awayTimer = null
       }
     }
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
-        startTimer()
-      } else {
-        clearTimer()
+        startAwayTimer()
+      } else if (document.visibilityState === 'visible') {
+        clearAwayTimer()
       }
     }
 
-    const handleUserActivity = () => {
-      if (document.visibilityState === 'visible') {
-        clearTimer()
-      }
+    const handleBlur = () => {
+      startAwayTimer()
     }
 
-    const events = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart']
+    const handleFocus = () => {
+      clearAwayTimer()
+    }
 
     document.addEventListener('visibilitychange', handleVisibilityChange)
-    window.addEventListener('blur', startTimer)
-    window.addEventListener('focus', clearTimer)
-
-    events.forEach((evt) => window.addEventListener(evt, handleUserActivity))
+    window.addEventListener('blur', handleBlur)
+    window.addEventListener('focus', handleFocus)
 
     return () => {
-      clearTimer()
+      clearAwayTimer()
       document.removeEventListener('visibilitychange', handleVisibilityChange)
-      window.removeEventListener('blur', startTimer)
-      window.removeEventListener('focus', clearTimer)
-      events.forEach((evt) => window.removeEventListener(evt, handleUserActivity))
+      window.removeEventListener('blur', handleBlur)
+      window.removeEventListener('focus', handleFocus)
     }
   }, [currentUser, logout])
 
