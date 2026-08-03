@@ -20,7 +20,6 @@ export const navMain = [
   // Roz ka kaam — admin assign karta hai, team submit karti hai
   { id: 'daily-tasks', label: 'Daily Work Tasks', icon: ListTodo },
   { id: 'leads', label: 'Leads & Inquiries', icon: Phone },
-  { id: 'special-group', label: 'Special Client Group', icon: Users2 },
   { id: 'approval', label: 'Approvals & Signoffs', icon: CheckCircle2 },
   { id: 'customer', label: 'Clients & Accounts', icon: Building2 },
   // Client ko bhejne wala customized service brochure (packages + pricing)
