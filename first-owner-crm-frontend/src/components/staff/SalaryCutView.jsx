@@ -26,7 +26,7 @@ const SEED_CUTS = [
 
 export default function SalaryCutView() {
   const { toast, setExporter, confirm } = useCrmUI()
-  const { roleId, updateUser } = useAuth()
+  const { roleId, updateUser, currentUser } = useAuth()
   const isSuperAdmin = roleId === 'super-admin' || roleId === 'admin'
 
   const { rows: staffRows, update: updateStaff } = useCrmCollection('staff')
@@ -67,15 +67,36 @@ export default function SalaryCutView() {
   }), [empList])
 
   const filteredCuts = useMemo(() => {
-    const list = Array.isArray(cutsData) ? cutsData : []
+    let list = Array.isArray(cutsData) ? cutsData : []
+    
+    // Non-admins (employees) should only see their own salary cuts
+    if (!isSuperAdmin && currentUser) {
+      const myName = String(currentUser.name || '').trim().toLowerCase()
+      const myUser = String(currentUser.username || '').trim().toLowerCase()
+      list = list.filter((c) => {
+        const emp = String(c.emp || '').trim().toLowerCase()
+        return emp === myName || emp === myUser
+      })
+    }
+
     const q = search.trim().toLowerCase()
     if (!q) return list
     return list.filter((c) => `${c.emp || ''} ${c.reason || ''}`.toLowerCase().includes(q))
-  }, [cutsData, search])
+  }, [cutsData, search, isSuperAdmin, currentUser])
 
   // Stat Cards
   const cards = useMemo(() => {
-    const list = Array.isArray(cutsData) ? cutsData : []
+    let list = Array.isArray(cutsData) ? cutsData : []
+    
+    if (!isSuperAdmin && currentUser) {
+      const myName = String(currentUser.name || '').trim().toLowerCase()
+      const myUser = String(currentUser.username || '').trim().toLowerCase()
+      list = list.filter((c) => {
+        const emp = String(c.emp || '').trim().toLowerCase()
+        return emp === myName || emp === myUser
+      })
+    }
+
     const totalCount = list.length
     const totalAmount = list.reduce((s, c) => s + (Number(c.amount) || 0), 0)
     const affectedEmps = new Set(list.map((c) => c.emp)).size
@@ -85,7 +106,7 @@ export default function SalaryCutView() {
       { id: 'totalAmt',  label: 'Total Amount Cut',   value: totalAmount,  prefix: '₹', icon: Coins, grad: 'from-amber-500 to-orange-500', glow: 'rgba(245,158,11,0.32)' },
       { id: 'affected',  label: 'Employees Affected', value: affectedEmps,  icon: User,        grad: 'from-indigo-500 to-violet-500', glow: 'rgba(61,128,85,0.32)' },
     ]
-  }, [cutsData])
+  }, [cutsData, isSuperAdmin, currentUser])
 
   useEffect(() => {
     setExporter(() => exportCSV('first-owner-salary-cuts', filteredCuts, [
