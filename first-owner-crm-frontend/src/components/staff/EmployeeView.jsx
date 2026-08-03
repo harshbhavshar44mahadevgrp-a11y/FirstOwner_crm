@@ -79,16 +79,27 @@ export default function EmployeeView({ onNavigate }) {
                (s.name && u.name && String(s.name).toLowerCase() === String(u.name).toLowerCase())
       )
       if (matchUser) {
+        const sal = matchUser.salary !== undefined && matchUser.salary !== null && matchUser.salary !== ''
+          ? Number(matchUser.salary)
+          : Number(s.salary ?? 25000)
+        const cut = matchUser.salaryCut !== undefined && matchUser.salaryCut !== null && matchUser.salaryCut !== ''
+          ? Number(matchUser.salaryCut)
+          : Number(s.salaryCut ?? 0)
+        const net = Math.max(0, sal - cut)
+        const reason = matchUser.cutReason !== undefined && matchUser.cutReason !== ''
+          ? matchUser.cutReason
+          : (s.cutReason || '')
+
         list[idx] = {
           ...s,
-          name: s.name || matchUser.name,
-          mobile: s.mobile || matchUser.mobile,
-          email: s.email || matchUser.email,
+          name: matchUser.name || s.name,
+          mobile: matchUser.mobile || s.mobile,
+          email: matchUser.email || s.email,
           role: s.role || matchUser.designation || matchUser.role,
-          salary: s.salary !== undefined ? s.salary : (matchUser.salary || 25000),
-          salaryCut: s.salaryCut !== undefined ? s.salaryCut : (matchUser.salaryCut || 0),
-          netSalary: s.netSalary !== undefined ? s.netSalary : (matchUser.netSalary || Math.max(0, (s.salary || 25000) - (s.salaryCut || 0))),
-          cutReason: s.cutReason !== undefined ? s.cutReason : (matchUser.cutReason || ''),
+          salary: sal,
+          salaryCut: cut,
+          netSalary: net,
+          cutReason: reason,
         }
       }
     })
@@ -237,9 +248,13 @@ export default function EmployeeView({ onNavigate }) {
         incentivePct: Number(v.incentivePct) || 0,
       }
       
-      const existsInStaff = data.some((s) => String(s.id) === String(editRow.id))
-      if (existsInStaff) {
-        await update(editRow.id, updatedFields)
+      const existingStaffRow = (data || []).find(
+        (s) => (s.id && String(s.id) === String(editRow.id)) ||
+               (s.username && editRow.username && String(s.username).toLowerCase() === String(editRow.username).toLowerCase()) ||
+               (s.name && editRow.name && String(s.name).toLowerCase() === String(editRow.name).toLowerCase())
+      )
+      if (existingStaffRow) {
+        await update(existingStaffRow.id, updatedFields)
       } else {
         await add({ id: editRow.id, ...updatedFields })
       }
