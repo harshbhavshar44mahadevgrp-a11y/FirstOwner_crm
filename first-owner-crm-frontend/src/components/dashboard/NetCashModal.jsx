@@ -13,8 +13,6 @@ export default function NetCashModal({ open, onClose }) {
   const { rows: payments = [] } = useCrmCollection('payments', [])
   const { rows: expenses = [] } = useCrmCollection('expenses', [])
 
-  if (!open) return null
-
   // Normalize all transactions into unified ledger
   const allTransactions = useMemo(() => {
     const list = []
@@ -139,6 +137,8 @@ export default function NetCashModal({ open, onClose }) {
     { id: 'neft', label: 'NEFT', icon: Building2, color: 'indigo' },
     { id: 'rtgs', label: 'RTGS', icon: Zap, color: 'amber' },
   ]
+
+  if (!open) return null
 
   return (
     <AnimatePresence>
