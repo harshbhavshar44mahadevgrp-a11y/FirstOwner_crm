@@ -27,6 +27,17 @@ export default function SuperAdminDashboard({ audience, setAudience, period, set
   const t = useMyDashboardData(currentUser)
   const kpis = d.primaryKpis || []
 
+  const getKpiHandler = (id) => {
+    if (id === 'netcash') return () => setNetCashOpen(true)
+    if (id === 'leads') return () => onNavigate?.('leads')
+    if (id === 'clients') return () => onNavigate?.('customer')
+    if (id === 'approval') return () => onNavigate?.('approval')
+    if (id === 'balance') return () => onNavigate?.('banking-master')
+    if (id === 'business' || id === 'collection' || id === 'expense') return () => onNavigate?.('receive-master')
+    if (id === 'employees') return () => onNavigate?.('staff')
+    return () => onNavigate?.('reports')
+  }
+
   return (
     <div className="space-y-5 pb-10">
       <ScopeBar
@@ -50,7 +61,7 @@ export default function SuperAdminDashboard({ audience, setAudience, period, set
             kpi={kpi}
             index={i}
             spark={d.sparkTrends?.[kpi.id]}
-            onClick={kpi.id === 'netcash' ? () => setNetCashOpen(true) : undefined}
+            onClick={getKpiHandler(kpi.id)}
           />
         ))}
       </div>

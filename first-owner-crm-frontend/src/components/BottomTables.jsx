@@ -71,7 +71,8 @@ export default function BottomTables({
           {summary.map((r, i) => (
             <Row key={r.metric} delay={0.05 * i}>
               <div
-                className={`grid grid-cols-[1fr_auto] items-center rounded-xl px-3 py-2.5 text-[13.5px] transition-colors hover:bg-white/50 ${
+                onClick={() => onNavigate?.('receive-master')}
+                className={`grid grid-cols-[1fr_auto] items-center rounded-xl px-3 py-2.5 text-[13.5px] cursor-pointer transition-colors hover:bg-white/60 ${
                   r.highlight ? 'my-1 bg-gradient-to-r from-teal-500/10 to-emerald-500/10 font-extrabold' : 'font-semibold'
                 }`}
               >
@@ -97,7 +98,10 @@ export default function BottomTables({
           <div className="scroll-area max-h-[280px] overflow-y-auto pr-1">
             {pending.map((r, i) => (
               <Row key={r.work} delay={0.04 * i}>
-                <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 rounded-xl px-3 py-2.5 text-[13px] transition-colors hover:bg-white/50">
+                <div
+                  onClick={() => r.count > 0 && onNavigate?.(WORK_PAGE[r.work] || 'reports')}
+                  className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 rounded-xl px-3 py-2.5 text-[13px] cursor-pointer transition-colors hover:bg-white/60"
+                >
                   <span className="font-semibold text-slate-700">{r.work}</span>
                   <span className="text-right">
                     <span className={`inline-flex min-w-7 justify-center rounded-full px-2 py-0.5 text-[12px] font-bold ${
@@ -112,7 +116,7 @@ export default function BottomTables({
                   <span className="text-right">
                     <button
                       disabled={r.count === 0}
-                      onClick={() => r.count > 0 && onNavigate?.(WORK_PAGE[r.work] || 'reports')}
+                      onClick={(e) => { e.stopPropagation(); r.count > 0 && onNavigate?.(WORK_PAGE[r.work] || 'reports') }}
                       className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-brand-600 to-accent-500 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition disabled:opacity-30 disabled:shadow-none hover:brightness-110"
                     >
                       Open <ArrowRight size={12} />
