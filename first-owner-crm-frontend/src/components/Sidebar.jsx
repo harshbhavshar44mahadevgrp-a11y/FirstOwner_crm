@@ -83,7 +83,7 @@ function NavGroup({ group, active, onClick }) {
   )
 }
 
-export default function Sidebar({ active, setActive }) {
+export default function Sidebar({ active, setActive, mobileMenuOpen, setMobileMenuOpen }) {
   const { currentUser, role, canAccess, logout } = useAuth()
 
   // Only show nav items this role is allowed to access
@@ -93,7 +93,11 @@ export default function Sidebar({ active, setActive }) {
     .filter((g) => g.items.length > 0)
 
   return (
-    <aside className="relative z-20 flex h-full w-[264px] shrink-0 flex-col">
+    <aside
+      className={`fixed inset-y-0 left-0 z-50 flex h-full w-[264px] shrink-0 flex-col transition-transform duration-300 lg:static lg:translate-x-0 ${
+        mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+      }`}
+    >
       <div className="glass-strong m-3 flex h-[calc(100%-1.5rem)] flex-col rounded-3xl p-3 shadow-xl border border-white/80" style={{ background: 'var(--sidebar-bg, undefined)' }}>
         {/* Brand */}
         <motion.div

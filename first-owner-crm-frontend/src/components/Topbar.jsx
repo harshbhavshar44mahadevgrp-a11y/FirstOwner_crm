@@ -40,7 +40,7 @@ const ACCENT = {
   fuchsia: 'bg-fuchsia-500/12 text-fuchsia-600',
 }
 
-export default function Topbar({ onRefresh, refreshing, onNavigate, onPlayIntro }) {
+export default function Topbar({ onRefresh, refreshing, onNavigate, onPlayIntro, mobileMenuOpen, setMobileMenuOpen }) {
   const { runExport, toast } = useCrmUI()
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
@@ -157,6 +157,16 @@ export default function Topbar({ onRefresh, refreshing, onNavigate, onPlayIntro 
       // who won and the sidebar could paint over the topbar's controls.
       className="sticky top-0 z-30 flex items-center gap-3 px-6 pt-4 pb-2"
     >
+      {/* Hamburger Menu (Mobile Only) */}
+      <button
+        className="lg:hidden glass grid h-[42px] w-[42px] place-items-center rounded-2xl text-slate-500 hover:text-slate-800"
+        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>
+        </svg>
+      </button>
+
       {/* Search / command palette */}
       <div className="relative flex-1">
         <div className="glass flex items-center gap-2.5 rounded-2xl px-4 py-2.5">

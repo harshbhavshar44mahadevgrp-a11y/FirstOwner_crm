@@ -102,6 +102,7 @@ export default function App() {
   const [period, setPeriod] = useState('This Month')
   const [refreshing, setRefreshing] = useState(false)
   const [showIntro, setShowIntro] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
     applyStoredTheme()
@@ -163,10 +164,33 @@ export default function App() {
 
       <IntroOverlay isOpen={showIntro} onClose={() => setShowIntro(false)} />
 
-      <Sidebar active={active} setActive={setActive} />
+      {/* Mobile Sidebar Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      <Sidebar
+        active={active}
+        setActive={(page) => {
+          setActive(page)
+          setMobileMenuOpen(false)
+        }}
+        mobileMenuOpen={mobileMenuOpen}
+        setMobileMenuOpen={setMobileMenuOpen}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar onRefresh={handleRefresh} refreshing={refreshing} onNavigate={setActive} onPlayIntro={() => setShowIntro(true)} />
+        <Topbar
+          onRefresh={handleRefresh}
+          refreshing={refreshing}
+          onNavigate={setActive}
+          onPlayIntro={() => setShowIntro(true)}
+          mobileMenuOpen={mobileMenuOpen}
+          setMobileMenuOpen={setMobileMenuOpen}
+        />
 
         <main className="scroll-area flex-1 overflow-y-auto pt-2">
           <motion.div
