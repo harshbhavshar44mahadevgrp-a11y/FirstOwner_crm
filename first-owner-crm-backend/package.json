@@ -3,15 +3,23 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 4000",
-    "build": "npx --prefix ../first-owner-crm-frontend vite build && next build",
+    "build": "cd ../first-owner-crm-frontend && npm install --no-audit && npm run build && cd ../first-owner-crm-backend && next build",
     "start": "next start -p 4000"
   },
   "dependencies": {
+    "@tailwindcss/vite": "^4.0.0",
     "@types/node": "^20",
     "@types/react": "^19",
+    "@vitejs/plugin-react": "^4.3.4",
+    "lucide-react": "^0.469.0",
+    "motion": "^11.15.0",
     "next": "16.2.9",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "typescript": "^5"
+    "react-router-dom": "^6.28.0",
+    "recharts": "^2.15.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5",
+    "vite": "^6.0.7"
   }
 }

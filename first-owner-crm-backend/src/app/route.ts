@@ -6,10 +6,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /*
- * Root "/" — poora CRM (React app) yahin serve hota hai. EK SERVER:
- * frontend `npm run build` se public/crm-static/index.html me build hota hai,
- * aur ye route usi HTML ko serve karta hai. Assets /crm-static/... se aate hain
- * (Next.js public folder). API /api/... isi server pe. Sab port 4000 pe.
+ * Root "/" — poora CRM (React app) yahin serve hota hai. EK SERVER.
+ * Vercel deployment trigger.
  */
 export async function GET() {
   const file = path.join(process.cwd(), "public", "crm-static", "index.html");
