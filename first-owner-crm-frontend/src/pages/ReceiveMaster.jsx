@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import { PageHead, StatStrip, Toolbar, DataTable, Chips, Pill, Avatar } from '../components/account/ui'
 import FormModal from '../components/ui/FormModal'
-import { receipts as seed, PAY_MODES, banks, CASH_ACCOUNT } from '../data/accounts'
+import { receipts as seed, PAY_MODES, accountOptions, CASH_ACCOUNT } from '../data/accounts'
 import { useCrmCollection } from '../lib/useCrmCollection'
 import { SERVICE_OPTIONS } from '../data/services'
 import { formatINR } from '../lib/format'
@@ -14,8 +14,6 @@ import { exportCSV } from '../lib/exportCSV'
 import { useCrmUI } from '../context/CrmUI'
 
 const MODE_TONE = { Cash: 'amber', UPI: 'violet', 'Bank Transfer': 'sky', Cheque: 'brand', Card: 'emerald' }
-
-const accountOptions = (bankRows) => [CASH_ACCOUNT.bankName, ...bankRows.map((b) => b.bankName).filter(Boolean)]
 
 const fieldsWith = (accounts) => [
   { key: 'receiptNo', label: 'Receipt No', icon: Hash, placeholder: 'Blank rakho to auto-generate' },

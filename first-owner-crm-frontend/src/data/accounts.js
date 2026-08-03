@@ -24,6 +24,22 @@ export const PAYMENT_CATEGORIES = [
 /* ---------------- Banking Master ---------------- */
 export const banks = []
 
+export const DEFAULT_BANKS = [
+  'HDFC Bank',
+  'State Bank of India (SBI)',
+  'ICICI Bank',
+  'Axis Bank',
+  'Kotak Mahindra Bank',
+  'Bank of Baroda (BOB)',
+  'UPI / QR Code Direct',
+  'Cash in Hand'
+]
+
+export const accountOptions = (bankRows = []) => {
+  const dynamic = (bankRows || []).map((b) => b.bankName).filter(Boolean)
+  return [...new Set([...dynamic, ...DEFAULT_BANKS])]
+}
+
 // Cash account sirf ek label hai — asli balance receipts/payments se compute
 // hota hai (src/lib/accountLedger.js → cashInHand), yahan hardcode nahi.
 export const CASH_ACCOUNT = { id: 'cash', bankName: 'Cash in Hand', currentBalance: 0 }

@@ -6,16 +6,13 @@ import {
 } from 'lucide-react'
 import { PageHead, StatStrip, Toolbar, DataTable, Chips, Pill, Avatar } from '../components/account/ui'
 import FormModal from '../components/ui/FormModal'
-import { payments as seed, PAY_MODES, PAYMENT_CATEGORIES, PARTY_TYPES, banks, CASH_ACCOUNT } from '../data/accounts'
+import { payments as seed, PAY_MODES, PARTY_TYPES, PAYMENT_CATEGORIES, accountOptions, CASH_ACCOUNT } from '../data/accounts'
 import { useCrmCollection } from '../lib/useCrmCollection'
 import { formatINR } from '../lib/format'
 import { exportCSV } from '../lib/exportCSV'
 import { useCrmUI } from '../context/CrmUI'
 
 const MODE_TONE = { Cash: 'amber', UPI: 'violet', 'Bank Transfer': 'sky', Cheque: 'brand', Card: 'emerald' }
-// Account dropdown ab Banking Master (server) se banta hai — pehle ye khaali
-// static array se banta tha, isliye sirf "Cash in Hand" hi dikhta tha.
-const accountOptions = (bankRows) => [CASH_ACCOUNT.bankName, ...bankRows.map((b) => b.bankName).filter(Boolean)]
 
 const fieldsWith = (accounts) => [
   { key: 'voucherNo', label: 'Voucher No', icon: Hash, placeholder: 'Blank rakho to auto-generate' },
