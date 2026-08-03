@@ -271,27 +271,7 @@ export default function MyTasksView() {
 
               <p className={`mt-3 text-[12px] font-semibold ${tone.text}`}>{meta.label}</p>
 
-              {/* Progress bar */}
-              {!done && (
-                <div className="mt-3">
-                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
-                    <span>Progress</span><span className="tnum">{r.progress}%</span>
-                  </div>
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-200/70">
-                    <motion.div initial={{ width: 0 }} animate={{ width: `${r.progress}%` }} transition={{ duration: 0.5 }}
-                      className="h-full rounded-full bg-gradient-to-r from-brand-500 to-accent-400" />
-                  </div>
-                  <div className="mt-2 flex gap-1.5">
-                    {[25, 50, 75].map((p) => (
-                      <button key={p} onClick={() => setProgress(r, p)}
-                        className={`rounded-lg px-2 py-1 text-[10.5px] font-bold transition ${
-                          r.progress === p ? 'bg-brand-500 text-white' : 'glass text-slate-500 hover:text-brand-600'}`}>
-                        {p}%
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+
 
               {/* Submitted summary */}
               {done && (
