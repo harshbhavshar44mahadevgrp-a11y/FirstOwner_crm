@@ -18,72 +18,78 @@ export default function NetCashModal({ open, onClose }) {
     const list = []
 
     // 1. Receipts (Money IN)
-    (receipts || []).forEach((r) => {
-      const modeRaw = String(r.payMode || r.mode || r.depositTo || 'UPI').trim()
-      let modeCategory = 'UPI'
-      const mLower = modeRaw.toLowerCase()
-      if (mLower.includes('cash')) modeCategory = 'Cash'
-      else if (mLower.includes('rtgs')) modeCategory = 'RTGS'
-      else if (mLower.includes('neft') || mLower.includes('bank') || mLower.includes('transfer')) modeCategory = 'NEFT'
-      else modeCategory = 'UPI'
+    if (Array.isArray(receipts)) {
+      receipts.forEach((r) => {
+        const modeRaw = String(r.payMode || r.mode || r.depositTo || 'UPI').trim()
+        let modeCategory = 'UPI'
+        const mLower = modeRaw.toLowerCase()
+        if (mLower.includes('cash')) modeCategory = 'Cash'
+        else if (mLower.includes('rtgs')) modeCategory = 'RTGS'
+        else if (mLower.includes('neft') || mLower.includes('bank') || mLower.includes('transfer')) modeCategory = 'NEFT'
+        else modeCategory = 'UPI'
 
-      list.push({
-        id: r.id || `rec_${Math.random()}`,
-        type: 'Inflow',
-        date: r.date || r.createdAt?.slice(0, 10) || new Date().toISOString().slice(0, 10),
-        party: r.customerName || r.client || r.party || r.receivedFrom || 'Client Receipt',
-        mode: modeCategory,
-        modeRaw: modeRaw,
-        ref: r.txnId || r.voucherNo || r.reference || r.chequeNo || '—',
-        amount: Number(r.amount || 0),
-        note: r.note || r.remarks || 'Customer Payment Received',
+        list.push({
+          id: r.id || `rec_${Math.random()}`,
+          type: 'Inflow',
+          date: r.date || r.createdAt?.slice(0, 10) || new Date().toISOString().slice(0, 10),
+          party: r.customerName || r.client || r.party || r.receivedFrom || 'Client Receipt',
+          mode: modeCategory,
+          modeRaw: modeRaw,
+          ref: r.txnId || r.voucherNo || r.reference || r.chequeNo || '—',
+          amount: Number(r.amount || 0),
+          note: r.note || r.remarks || 'Customer Payment Received',
+        })
       })
-    })
+    }
 
     // 2. Payments & Expenses (Money OUT)
-    ;(payments || []).forEach((p) => {
-      const modeRaw = String(p.payMode || p.mode || p.paidFrom || 'Cash').trim()
-      let modeCategory = 'Cash'
-      const mLower = modeRaw.toLowerCase()
-      if (mLower.includes('upi')) modeCategory = 'UPI'
-      else if (mLower.includes('rtgs')) modeCategory = 'RTGS'
-      else if (mLower.includes('neft') || mLower.includes('bank') || mLower.includes('transfer')) modeCategory = 'NEFT'
-      else modeCategory = 'Cash'
+    if (Array.isArray(payments)) {
+      payments.forEach((p) => {
+        const modeRaw = String(p.payMode || p.mode || p.paidFrom || 'Cash').trim()
+        let modeCategory = 'Cash'
+        const mLower = modeRaw.toLowerCase()
+        if (mLower.includes('upi')) modeCategory = 'UPI'
+        else if (mLower.includes('rtgs')) modeCategory = 'RTGS'
+        else if (mLower.includes('neft') || mLower.includes('bank') || mLower.includes('transfer')) modeCategory = 'NEFT'
+        else modeCategory = 'Cash'
 
-      list.push({
-        id: p.id || `pay_${Math.random()}`,
-        type: 'Outflow',
-        date: p.date || p.createdAt?.slice(0, 10) || new Date().toISOString().slice(0, 10),
-        party: p.vendor || p.party || p.paidTo || p.category || 'Vendor Payment',
-        mode: modeCategory,
-        modeRaw: modeRaw,
-        ref: p.voucherNo || p.refNo || p.txnId || '—',
-        amount: Number(p.amount || 0),
-        note: p.note || p.category || 'Expense Payment',
+        list.push({
+          id: p.id || `pay_${Math.random()}`,
+          type: 'Outflow',
+          date: p.date || p.createdAt?.slice(0, 10) || new Date().toISOString().slice(0, 10),
+          party: p.vendor || p.party || p.paidTo || p.category || 'Vendor Payment',
+          mode: modeCategory,
+          modeRaw: modeRaw,
+          ref: p.voucherNo || p.refNo || p.txnId || '—',
+          amount: Number(p.amount || 0),
+          note: p.note || p.category || 'Expense Payment',
+        })
       })
-    })
+    }
 
-    ;(expenses || []).forEach((e) => {
-      const modeRaw = String(e.mode || e.paymentMode || 'Cash').trim()
-      let modeCategory = 'Cash'
-      const mLower = modeRaw.toLowerCase()
-      if (mLower.includes('upi')) modeCategory = 'UPI'
-      else if (mLower.includes('rtgs')) modeCategory = 'RTGS'
-      else if (mLower.includes('neft') || mLower.includes('bank')) modeCategory = 'NEFT'
-      else modeCategory = 'Cash'
+    if (Array.isArray(expenses)) {
+      expenses.forEach((e) => {
+        const modeRaw = String(e.mode || e.paymentMode || 'Cash').trim()
+        let modeCategory = 'Cash'
+        const mLower = modeRaw.toLowerCase()
+        if (mLower.includes('upi')) modeCategory = 'UPI'
+        else if (mLower.includes('rtgs')) modeCategory = 'RTGS'
+        else if (mLower.includes('neft') || mLower.includes('bank')) modeCategory = 'NEFT'
+        else modeCategory = 'Cash'
 
-      list.push({
-        id: e.id || `exp_${Math.random()}`,
-        type: 'Outflow',
-        date: e.date || e.createdAt?.slice(0, 10) || new Date().toISOString().slice(0, 10),
-        party: e.title || e.category || 'Expense Outflow',
-        mode: modeCategory,
-        modeRaw: modeRaw,
-        ref: e.voucherNo || '—',
-        amount: Number(e.amount || 0),
-        note: e.note || e.category || 'Business Expense',
+        list.push({
+          id: e.id || `exp_${Math.random()}`,
+          type: 'Outflow',
+          date: e.date || e.createdAt?.slice(0, 10) || new Date().toISOString().slice(0, 10),
+          party: e.title || e.category || 'Expense Outflow',
+          mode: modeCategory,
+          modeRaw: modeRaw,
+          ref: e.voucherNo || '—',
+          amount: Number(e.amount || 0),
+          note: e.note || e.category || 'Business Expense',
+        })
       })
-    })
+    }
 
     // Sort newest first
     return list.sort((a, b) => new Date(b.date) - new Date(a.date))

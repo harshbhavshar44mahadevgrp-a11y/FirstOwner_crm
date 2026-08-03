@@ -109,16 +109,16 @@ function computeAll(data, audience, period, currentUser) {
         .filter(Boolean).map((s) => String(s).trim().toLowerCase())
     : []
 
-  const mine = (rows) => (who.length ? rows.filter((r) => ownedBy(r, who)) : rows)
+  const mine = (rows) => (Array.isArray(rows) ? (who.length ? rows.filter((r) => ownedBy(r, who)) : rows) : [])
 
-  const leads = mine(data.leads)
-  const receipts = mine(data.receipts)
-  const payments = mine(data.payments)
-  const expenses = mine(data.expenses)
-  const banking = data.banking            // ledger poora rehta hai (balance snapshot)
-  const staff = data.staff
-  const approvals = mine(data.approvals)
-  const customers = mine(data.customers)
+  const leads = mine(data?.leads)
+  const receipts = mine(data?.receipts)
+  const payments = mine(data?.payments)
+  const expenses = mine(data?.expenses)
+  const banking = Array.isArray(data?.banking) ? data.banking : []
+  const staff = Array.isArray(data?.staff) ? data.staff : []
+  const approvals = mine(data?.approvals)
+  const customers = mine(data?.customers)
 
   const R = ranges(period)
   const today = localISO(new Date())
