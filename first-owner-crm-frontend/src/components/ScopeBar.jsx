@@ -47,7 +47,6 @@ export default function ScopeBar({ audience, setAudience, period, setPeriod }) {
             Dashboard KPI Scope
           </h2>
           <p className="mt-0.5 max-w-2xl text-[12px] font-medium leading-relaxed text-slate-500">
-            <span className="font-bold text-brand-600">{audience}</span> ·{' '}
             <span className="font-bold text-brand-600">{period}</span> · Leads by lead_date ·
             Payments by payment_date / paid_date fallback
           </p>
@@ -55,12 +54,6 @@ export default function ScopeBar({ audience, setAudience, period, setPeriod }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <ChipGroup
-          options={scopeAudience}
-          value={audience}
-          onChange={setAudience}
-          groupId="aud"
-        />
         <ChipGroup
           options={scopePeriod}
           value={period}
