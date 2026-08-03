@@ -63,7 +63,9 @@ async function syncToSupabase(col: string, rows: any[]) {
       },
       body: JSON.stringify(rows, null, 2)
     });
-  } catch {}
+  } catch (e) {
+    console.error(`syncToSupabase failed for ${col}:`, e);
+  }
 }
 
 export function readAll<T = any>(col: string): T[] {
@@ -87,14 +89,9 @@ export function readAll<T = any>(col: string): T[] {
 }
 
 export async function readAllAsync<T = any>(col: string): Promise<T[]> {
-  // Check memory cache first
-  if (MEMORY_CACHE[col] && Array.isArray(MEMORY_CACHE[col])) {
-    return MEMORY_CACHE[col] as T[];
-  }
-
-  // Try fetching from Supabase Cloud Storage for real-time serverless persistence
+  // Always fetch fresh data from Supabase Cloud Storage to guarantee persistence across page refreshes and serverless lambdas
   try {
-    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${col}.json`, {
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${col}.json?t=${Date.now()}`, {
       headers: {
         "apikey": SUPABASE_KEY,
         "Authorization": `Bearer ${SUPABASE_KEY}`
@@ -117,7 +114,7 @@ export async function readAllAsync<T = any>(col: string): Promise<T[]> {
   return readAll<T>(col);
 }
 
-export function writeAll(col: string, rows: any[]): void {
+export async function writeAllAsync(col: string, rows: any[]): Promise<void> {
   MEMORY_CACHE[col] = rows;
   const data = JSON.stringify(rows, null, 2);
 
@@ -140,7 +137,12 @@ export function writeAll(col: string, rows: any[]): void {
     }
   } catch {}
 
-  syncToSupabase(col, rows);
+  // Await Supabase cloud storage sync so Vercel lambdas never terminate early before save completes
+  await syncToSupabase(col, rows);
+}
+
+export function writeAll(col: string, rows: any[]): void {
+  writeAllAsync(col, rows).catch(() => {});
 }
 
 export function genId(prefix = ""): string {

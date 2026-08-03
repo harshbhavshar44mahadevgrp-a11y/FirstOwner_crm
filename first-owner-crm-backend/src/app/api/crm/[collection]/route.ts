@@ -86,7 +86,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ collection
 
     const data = body?.data ?? body;
     if (!data || typeof data !== "object") return withCors(req, bad("no data"));
-    const row = createRow(col, data);
+    const row = await createRow(col, data);
     // Important sections pe in-app notification (notify.ts decide karta hai
     // kaunse collection pe kya banti hai — baaki no-op).
     if (col !== "notifications") { try { notifyOnCreate(col, row); } catch {} }
@@ -111,7 +111,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ collectio
     const patch = col === "daily_tasks"
       ? applyDailyTaskRules(getRow(col, id), body?.data ?? {})
       : (body?.data ?? {});
-    const row = updateRow(col, id, patch);
+    const row = await updateRow(col, id, patch);
     // Approve/Reject hone par request karne wale ko khabar milti hai.
     if (row && col !== "notifications") { try { notifyOnUpdate(col, row, patch); } catch {} }
     return withCors(req, row ? NextResponse.json({ ok: true, row }) : bad("not found", 404));
@@ -129,7 +129,7 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ collecti
   if (!id) return withCors(req, bad("id required"));
   // Kisne delete kiya — Recycle Bin me dikhne ke liye (frontend header bhejta hai)
   const deletedBy = req.headers.get("x-crm-user") || "";
-  return withCors(req, deleteRow(col, id, deletedBy)
+  return withCors(req, (await deleteRow(col, id, deletedBy))
     ? NextResponse.json({ ok: true })
     : bad("not found", 404));
 }

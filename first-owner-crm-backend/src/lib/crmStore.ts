@@ -8,9 +8,8 @@
 // STORAGE IS SWAPPABLE. Today rows live in JSON files via db.ts. When Supabase
 // credentials are added (SUPABASE_URL + SUPABASE_SERVICE_KEY in .env), only the
 // adapter below changes — every API route and CRM page keeps working unchanged.
-//   ⚠️ Never import this from a client component (it reaches node:fs).
 // ─────────────────────────────────────────────────────────────────────────────
-import { readAll, readAllAsync, writeAll, genId } from "./db";
+import { readAll, readAllAsync, writeAll, writeAllAsync, genId } from "./db";
 
 // Every CRM section that is server-backed. The value is the storage key.
 // Adding a section here instantly gives it a working API.
@@ -113,6 +112,9 @@ async function loadRowsAsync(c: CrmCollection): Promise<CrmRow[]> {
 function saveRows(c: CrmCollection, rows: CrmRow[]): void {
   writeAll(storageKey(c), rows);
 }
+async function saveRowsAsync(c: CrmCollection, rows: CrmRow[]): Promise<void> {
+  await writeAllAsync(storageKey(c), rows);
+}
 
 // ── generic CRUD ─────────────────────────────────────────────────────────────
 
@@ -143,24 +145,31 @@ export function getRow(c: CrmCollection, id: string): CrmRow | undefined {
   return loadRows(c).find((r) => String(r.id) === String(id));
 }
 
-export function createRow(c: CrmCollection, data: Record<string, any>): CrmRow {
-  const rows = loadRows(c);
+export async function createRow(c: CrmCollection, data: Record<string, any>): Promise<CrmRow> {
+  const rows = await loadRowsAsync(c);
   const now = new Date().toISOString();
-  // Strip client-supplied id/timestamps — the server owns those.
-  const { id: _i, createdAt: _c, updatedAt: _u, ...clean } = data || {};
-  const row: CrmRow = { ...clean, id: genId(`${c}_`), createdAt: now, updatedAt: now };
-  rows.unshift(row);
-  saveRows(c, rows);
+  // Strip client-supplied id/timestamps — the server owns those unless explicit id provided.
+  const { createdAt: _c, updatedAt: _u, ...clean } = data || {};
+  const rowId = String(clean.id || genId(`${c}_`));
+  const row: CrmRow = { ...clean, id: rowId, createdAt: now, updatedAt: now };
+
+  const idx = rows.findIndex((r) => String(r.id) === String(rowId));
+  if (idx !== -1) {
+    rows[idx] = row;
+  } else {
+    rows.unshift(row);
+  }
+  await saveRowsAsync(c, rows);
   return row;
 }
 
-export function updateRow(c: CrmCollection, id: string, patch: Record<string, any>): CrmRow | null {
-  const rows = loadRows(c);
+export async function updateRow(c: CrmCollection, id: string, patch: Record<string, any>): Promise<CrmRow | null> {
+  const rows = await loadRowsAsync(c);
   const i = rows.findIndex((r) => String(r.id) === String(id));
   if (i === -1) return null;
   const { id: _i, createdAt: _c, ...clean } = patch || {};
   rows[i] = { ...rows[i], ...clean, updatedAt: new Date().toISOString() };
-  saveRows(c, rows);
+  await saveRowsAsync(c, rows);
   return rows[i];
 }
 
@@ -171,8 +180,8 @@ const NO_TRASH: Partial<Record<CrmCollection, true>> = {
   notifications: true, system_health: true, sms_logs: true,
 };
 
-export function deleteRow(c: CrmCollection, id: string, deletedBy?: string): boolean {
-  const rows = loadRows(c);
+export async function deleteRow(c: CrmCollection, id: string, deletedBy?: string): Promise<boolean> {
+  const rows = await loadRowsAsync(c);
   const victim = rows.find((r) => String(r.id) === String(id));
   const next = rows.filter((r) => String(r.id) !== String(id));
   if (next.length === rows.length) return false;
@@ -180,7 +189,7 @@ export function deleteRow(c: CrmCollection, id: string, deletedBy?: string): boo
   // wapas laayi ja sakti hai. (writeAll ke atomic + backup ke upar ek aur layer.)
   if (victim && !NO_TRASH[c]) {
     try {
-      const trash = readAll<any>("crm_trash");
+      const trash = await readAllAsync<any>("crm_trash");
       trash.unshift({
         id: genId("trash_"),
         collection: c,
@@ -189,11 +198,10 @@ export function deleteRow(c: CrmCollection, id: string, deletedBy?: string): boo
         row: victim,
         label: victim.name || victim.customer || victim.title || victim.regNo || victim.service || String(victim.id),
       });
-      // Bin ko bloat hone se bachao — max 500 entries
-      writeAll("crm_trash", trash.slice(0, 500));
+      await writeAllAsync("crm_trash", trash.slice(0, 500));
     } catch { /* archive fail ho to bhi delete hone dena */ }
   }
-  saveRows(c, next);
+  await saveRowsAsync(c, next);
   return true;
 }
 
