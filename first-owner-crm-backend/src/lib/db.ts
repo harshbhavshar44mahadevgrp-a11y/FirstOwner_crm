@@ -91,7 +91,7 @@ export function readAll<T = any>(col: string): T[] {
 export async function readAllAsync<T = any>(col: string): Promise<T[]> {
   // Always fetch fresh data from Supabase Cloud Storage to guarantee persistence across page refreshes and serverless lambdas
   try {
-    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${col}.json?t=${Date.now()}`, {
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/authenticated/${BUCKET}/${col}.json?t=${Date.now()}`, {
       headers: {
         "apikey": SUPABASE_KEY,
         "Authorization": `Bearer ${SUPABASE_KEY}`

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  isCrmCollection, listRows, listRowsAsync, getRow, createRow, updateRow, deleteRow, seedRows,
+  isCrmCollection, listRowsAsync, getRowAsync, createRow, updateRow, deleteRow, seedRowsAsync,
   type CrmCollection,
 } from "@/lib/crmStore";
 
@@ -57,7 +57,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ collection:
   const sp = req.nextUrl.searchParams;
   const id = sp.get("id");
   if (id) {
-    const row = getRow(col, id);
+    const row = await getRowAsync(col, id);
     return withCors(req, row ? NextResponse.json({ ok: true, row }) : bad("not found", 404));
   }
   // Every other query param becomes an exact-match filter.
@@ -78,10 +78,11 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ collection
     if (body?.op === "seed") {
       const rows = Array.isArray(body?.rows) ? body.rows : [];
       // Never clobber real data — seeding only fills an empty collection.
-      if (listRows(col).length > 0) {
-        return withCors(req, NextResponse.json({ ok: true, seeded: false, rows: listRows(col) }));
+      const existing = await listRowsAsync(col);
+      if (existing.length > 0) {
+        return withCors(req, NextResponse.json({ ok: true, seeded: false, rows: existing }));
       }
-      return withCors(req, NextResponse.json({ ok: true, seeded: true, rows: seedRows(col, rows) }));
+      return withCors(req, NextResponse.json({ ok: true, seeded: true, rows: await seedRowsAsync(col, rows) }));
     }
 
     const data = body?.data ?? body;
@@ -109,7 +110,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ collectio
     // Daily task submit hone ka time SERVER stamp karta hai — client apna clock
     // badal kar late kaam ko "On Time" nahi dikha sakta.
     const patch = col === "daily_tasks"
-      ? applyDailyTaskRules(getRow(col, id), body?.data ?? {})
+      ? applyDailyTaskRules(await getRowAsync(col, id), body?.data ?? {})
       : (body?.data ?? {});
     const row = await updateRow(col, id, patch);
     // Approve/Reject hone par request karne wale ko khabar milti hai.

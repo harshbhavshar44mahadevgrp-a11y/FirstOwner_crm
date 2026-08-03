@@ -145,6 +145,11 @@ export function getRow(c: CrmCollection, id: string): CrmRow | undefined {
   return loadRows(c).find((r) => String(r.id) === String(id));
 }
 
+export async function getRowAsync(c: CrmCollection, id: string): Promise<CrmRow | undefined> {
+  const rows = await loadRowsAsync(c);
+  return rows.find((r) => String(r.id) === String(id));
+}
+
 export async function createRow(c: CrmCollection, data: Record<string, any>): Promise<CrmRow> {
   const rows = await loadRowsAsync(c);
   const now = new Date().toISOString();
@@ -205,9 +210,7 @@ export async function deleteRow(c: CrmCollection, id: string, deletedBy?: string
   return true;
 }
 
-// Replace a whole collection — used once per section to seed the CRM's existing
-// demo data onto the server the first time it is opened.
-export function seedRows(c: CrmCollection, rows: Record<string, any>[]): CrmRow[] {
+export async function seedRowsAsync(c: CrmCollection, rows: Record<string, any>[]): Promise<CrmRow[]> {
   const now = new Date().toISOString();
   const seeded: CrmRow[] = (rows || []).map((r, i) => ({
     ...r,
@@ -215,7 +218,7 @@ export function seedRows(c: CrmCollection, rows: Record<string, any>[]): CrmRow[
     createdAt: r.createdAt || new Date(Date.now() - i * 1000).toISOString(),
     updatedAt: now,
   }));
-  saveRows(c, seeded);
+  await saveRowsAsync(c, seeded);
   return seeded;
 }
 
