@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import ScopeBar from '../../components/ScopeBar'
 import KpiCard from '../../components/KpiCard'
 import CommandCenter from '../../components/CommandCenter'
 import BottomTables from '../../components/BottomTables'
+import NetCashModal from '../../components/dashboard/NetCashModal'
 import PendingApprovalSummary from '../../components/PendingApprovalSummary'
 import ApprovalMaster from '../../components/ApprovalMaster'
 import TeamPerformance from '../../components/dashboard/TeamPerformance'
@@ -19,6 +21,7 @@ import { useMyDashboardData } from '../../lib/useMyDashboardData'
  */
 export default function SuperAdminDashboard({ audience, setAudience, period, setPeriod, onNavigate }) {
   const { currentUser } = useAuth()
+  const [netCashOpen, setNetCashOpen] = useState(false)
   const d = useDashboardData(audience, period, currentUser)
   const t = useMyDashboardData(currentUser)
   const kpis = d.primaryKpis || []
@@ -41,9 +44,17 @@ export default function SuperAdminDashboard({ audience, setAudience, period, set
       {/* Primary KPI grid */}
       <div className="mx-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         {kpis.map((kpi, i) => (
-          <KpiCard key={kpi.id} kpi={kpi} index={i} spark={d.sparkTrends?.[kpi.id]} />
+          <KpiCard
+            key={kpi.id}
+            kpi={kpi}
+            index={i}
+            spark={d.sparkTrends?.[kpi.id]}
+            onClick={kpi.id === 'netcash' ? () => setNetCashOpen(true) : undefined}
+          />
         ))}
       </div>
+
+      <NetCashModal open={netCashOpen} onClose={() => setNetCashOpen(false)} />
 
       <CommandCenter
         onNavigate={onNavigate}

@@ -45,7 +45,7 @@ function Sparkline({ points, color }) {
   )
 }
 
-export default function KpiCard({ kpi, index, spark }) {
+export default function KpiCard({ kpi, index, spark, onClick }) {
   const a = accentMap[kpi.accent] || accentMap.indigo
   const Icon = iconFor[kpi.id] || Wallet
   const TrendIcon = kpi.trend > 0 ? TrendingUp : kpi.trend < 0 ? TrendingDown : Minus
@@ -57,7 +57,8 @@ export default function KpiCard({ kpi, index, spark }) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.5, delay: index * 0.05, ease: [0.16, 1, 0.3, 1] }}
       whileHover={{ y: -5 }}
-      className="glass shine glass-sheen group relative overflow-hidden rounded-3xl p-4"
+      onClick={onClick}
+      className={`glass shine glass-sheen group relative overflow-hidden rounded-3xl p-4 ${onClick ? 'cursor-pointer hover:border-brand-500/50' : ''}`}
     >
       {/* Accent glow blob */}
       <div
