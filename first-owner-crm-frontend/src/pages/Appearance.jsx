@@ -18,17 +18,36 @@ function shade(hex, amt) {
 }
 const VARS = ['--color-brand-500', '--color-brand-600', '--color-brand-700', '--color-accent-400', '--color-accent-500']
 
-function applyToApp({ primary, highlight }) {
+export function applyToApp({ primary, highlight }) {
+  if (typeof document === 'undefined') return
   const s = document.documentElement.style
-  s.setProperty('--color-brand-500', primary)
-  s.setProperty('--color-brand-600', shade(primary, -18))
-  s.setProperty('--color-brand-700', shade(primary, -32))
-  s.setProperty('--color-accent-400', highlight)
-  s.setProperty('--color-accent-500', shade(highlight, -14))
+  if (primary) {
+    s.setProperty('--color-brand-500', primary)
+    s.setProperty('--color-brand-600', shade(primary, -18))
+    s.setProperty('--color-brand-700', shade(primary, -32))
+  }
+  if (highlight) {
+    s.setProperty('--color-accent-400', highlight)
+    s.setProperty('--color-accent-500', shade(highlight, -14))
+  }
 }
+
+export function applyStoredTheme() {
+  try {
+    const raw = localStorage.getItem('first-owner-crm-appearance')
+    if (raw) {
+      const data = JSON.parse(raw)
+      if (data && data.colors) {
+        applyToApp(data.colors)
+      }
+    }
+  } catch {}
+}
+
 function restoreApp() {
   const s = document.documentElement.style
   VARS.forEach((v) => s.removeProperty(v))
+  try { localStorage.removeItem('first-owner-crm-appearance') } catch {}
 }
 
 const themeOf = (id) => THEMES.find((t) => t.id === id) || THEMES[2]
@@ -63,8 +82,18 @@ function ColorRow({ label, value, onChange }) {
 }
 
 export default function Appearance() {
-  const [selected, setSelected] = useState(DEFAULT_THEME)
+  const [selected, setSelected] = useState(() => {
+    try {
+      const saved = localStorage.getItem('first-owner-crm-appearance')
+      if (saved) { const d = JSON.parse(saved); if (d.selected) return d.selected }
+    } catch {}
+    return DEFAULT_THEME
+  })
   const [colors, setColors] = useState(() => {
+    try {
+      const saved = localStorage.getItem('first-owner-crm-appearance')
+      if (saved) { const d = JSON.parse(saved); if (d.colors) return d.colors }
+    } catch {}
     const t = themeOf(DEFAULT_THEME)
     return { primary: t.primary, highlight: t.highlight, sidebar: t.sidebar, bg: t.bg }
   })
@@ -88,8 +117,16 @@ export default function Appearance() {
     flash('Reset to default')
   }
   const preview = () => { applyToApp(colors); flash('Previewing on live CRM') }
-  const save = () => { applyToApp(colors); flash('Appearance saved for your login') }
-  const setCompanyDefault = () => { applyToApp(colors); flash('Set as company default for all users') }
+  const save = () => {
+    applyToApp(colors)
+    try { localStorage.setItem('first-owner-crm-appearance', JSON.stringify({ selected, colors })) } catch {}
+    flash('Appearance saved for your login ✅')
+  }
+  const setCompanyDefault = () => {
+    applyToApp(colors)
+    try { localStorage.setItem('first-owner-crm-appearance', JSON.stringify({ selected, colors })) } catch {}
+    flash('Set as company default for all users ✅')
+  }
   const clearCompany = () => { restoreApp(); flash('Company default cleared') }
 
   const dirtyBadge = useMemo(() => themeOf(selected).name, [selected])

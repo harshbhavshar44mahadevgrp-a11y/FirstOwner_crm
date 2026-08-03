@@ -31,7 +31,7 @@ import MasterData from './pages/MasterData'
 import ExpenseCategories from './pages/ExpenseCategories'
 import MyProfile from './pages/MyProfile'
 import TotalCompany from './pages/TotalCompany'
-import Appearance from './pages/Appearance'
+import Appearance, { applyStoredTheme } from './pages/Appearance'
 import ActivityLog from './pages/ActivityLog'
 import SystemHealth from './pages/SystemHealth'
 import UserManagement from './pages/UserManagement'
@@ -39,6 +39,7 @@ import WhatsAppButton from './components/WhatsAppButton'
 import ErrorBoundary from './components/ErrorBoundary'
 import IntroOverlay from './components/IntroOverlay'
 import { navMain, navGroups } from './data/mockData'
+import { useEffect } from 'react'
 
 const allNav = [...navMain, ...navGroups.flatMap((g) => g.items)]
 
@@ -101,6 +102,10 @@ export default function App() {
   const [period, setPeriod] = useState('This Month')
   const [refreshing, setRefreshing] = useState(false)
   const [showIntro, setShowIntro] = useState(false)
+
+  useEffect(() => {
+    applyStoredTheme()
+  }, [])
 
   const handleRefresh = () => {
     setRefreshing(true)
