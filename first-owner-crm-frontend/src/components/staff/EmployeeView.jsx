@@ -4,6 +4,7 @@ import { Users, UserCheck, Wallet, Percent, Eye, Pencil, IdCard, ArrowLeftRight,
 import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import DetailModal from './DetailModal'
+import EmployeeDossierModal from './EmployeeDossierModal'
 import TransferLeadsModal from './TransferLeadsModal'
 import FollowUpAlert from './FollowUpAlert'
 import FormModal from '../ui/FormModal'
@@ -62,6 +63,7 @@ export default function EmployeeView({ onNavigate }) {
   const [editRow, setEditRow] = useState(null)
   const [transferRow, setTransferRow] = useState(null)
   const [detail, setDetail] = useState(null)
+  const [dossierEmp, setDossierEmp] = useState(null)
 
   // Auto-map Admin & Employee accounts into Staff & Developers list (Excluding Super Admin)
   const effectiveData = useMemo(() => {
@@ -191,7 +193,7 @@ export default function EmployeeView({ onNavigate }) {
     ]
   }
 
-  const openView = (r) => setDetail({ title: 'Employee Details', subtitle: r.role, name: r.name, items: detailItems(r) })
+  const openView = (r) => setDossierEmp(r)
   const openProfile = (r) => setDetail({ title: 'Employee Profile', subtitle: 'Full profile card', name: r.name, items: detailItems(r) })
 
   const handleAdd = async (v) => {
@@ -346,7 +348,19 @@ export default function EmployeeView({ onNavigate }) {
   }
 
   const columns = [
-    { key: 'name', label: 'Name', render: (r) => <Avatar name={r.name} /> },
+    {
+      key: 'name',
+      label: 'Name',
+      render: (r) => (
+        <button
+          onClick={() => setDossierEmp(r)}
+          className="cursor-pointer text-left hover:opacity-80 transition-opacity"
+          title="Click to view complete performance report"
+        >
+          <Avatar name={r.name} />
+        </button>
+      ),
+    },
     { key: 'role', label: 'Role', render: (r) => <span className="text-[12.5px] font-semibold text-slate-600">{r.role}</span> },
     { key: 'mobile', label: 'Mobile', render: (r) => <span className="tnum text-[12.5px] font-semibold text-slate-700">{r.mobile || '—'}</span> },
     { key: 'email', label: 'Email', render: (r) => <span className="truncate text-[12px] font-medium text-slate-600" title={r.email}>{r.email || '—'}</span> },
@@ -447,6 +461,12 @@ export default function EmployeeView({ onNavigate }) {
       />
 
       <DetailModal open={!!detail} {...(detail || {})} onClose={() => setDetail(null)} />
+
+      <EmployeeDossierModal
+        open={!!dossierEmp}
+        employee={dossierEmp}
+        onClose={() => setDossierEmp(null)}
+      />
 
       <FollowUpAlert
         open={alertOpen}
