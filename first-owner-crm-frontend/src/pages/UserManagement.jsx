@@ -10,6 +10,7 @@ import CountUp from '../components/CountUp'
 // [NEW] Office Network Login Restriction ka config panel (Super Admin only page)
 import OfficeNetworkPanel from '../components/network/OfficeNetworkPanel'
 import Select from '../components/ui/Select'
+import { apiCreate } from '../lib/crmApi'
 
 const roleBadge = (roleId) => ROLES[roleId]?.badge || 'from-slate-500 to-slate-600'
 const roleLabel = (roleId) => ROLES[roleId]?.label || roleId
@@ -216,8 +217,31 @@ export default function UserManagement() {
   // User management is server-backed now, so these are async.
   const onSave = async (data) => {
     try {
-      if (modal.mode === 'edit') { await updateUser(data.id, data); flash('User updated ✅') }
-      else { await addUser(data); flash('New user created ✅') }
+      if (modal.mode === 'edit') {
+        await updateUser(data.id, data)
+        flash('User updated ✅')
+      } else {
+        const created = await addUser(data)
+        if (data.role === 'employee' || data.role === 'staff') {
+          try {
+            await apiCreate('staff', {
+              id: (created && created.id) || data.id || `staff_${Date.now()}`,
+              name: data.name,
+              username: data.username,
+              role: 'Employee',
+              mobile: data.mobile || '—',
+              email: data.email || '—',
+              salary: 25000,
+              targetMult: 1.5,
+              incentivePct: 5,
+              status: data.status || 'Active',
+              approval: 'Approved',
+              createdAt: new Date().toISOString()
+            })
+          } catch {}
+        }
+        flash('New user created ✅')
+      }
       setModal((m) => ({ ...m, open: false }))
     } catch (e) { flash(e.message || 'Save nahi ho paya') }
   }

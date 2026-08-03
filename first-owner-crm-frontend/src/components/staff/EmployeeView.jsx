@@ -47,7 +47,7 @@ const EXPORT_COLS = [
 
 export default function EmployeeView({ onNavigate }) {
   const { toast, confirm, setExporter } = useCrmUI()
-  const { currentUser } = useAuth()
+  const { currentUser, users } = useAuth()
   // Server-backed: staff records shared across every CRM user.
   const { rows: data, loading: dataLoading, error: dataError, add, update, remove } =
     useCrmCollection('staff', seedEmployees)
@@ -57,32 +57,64 @@ export default function EmployeeView({ onNavigate }) {
   const [transferRow, setTransferRow] = useState(null)
   const [detail, setDetail] = useState(null)
 
+  // Auto-map CRM login accounts (from User Management) into Employee List if master row was missing
+  const effectiveData = useMemo(() => {
+    const list = Array.isArray(data) ? [...data] : []
+    const empUsers = (users || []).filter((u) => u.role === 'employee' || u.role === 'staff')
+
+    empUsers.forEach((u) => {
+      const exists = list.some(
+        (s) => (s.id && String(s.id) === String(u.id)) ||
+               (s.username && u.username && String(s.username).toLowerCase() === String(u.username).toLowerCase()) ||
+               (s.name && u.name && String(s.name).toLowerCase() === String(u.name).toLowerCase()) ||
+               (s.email && u.email && String(s.email).toLowerCase() === String(u.email).toLowerCase())
+      )
+      if (!exists) {
+        list.push({
+          id: u.id || `staff_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          name: u.name,
+          username: u.username,
+          role: u.designation || 'Employee',
+          mobile: u.mobile || '—',
+          email: u.email || '—',
+          salary: Number(u.salary || 25000),
+          targetMult: Number(u.targetMult || 1.5),
+          incentivePct: Number(u.incentivePct || 5),
+          status: u.status || 'Active',
+          approval: 'Approved',
+          createdAt: u.createdAt || new Date().toISOString()
+        })
+      }
+    })
+    return list
+  }, [data, users])
+
   // Har employee ka baaki follow-up kaam — ek login me sirf EK BAAR alert dikhta
   // hai (flag sessionStorage me hai, isliye page/tab badalne par dobara nahi aata)
-  const pending = useFollowUpPending(data)
+  const pending = useFollowUpPending(effectiveData)
   const [alertOpen, setAlertOpen] = useState(false)
   useEffect(() => {
-    if (pending.loading || !data.length) return
+    if (pending.loading || !effectiveData.length) return
     if (pending.totals.dueNow > 0 && takeOnce(FOLLOWUP_ALERT, currentUser?.id)) setAlertOpen(true)
-  }, [pending.loading, pending.totals.dueNow, data.length, currentUser?.id])
+  }, [pending.loading, pending.totals.dueNow, effectiveData.length, currentUser?.id])
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return data
-    return data.filter((e) => `${e.name} ${e.role} ${e.mobile} ${e.email}`.toLowerCase().includes(q))
-  }, [data, search])
+    if (!q) return effectiveData
+    return effectiveData.filter((e) => `${e.name} ${e.role} ${e.mobile} ${e.email}`.toLowerCase().includes(q))
+  }, [effectiveData, search])
 
   const cards = useMemo(() => {
-    const active = data.filter((e) => e.status === 'Active').length
-    const totalSalary = data.reduce((s, e) => s + e.salary, 0)
-    const avgInc = data.reduce((s, e) => s + e.incentivePct, 0) / (data.length || 1)
+    const active = effectiveData.filter((e) => e.status === 'Active').length
+    const totalSalary = effectiveData.reduce((s, e) => s + (Number(e.salary) || 0), 0)
+    const avgInc = effectiveData.reduce((s, e) => s + (Number(e.incentivePct) || 0), 0) / (effectiveData.length || 1)
     return [
-      { id: 'total',  label: 'Total Employees', value: data.length, icon: Users,     grad: 'from-sky-500 to-blue-500',      glow: 'rgba(141,151,84,0.32)' },
-      { id: 'active', label: 'Active',          value: active,      icon: UserCheck, grad: 'from-emerald-500 to-teal-500',  glow: 'rgba(53,148,99,0.32)' },
+      { id: 'total',  label: 'Total Employees', value: effectiveData.length, icon: Users,     grad: 'from-sky-500 to-blue-500',      glow: 'rgba(141,151,84,0.32)' },
+      { id: 'active', label: 'Active',          value: active,               icon: UserCheck, grad: 'from-emerald-500 to-teal-500',  glow: 'rgba(53,148,99,0.32)' },
       { id: 'salary', label: 'Total Salary',    value: totalSalary, prefix: '₹', icon: Wallet, grad: 'from-indigo-500 to-violet-500', glow: 'rgba(61,128,85,0.32)' },
       { id: 'inc',    label: 'Avg Incentive',   value: avgInc, decimals: 2, suffix: '%', icon: Percent, grad: 'from-amber-500 to-orange-500', glow: 'rgba(245,158,11,0.32)' },
     ]
-  }, [data])
+  }, [effectiveData])
 
   useEffect(() => {
     setExporter(() => exportCSV('first-owner-employees', rows, EXPORT_COLS))
