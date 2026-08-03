@@ -18,6 +18,33 @@
     "createdBy": "user_superadmin"
   },
   {
+    "id": "ip_airtel_27_57_exact",
+    "label": "Airtel_FIRST Owner Wi-Fi (27.57.168.169)",
+    "value": "27.57.168.169",
+    "status": "Active",
+    "note": "Airtel_FIRST Owner Wi-Fi current public IPv4",
+    "createdAt": "2026-08-03T11:48:00.000Z",
+    "createdBy": "user_superadmin"
+  },
+  {
+    "id": "ip_airtel_27_57_subnet",
+    "label": "Airtel_FIRST Owner Wi-Fi Subnet (27.57.*)",
+    "value": "27.57.*",
+    "status": "Active",
+    "note": "Airtel_FIRST Owner Wi-Fi dynamic IPv4 subnet 27.57",
+    "createdAt": "2026-08-03T11:48:00.000Z",
+    "createdBy": "user_superadmin"
+  },
+  {
+    "id": "ip_airtel_27_subnet",
+    "label": "Airtel_FIRST Owner Wi-Fi Subnet (27.*)",
+    "value": "27.*",
+    "status": "Active",
+    "note": "Airtel Broadband dynamic IPv4 range 27.*",
+    "createdAt": "2026-08-03T11:48:00.000Z",
+    "createdBy": "user_superadmin"
+  },
+  {
     "id": "ip_airtel_first_owner_exact",
     "label": "Airtel_FIRST Owner Wi-Fi (IPv4)",
     "value": "110.226.114.136",

@@ -34,13 +34,7 @@ export default function Login() {
     setError('')
     setBlockedIp('')
     clearNetworkNotice?.()
-    if (roleId === 'super-admin') {
-      setCreds((c) => ({ ...c, user: 'Harsh' }))
-    } else if (roleId === 'admin') {
-      setCreds((c) => ({ ...c, user: 'admin' }))
-    } else if (roleId === 'employee') {
-      setCreds((c) => ({ ...c, user: 'dipika' }))
-    }
+    setCreds((c) => ({ ...c, user: '' }))
   }
 
   const submit = async (e) => {
