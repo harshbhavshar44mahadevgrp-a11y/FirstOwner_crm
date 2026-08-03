@@ -9,7 +9,8 @@ import { formatINR } from '../../lib/format'
 
 export default function EmployeeDossierModal({ open, employee, onClose }) {
   const [tab, setTab] = useState('tasks')
-  const [dateFilter, setDateFilter] = useState('all') // 'today', 'week', 'month', 'all'
+  const [dateFilter, setDateFilter] = useState('all') // 'today', 'custom', 'week', 'month', 'all'
+  const [customDate, setCustomDate] = useState('')
 
   // Fetch live collections to build complete dossier
   const { rows: tasks = [] } = useCrmCollection('daily_tasks', [])
@@ -61,8 +62,13 @@ export default function EmployeeDossierModal({ open, employee, onClose }) {
     if (!dateStr || dateFilter === 'all') return true
     const d = new Date(dateStr)
     if (isNaN(d.getTime())) return true
+
     if (dateFilter === 'today') {
       return d.toDateString() === now.toDateString()
+    }
+    if (dateFilter === 'custom' && customDate) {
+      const recDate = d.toISOString().slice(0, 10)
+      return recDate === customDate || dateStr.slice(0, 10) === customDate
     }
     if (dateFilter === 'week') {
       const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
@@ -157,16 +163,36 @@ export default function EmployeeDossierModal({ open, employee, onClose }) {
               <Filter size={15} className="text-brand-600" />
               <span className="text-[13px] font-bold text-slate-700">Filter Activity Period:</span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                onClick={() => { setDateFilter('today'); setCustomDate('') }}
+                className={`rounded-xl px-3.5 py-1.5 text-[12px] font-bold transition-all ${dateFilter === 'today' ? 'bg-brand-600 text-white shadow-md' : 'bg-white text-slate-600 hover:bg-slate-200/60'}`}
+              >
+                Today
+              </button>
+
+              <div className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1 transition-all ${dateFilter === 'custom' ? 'border-brand-500 bg-brand-50/60 ring-2 ring-brand-500/20' : 'border-slate-200 bg-white'}`}>
+                <Calendar size={13} className={dateFilter === 'custom' ? 'text-brand-600' : 'text-slate-400'} />
+                <input
+                  type="date"
+                  value={customDate}
+                  onChange={(e) => {
+                    setCustomDate(e.target.value)
+                    setDateFilter(e.target.value ? 'custom' : 'all')
+                  }}
+                  className="bg-transparent text-[12px] font-bold text-slate-700 focus:outline-none"
+                  title="Select specific date from calendar"
+                />
+              </div>
+
               {[
-                { id: 'today', label: 'Today' },
                 { id: 'week', label: 'This Week' },
                 { id: 'month', label: 'This Month' },
                 { id: 'all', label: 'All Time' },
               ].map((f) => (
                 <button
                   key={f.id}
-                  onClick={() => setDateFilter(f.id)}
+                  onClick={() => { setDateFilter(f.id); setCustomDate('') }}
                   className={`rounded-xl px-3.5 py-1.5 text-[12px] font-bold transition-all ${dateFilter === f.id ? 'bg-brand-600 text-white shadow-md' : 'bg-white text-slate-600 hover:bg-slate-200/60'}`}
                 >
                   {f.label}
