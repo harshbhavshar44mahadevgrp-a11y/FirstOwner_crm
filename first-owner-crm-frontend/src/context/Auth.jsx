@@ -104,6 +104,62 @@ export function AuthProvider({ children }) {
     clearOnceFlags()
   }, [])
 
+  /* ------------------------------------------------------------
+   * 1-Minute Auto Logout: Jab koi user/employee CRM tab se nikle
+   * (tab switch, window blur, away) ya 1 min inactive rahe,
+   * toh 60 seconds ke andar account automatically log out ho jaye.
+   * ------------------------------------------------------------ */
+  useEffect(() => {
+    if (!currentUser) return
+
+    let timer = null
+
+    const startTimer = () => {
+      if (!timer) {
+        timer = setTimeout(() => {
+          logout()
+        }, 60 * 1000) // 1 minute (60 seconds)
+      }
+    }
+
+    const clearTimer = () => {
+      if (timer) {
+        clearTimeout(timer)
+        timer = null
+      }
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        startTimer()
+      } else {
+        clearTimer()
+      }
+    }
+
+    const handleUserActivity = () => {
+      if (document.visibilityState === 'visible') {
+        clearTimer()
+      }
+    }
+
+    const events = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart']
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('blur', startTimer)
+    window.addEventListener('focus', clearTimer)
+
+    events.forEach((evt) => window.addEventListener(evt, handleUserActivity))
+
+    return () => {
+      clearTimer()
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('blur', startTimer)
+      window.removeEventListener('focus', clearTimer)
+      events.forEach((evt) => window.removeEventListener(evt, handleUserActivity))
+    }
+  }, [currentUser, logout])
+
   /* ---- Super-Admin user management (server-backed) ---- */
   const addUser = useCallback(async (data) => {
     const u = await apiCreateUser({ role: 'employee', status: 'Active', ...data })
