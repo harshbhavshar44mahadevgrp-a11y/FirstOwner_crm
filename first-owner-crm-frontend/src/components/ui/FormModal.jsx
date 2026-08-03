@@ -19,7 +19,17 @@ export default function FormModal({ open, title, subtitle, fields = [], initial 
 
   const set = (key) => (e) => {
     const v = e && e.target ? e.target.value : e
-    setValues((s) => ({ ...s, [key]: v }))
+    setValues((s) => {
+      const next = { ...s, [key]: v }
+      if (key === 'totalAmount' || key === 'amount') {
+        const tot = Number(next.totalAmount) || 0
+        const rec = Number(next.amount) || 0
+        if (tot > 0) {
+          next.balance = Math.max(0, tot - rec)
+        }
+      }
+      return next
+    })
   }
 
   const submit = () => { onSave?.(values); }

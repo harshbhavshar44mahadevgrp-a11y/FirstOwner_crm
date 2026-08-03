@@ -304,7 +304,12 @@ export default function ReceiveMaster() {
         title={modal.row ? `Edit Receipt — ${modal.row.receiptNo}` : 'Add New Receipt / Advance'}
         subtitle={modal.row ? 'Receipt & balance details update karo' : 'Total deal amount, advance received aur remaining balance record karo'}
         fields={FIELDS}
-        initial={modal.initial || modal.row || { date: new Date().toISOString().split('T')[0], mode: 'UPI', bank: 'HDFC Bank', receivedBy: 'Anand Jethwa' }}
+        initial={modal.initial || (modal.row ? {
+          ...modal.row,
+          totalAmount: modal.row.totalAmount || modal.row.amount || '',
+          amount: modal.row.amount || '',
+          balance: modal.row.balance !== undefined ? modal.row.balance : Math.max(0, Number(modal.row.totalAmount || modal.row.amount || 0) - Number(modal.row.amount || 0)),
+        } : { date: new Date().toISOString().split('T')[0], mode: 'UPI', bank: 'HDFC Bank', receivedBy: 'Anand Jethwa' })}
         saveLabel={modal.row ? 'Save Changes' : 'Add Receipt'}
         onSave={save}
         onClose={() => setModal({ open: false, row: null, initial: null })}
