@@ -435,7 +435,7 @@ export default function EmployeeView({ onNavigate }) {
           <Select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="w-44 bg-transparent text-[13px] font-bold text-slate-700 focus:outline-none"
+            className="w-52 bg-transparent text-[13px] font-bold text-slate-700 focus:outline-none"
           >
             <option value="">All Roles / Departments</option>
             <option value="Telecaller">Telecaller</option>

@@ -223,7 +223,7 @@ export default function Select({
                 left: rect.left,
                 top: rect.top,
                 bottom: rect.bottom,
-                width: rect.width,
+                minWidth: Math.max(rect.width, 210),
                 maxHeight: rect.maxHeight,
                 zIndex: 200,               // FormModal (z-90) aur uske modals ke upar
               }}
