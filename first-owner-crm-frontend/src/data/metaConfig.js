@@ -12,8 +12,8 @@ const KEY = import.meta.env.VITE_CRM_API_KEY || ''
 const headers = { 'Content-Type': 'application/json', 'x-crm-key': KEY }
 const URL_ = `${BASE}/api/crm/meta`
 
-const ACC_KEY = 'first-owner-meta-account'
-const PAGES_KEY = 'first-owner-meta-pages'
+const ACC_KEY = 'first-owner-meta-account-v2'
+const PAGES_KEY = 'first-owner-meta-pages-v2'
 
 export const defaultAccount = {
   businessName: AD_ACCOUNT.name,
