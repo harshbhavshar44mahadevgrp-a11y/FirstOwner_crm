@@ -12,5 +12,61 @@
     "status": "Active",
     "approval": "Approved",
     "createdAt": "2026-07-27T10:45:10.775Z"
+  },
+  {
+    "id": "user_emp_sneha",
+    "name": "Sneha Rank",
+    "username": "Sneha",
+    "role": "Employee",
+    "mobile": "9313914917",
+    "email": "sneha@firstowner.com",
+    "salary": 25000,
+    "targetMult": 1.5,
+    "incentivePct": 5,
+    "status": "Active",
+    "approval": "Approved",
+    "createdAt": "2026-08-03T11:15:00.000Z"
+  },
+  {
+    "id": "user_emp_vishwajit",
+    "name": "Vishwajit Mori",
+    "username": "Vishwajit",
+    "role": "Employee",
+    "mobile": "9909971962",
+    "email": "vishwajit@firstowner.com",
+    "salary": 25000,
+    "targetMult": 1.5,
+    "incentivePct": 5,
+    "status": "Active",
+    "approval": "Approved",
+    "createdAt": "2026-08-03T11:16:00.000Z"
+  },
+  {
+    "id": "user_emp_navnit",
+    "name": "Navnit Rathod",
+    "username": "Navnit",
+    "role": "Employee",
+    "mobile": "8866826611",
+    "email": "navnit@firstowner.com",
+    "salary": 25000,
+    "targetMult": 1.5,
+    "incentivePct": 5,
+    "status": "Active",
+    "approval": "Approved",
+    "createdAt": "2026-08-03T11:17:00.000Z"
+  },
+  {
+    "id": "user_emp_darshana",
+    "name": "Darshana Parmar",
+    "username": "Darshana",
+    "role": "Employee",
+    "mobile": "7990785346",
+    "email": "darshana@firstowner.com",
+    "salary": 25000,
+    "targetMult": 1.5,
+    "incentivePct": 5,
+    "status": "Active",
+    "approval": "Approved",
+    "createdAt": "2026-08-03T11:18:00.000Z"
   }
 ]

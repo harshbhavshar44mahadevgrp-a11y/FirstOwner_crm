@@ -31,5 +31,49 @@
     "email": "riddhisorathiya26@gmail.com",
     "pwd": "4908c2b97e9c0683aa69d4b3:b0a7c15026c4ac021123a8272f55bd9bb6793674101e9818f2f97bedda30edea",
     "createdAt": "2026-07-27T10:45:10.775Z"
+  },
+  {
+    "id": "user_emp_sneha",
+    "name": "Sneha Rank",
+    "username": "Sneha",
+    "role": "employee",
+    "status": "Active",
+    "mobile": "9313914917",
+    "email": "sneha@firstowner.com",
+    "pwd": "7d8085a4be36b776676e9966:1a2ba9b2081c007d547e73c8252dbd3c68a3dd5f0935079938a611af438a1ec5",
+    "createdAt": "2026-08-03T11:15:00.000Z"
+  },
+  {
+    "id": "user_emp_vishwajit",
+    "name": "Vishwajit Mori",
+    "username": "Vishwajit",
+    "role": "employee",
+    "status": "Active",
+    "mobile": "9909971962",
+    "email": "vishwajit@firstowner.com",
+    "pwd": "3244ca00c79462ef509ad9d9:292d63cfecbf755604b07513728567e12892c1161b41864d33ebc5ff5257d170",
+    "createdAt": "2026-08-03T11:16:00.000Z"
+  },
+  {
+    "id": "user_emp_navnit",
+    "name": "Navnit Rathod",
+    "username": "Navnit",
+    "role": "employee",
+    "status": "Active",
+    "mobile": "8866826611",
+    "email": "navnit@firstowner.com",
+    "pwd": "d9f80386c0d541af21702e22:2c53b40f83f0bdad7a082fb27f08559884638014e81387e7530e81a0cf34a6a3",
+    "createdAt": "2026-08-03T11:17:00.000Z"
+  },
+  {
+    "id": "user_emp_darshana",
+    "name": "Darshana Parmar",
+    "username": "Darshana",
+    "role": "employee",
+    "status": "Active",
+    "mobile": "7990785346",
+    "email": "darshana@firstowner.com",
+    "pwd": "e10d2e980e9e4223a18984b7:77ebf826a7af7e32972715d5e6b7b83bcfcbf58bc413d8ac1249f8f1748ff729",
+    "createdAt": "2026-08-03T11:18:00.000Z"
   }
 ]

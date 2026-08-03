@@ -193,16 +193,34 @@ body {
   overflow: hidden;
 }
 
-/* ---- Animated Steel Ocean Blue & White canvas ---- */
+/* ---- Animated Dynamic CRM canvas ---- */
 .app-bg {
   position: fixed;
   inset: 0;
   z-index: -2;
   background:
-    radial-gradient(1200px 800px at 8% -10%, #ffffff 0%, transparent 55%),
-    radial-gradient(1000px 700px at 100% 0%, #eaf2f8 0%, transparent 50%),
-    radial-gradient(1100px 900px at 60% 120%, #e2ecf5 0%, transparent 55%),
+    radial-gradient(1200px 800px at 8% -10%, var(--bg-1), transparent 55%),
+    radial-gradient(1000px 700px at 100% 0%, var(--bg-2), transparent 50%),
+    radial-gradient(1100px 900px at 60% 120%, var(--bg-3), transparent 55%),
     linear-gradient(160deg, var(--bg-1), var(--bg-3));
+}
+
+html.dark body {
+  color: #f1f5f9;
+}
+html.dark .glass-strong {
+  background: var(--glass-bg-strong);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f1f5f9;
+}
+html.dark .text-slate-800 {
+  color: #f8fafc !important;
+}
+html.dark .text-slate-700 {
+  color: #e2e8f0 !important;
+}
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
 }
 
 .app-bg::before,
