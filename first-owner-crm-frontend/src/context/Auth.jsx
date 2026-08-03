@@ -114,7 +114,9 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!currentUser) return
 
-    let awayTimer = null
+    // User requirement: 1-minute away auto logout applies ONLY to 'employee' role (NOT admin or super-admin)
+    const userRole = String(currentUser?.role || '').trim().toLowerCase()
+    if (userRole !== 'employee') return
 
     const startAwayTimer = () => {
       if (!awayTimer) {
