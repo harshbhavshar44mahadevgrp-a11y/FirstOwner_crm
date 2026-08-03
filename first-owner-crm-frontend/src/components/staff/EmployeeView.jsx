@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { motion } from 'motion/react'
-import { Users, UserCheck, Wallet, Percent, Eye, Pencil, IdCard, ArrowLeftRight, UserMinus, User, Phone, Mail } from 'lucide-react'
+import { Users, UserCheck, Wallet, Percent, Eye, Pencil, IdCard, ArrowLeftRight, UserMinus, User, Phone, Mail, StickyNote } from 'lucide-react'
 import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import DetailModal from './DetailModal'
@@ -17,7 +17,7 @@ import { formatINR } from '../../lib/format'
 import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 
-const GRID = 'grid-cols-[1.4fr_1fr_0.95fr_1.7fr_0.7fr_0.9fr_0.75fr_0.7fr_0.95fr_2.9fr]'
+const GRID = 'grid-cols-[1.4fr_1fr_0.95fr_1.7fr_0.85fr_0.9fr_0.75fr_0.7fr_0.95fr_2.9fr]'
 
 const ROLE_OPTIONS = ['Sales Executive', 'Telecaller', 'Manager', 'Accountant', 'Developer', 'Employee']
 const STATUS_OPTIONS = ['Active', 'Inactive']
@@ -27,7 +27,9 @@ const EMP_FIELDS = [
   { key: 'role', label: 'Role', type: 'select', options: ROLE_OPTIONS },
   { key: 'mobile', label: 'Mobile', type: 'tel', icon: Phone },
   { key: 'email', label: 'Email', type: 'email', icon: Mail, full: true },
-  { key: 'salary', label: 'Salary (₹)', type: 'number', icon: Wallet },
+  { key: 'salary', label: 'Base Salary (₹)', type: 'number', icon: Wallet },
+  { key: 'salaryCut', label: 'Salary Cut / Deduction (₹)', type: 'number', icon: Wallet, placeholder: 'e.g. 200 to cut from salary' },
+  { key: 'cutReason', label: 'Deduction Reason / Remarks', icon: StickyNote, placeholder: 'e.g. Late arrival / Advance adjustment' },
   { key: 'targetMult', label: 'Target Multiplier', type: 'number' },
   { key: 'incentivePct', label: 'Incentive %', type: 'number' },
   { key: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS },
@@ -120,27 +122,43 @@ export default function EmployeeView({ onNavigate }) {
     setExporter(() => exportCSV('first-owner-employees', rows, EXPORT_COLS))
   }, [rows, setExporter])
 
-  const detailItems = (r) => [
-    { label: 'Role', value: r.role },
-    { label: 'Mobile', value: r.mobile || '—' },
-    { label: 'Email', value: r.email || '—', full: true },
-    { label: 'Salary', value: `₹${formatINR(r.salary)}` },
-    { label: 'Target Multiplier', value: Number(r.targetMult).toFixed(2) },
-    { label: 'Incentive %', value: `${Number(r.incentivePct).toFixed(2)}%` },
-    { label: 'Status', value: r.status },
-    { label: 'Approval', value: r.approval },
-    ...(r.branch ? [{ label: 'Branch', value: r.branch }] : []),
-  ]
+  const detailItems = (r) => {
+    const base = Number(r.salary || 0)
+    const cut = Number(r.salaryCut || 0)
+    const net = Math.max(0, base - cut)
+    return [
+      { label: 'Role', value: r.role },
+      { label: 'Mobile', value: r.mobile || '—' },
+      { label: 'Email', value: r.email || '—', full: true },
+      { label: 'Base Salary', value: `₹${formatINR(base)}` },
+      ...(cut > 0 ? [
+        { label: 'Salary Cut / Deduction', value: `-₹${formatINR(cut)}` },
+        { label: 'Net Payable Salary', value: `₹${formatINR(net)}` },
+        ...(r.cutReason ? [{ label: 'Deduction Reason', value: r.cutReason }] : []),
+      ] : []),
+      { label: 'Target Multiplier', value: Number(r.targetMult).toFixed(2) },
+      { label: 'Incentive %', value: `${Number(r.incentivePct).toFixed(2)}%` },
+      { label: 'Status', value: r.status },
+      { label: 'Approval', value: r.approval },
+      ...(r.branch ? [{ label: 'Branch', value: r.branch }] : []),
+    ]
+  }
 
   const openView = (r) => setDetail({ title: 'Employee Details', subtitle: r.role, name: r.name, items: detailItems(r) })
   const openProfile = (r) => setDetail({ title: 'Employee Profile', subtitle: 'Full profile card', name: r.name, items: detailItems(r) })
 
   const handleAdd = async (v) => {
     try {
+      const salary = Number(v.salary) || 0
+      const salaryCut = Number(v.salaryCut) || 0
+      const netSalary = Math.max(0, salary - salaryCut)
       const payload = {
         approval: 'Approved',
         ...v,
-        salary: Number(v.salary) || 0,
+        salary,
+        salaryCut,
+        netSalary,
+        cutReason: v.cutReason || '',
         targetMult: Number(v.targetMult) || 1.5,
         incentivePct: Number(v.incentivePct) || 5,
         status: v.status || 'Active',
@@ -169,9 +187,16 @@ export default function EmployeeView({ onNavigate }) {
 
   const handleEdit = async (v) => {
     try {
+      const salary = Number(v.salary) || 0
+      const salaryCut = Number(v.salaryCut) || 0
+      const netSalary = Math.max(0, salary - salaryCut)
+
       const updatedFields = {
         ...v,
-        salary: Number(v.salary) || 0,
+        salary,
+        salaryCut,
+        netSalary,
+        cutReason: v.cutReason || '',
         targetMult: Number(v.targetMult) || 0,
         incentivePct: Number(v.incentivePct) || 0,
       }
@@ -199,7 +224,7 @@ export default function EmployeeView({ onNavigate }) {
       }
 
       setEditRow(null)
-      toast('Employee update ho gaya ✅', 'success')
+      toast('Employee salary & cut details update ho gayi ✅', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -262,7 +287,31 @@ export default function EmployeeView({ onNavigate }) {
     { key: 'role', label: 'Role', render: (r) => <span className="text-[12.5px] font-semibold text-slate-600">{r.role}</span> },
     { key: 'mobile', label: 'Mobile', render: (r) => <span className="tnum text-[12.5px] font-semibold text-slate-700">{r.mobile || '—'}</span> },
     { key: 'email', label: 'Email', render: (r) => <span className="truncate text-[12px] font-medium text-slate-600" title={r.email}>{r.email || '—'}</span> },
-    { key: 'salary', label: 'Salary', align: 'right', render: (r) => <span className="tnum text-[12.5px] font-extrabold text-slate-800">₹{formatINR(r.salary)}</span> },
+    {
+      key: 'salary',
+      label: 'Salary & Cut',
+      align: 'right',
+      render: (r) => {
+        const base = Number(r.salary || 0)
+        const cut = Number(r.salaryCut || 0)
+        const net = Math.max(0, base - cut)
+        return (
+          <div className="text-right">
+            <span className="tnum text-[12.5px] font-extrabold text-slate-800 block">₹{formatINR(base)}</span>
+            {cut > 0 ? (
+              <div className="flex flex-col items-end gap-0.5 mt-0.5">
+                <span className="tnum text-[10.5px] font-extrabold text-rose-600 bg-rose-500/10 px-1.5 py-0.5 rounded">
+                  Cut: -₹{formatINR(cut)}
+                </span>
+                <span className="tnum text-[11.5px] font-black text-emerald-600">
+                  Net: ₹{formatINR(net)}
+                </span>
+              </div>
+            ) : null}
+          </div>
+        )
+      }
+    },
     { key: 'targetMult', label: 'Target Multiplier', align: 'center', render: (r) => <span className="tnum text-[12.5px] font-bold text-slate-600">{Number(r.targetMult).toFixed(2)}</span> },
     { key: 'incentivePct', label: 'Incentive %', align: 'center', render: (r) => <span className="tnum text-[12.5px] font-bold text-slate-600">{Number(r.incentivePct).toFixed(2)}</span> },
     { key: 'status', label: 'Status', render: (r) => <Pill tone={activeTone(r.status)}>{r.status}</Pill> },

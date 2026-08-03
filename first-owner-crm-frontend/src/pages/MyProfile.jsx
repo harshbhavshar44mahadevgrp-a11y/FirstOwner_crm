@@ -11,6 +11,7 @@ import SecuritySection from '../components/account/SecuritySection'
 import { formatINR } from '../lib/format'
 import { useAuth } from '../context/Auth'
 import { useRequests } from '../context/Requests'
+import { useCrmCollection } from '../lib/useCrmCollection'
 
 const statusTone = {
   Pending:  'bg-amber-500/12 text-amber-600',
@@ -91,6 +92,19 @@ function EditField({ label, icon: Icon, value, onChange, type = 'text', full }) 
 
 export default function MyProfile() {
   const { role, currentUser: me } = useAuth()
+  const { rows: staffList } = useCrmCollection('staff')
+
+  const myStaff = useMemo(() => {
+    return (staffList || []).find(
+      (s) => (s.id && me?.id && String(s.id) === String(me.id)) ||
+             (s.username && me?.username && String(s.username).toLowerCase() === String(me.username).toLowerCase()) ||
+             (s.name && me?.name && String(s.name).toLowerCase() === String(me.name).toLowerCase())
+    )
+  }, [staffList, me])
+
+  const baseSalary = Number(myStaff?.salary || 25000)
+  const salaryCut = Number(myStaff?.salaryCut || 0)
+  const netSalary = Math.max(0, baseSalary - salaryCut)
 
   const [profile, setProfile] = useState({
     // Jo user login hua hai uska apna naam — role card ka hardcoded naam nahi.
@@ -256,6 +270,45 @@ export default function MyProfile() {
               <InfoTile key={tile.key} tile={tile} value={profile[tile.key]} index={i} />
             ))}
           </div>
+
+          {/* Salary & Deduction Breakdown Card */}
+          {myStaff && (
+            <div className="mt-4 rounded-2xl border border-brand-500/20 bg-gradient-to-r from-brand-500/8 via-sky-500/5 to-emerald-500/8 p-4 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-500 text-white shadow-md">
+                    <Wallet size={18} />
+                  </div>
+                  <div>
+                    <p className="text-[13px] font-extrabold text-slate-800">My Salary &amp; Deductions Breakdown</p>
+                    <p className="text-[11.5px] font-medium text-slate-500">Super Admin / Management updated salary details</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-4 text-[13px]">
+                  <div className="rounded-xl bg-white/70 px-3 py-1.5 border border-slate-200">
+                    <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 block">Base Salary</span>
+                    <span className="font-black text-slate-800">₹{formatINR(baseSalary)}</span>
+                  </div>
+                  {salaryCut > 0 ? (
+                    <div className="rounded-xl bg-rose-500/10 px-3 py-1.5 border border-rose-500/20">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-rose-500 block">Salary Cut / Deduction</span>
+                      <span className="font-black text-rose-600">-₹{formatINR(salaryCut)}</span>
+                    </div>
+                  ) : null}
+                  <div className="rounded-xl bg-emerald-500/10 px-3.5 py-1.5 border border-emerald-500/20">
+                    <span className="text-[10.5px] font-bold uppercase tracking-wider text-emerald-600 block">Net Payable Salary</span>
+                    <span className="font-black text-emerald-700 text-[14.5px]">₹{formatINR(netSalary)}</span>
+                  </div>
+                </div>
+              </div>
+              {salaryCut > 0 && myStaff.cutReason && (
+                <div className="mt-3.5 flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-[12px] font-semibold text-amber-800 border border-amber-500/20">
+                  <span className="font-extrabold uppercase tracking-wide text-[10.5px] bg-amber-500/20 px-2 py-0.5 rounded">Deduction Reason:</span>
+                  <span>{myStaff.cutReason}</span>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Address (full width) */}
           <div className="scene mt-3">
