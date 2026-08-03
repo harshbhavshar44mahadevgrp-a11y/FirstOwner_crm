@@ -159,8 +159,19 @@ export default function EmployeeView({ onNavigate }) {
         return false
       }
       if (rFilter) {
-        const empRoleStr = `${e.role || ''} ${e.subRole || ''} ${e.designation || ''}`.toLowerCase()
-        if (!empRoleStr.includes(rFilter)) return false
+        const mainRole = (e.role || '').toLowerCase()
+        const subRole = (e.subRole || e.designation || '').toLowerCase()
+
+        if (rFilter === 'admin') {
+          return mainRole === 'admin' || subRole === 'admin'
+        }
+
+        // Admins only belong to Admin role and should not appear under Sales Executive / Telecaller / HR / etc.
+        if (mainRole === 'admin') {
+          return false
+        }
+
+        return subRole.includes(rFilter) || mainRole.includes(rFilter)
       }
       return true
     })
