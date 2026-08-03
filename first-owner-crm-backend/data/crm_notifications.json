@@ -1,5 +1,16 @@
 [
   {
+    "id": "notif_msdap2l78ccqpx",
+    "createdAt": "2026-08-03T13:59:01.723Z",
+    "updatedAt": "2026-08-03T13:59:01.723Z",
+    "read": false,
+    "type": "approval",
+    "title": "Kaam submit hua: CRM & SAFAR OS",
+    "desc": "Riddhi Sorathiya · 5 h · On Time · Company CRM Changes on working",
+    "page": "daily-tasks",
+    "forRole": "admin"
+  },
+  {
     "id": "notif_msd6ghz8wx983n",
     "createdAt": "2026-08-03T12:00:23.300Z",
     "updatedAt": "2026-08-03T12:00:23.300Z",

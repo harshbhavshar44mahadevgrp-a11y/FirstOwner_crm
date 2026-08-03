@@ -74,7 +74,11 @@ function LeadRow({ lead, index, onStage, onView, onQuote, onEdit, onDelete, onSh
       exit={{ opacity: 0, y: -10, transition: { duration: 0.18 } }}
       transition={{ duration: 0.4, delay: Math.min(index * 0.035, 0.4), ease: [0.16, 1, 0.3, 1] }}
       whileHover={{ y: -3 }}
-      className="row-glow group grid items-center gap-3 rounded-2xl border border-transparent bg-white/40 px-4 py-3 transition-[box-shadow,background,border] duration-300 hover:border-white/70 hover:bg-white/70 hover:shadow-[0_18px_45px_rgba(46,54,36,0.14)] "
+      onClick={(e) => {
+        if (e.target.closest('button, select, input, a')) return
+        onView?.(lead)
+      }}
+      className="row-glow group cursor-pointer grid items-center gap-3 rounded-2xl border border-transparent bg-white/40 px-4 py-3 transition-[box-shadow,background,border] duration-300 hover:border-white/70 hover:bg-white/70 hover:shadow-[0_18px_45px_rgba(46,54,36,0.14)] "
       role="row"
     >
       <div className={`${COLS} col-span-full grid items-center gap-3`}>
