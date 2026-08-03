@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { motion } from 'motion/react'
-import { Users, UserCheck, Wallet, Percent, Eye, Pencil, IdCard, ArrowLeftRight, UserMinus, User, Phone, Mail, StickyNote } from 'lucide-react'
+import { Users, UserCheck, Wallet, Percent, Eye, Pencil, IdCard, ArrowLeftRight, UserMinus, User, Phone, Mail, StickyNote, Filter } from 'lucide-react'
 import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import DetailModal from './DetailModal'
@@ -8,6 +8,7 @@ import EmployeeDossierModal from './EmployeeDossierModal'
 import TransferLeadsModal from './TransferLeadsModal'
 import FollowUpAlert from './FollowUpAlert'
 import FormModal from '../ui/FormModal'
+import Select from '../ui/Select'
 import { Toolbar, Avatar, Pill, ActionBtn, activeTone } from './ui'
 import { employees as seedEmployees } from '../../data/staff'
 import { useCrmCollection } from '../../lib/useCrmCollection'
@@ -59,6 +60,7 @@ export default function EmployeeView({ onNavigate }) {
   const { rows: data, loading: dataLoading, error: dataError, add, update, remove } =
     useCrmCollection('staff', seedEmployees)
   const [search, setSearch] = useState('')
+  const [roleFilter, setRoleFilter] = useState('')
   const [addOpen, setAddOpen] = useState(false)
   const [editRow, setEditRow] = useState(null)
   const [transferRow, setTransferRow] = useState(null)
@@ -151,9 +153,18 @@ export default function EmployeeView({ onNavigate }) {
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return effectiveData
-    return effectiveData.filter((e) => `${e.name} ${e.role} ${e.mobile} ${e.email}`.toLowerCase().includes(q))
-  }, [effectiveData, search])
+    const rFilter = roleFilter.trim().toLowerCase()
+    return effectiveData.filter((e) => {
+      if (q && !(`${e.name} ${e.role} ${e.subRole} ${e.mobile} ${e.email}`.toLowerCase().includes(q))) {
+        return false
+      }
+      if (rFilter) {
+        const empRoleStr = `${e.role || ''} ${e.subRole || ''} ${e.designation || ''}`.toLowerCase()
+        if (!empRoleStr.includes(rFilter)) return false
+      }
+      return true
+    })
+  }, [effectiveData, search, roleFilter])
 
   const cards = useMemo(() => {
     const active = effectiveData.filter((e) => e.status === 'Active').length
@@ -418,7 +429,25 @@ export default function EmployeeView({ onNavigate }) {
         addLabel="+ Add Employee"
         onAdd={() => setAddOpen(true)}
         note="Employee Master is now auto-mapped with approved CRM login users. If an employee login exists but master row was missing, CRM creates/syncs it automatically without deleting old records."
-      />
+      >
+        <div className="glass flex items-center gap-2 rounded-2xl px-3 py-2.5">
+          <Filter size={16} className="text-brand-500 shrink-0" />
+          <Select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            className="w-44 bg-transparent text-[13px] font-bold text-slate-700 focus:outline-none"
+          >
+            <option value="">All Roles / Departments</option>
+            <option value="Telecaller">Telecaller</option>
+            <option value="HR">HR</option>
+            <option value="Sales Executive">Sales Executive</option>
+            <option value="MetaAds">MetaAds</option>
+            <option value="BD">BD</option>
+            <option value="Developer">Developer</option>
+            <option value="Admin">Admin</option>
+          </Select>
+        </div>
+      </Toolbar>
       {dataLoading && (
         <div className="rounded-2xl bg-brand-500/8 px-4 py-3 text-[13px] font-medium text-brand-700">
           Staff server se load ho raha hai…
