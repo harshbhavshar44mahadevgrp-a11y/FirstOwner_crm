@@ -56,7 +56,6 @@ export default function EmployeeView({ onNavigate }) {
   const [search, setSearch] = useState('')
   const [addOpen, setAddOpen] = useState(false)
   const [editRow, setEditRow] = useState(null)
-  const [transferRow, setTransferRow] = useState(null)
   const [detail, setDetail] = useState(null)
 
   // Auto-map Admin & Employee accounts into Staff & Developers list (Excluding Super Admin)
@@ -70,6 +69,28 @@ export default function EmployeeView({ onNavigate }) {
     const allowedUsers = (users || []).filter(
       (u) => u.role !== 'super-admin' && u.role !== 'Super Admin' && u.username !== 'Harsh'
     )
+
+    // Merge matching properties from users into staff list so edits persist 100%
+    list.forEach((s, idx) => {
+      const matchUser = allowedUsers.find(
+        (u) => (u.id && String(u.id) === String(s.id)) ||
+               (u.username && s.username && String(u.username).toLowerCase() === String(s.username).toLowerCase()) ||
+               (s.name && u.name && String(s.name).toLowerCase() === String(u.name).toLowerCase())
+      )
+      if (matchUser) {
+        list[idx] = {
+          ...s,
+          name: s.name || matchUser.name,
+          mobile: s.mobile || matchUser.mobile,
+          email: s.email || matchUser.email,
+          role: s.role || matchUser.designation || matchUser.role,
+          salary: s.salary !== undefined ? s.salary : (matchUser.salary || 25000),
+          salaryCut: s.salaryCut !== undefined ? s.salaryCut : (matchUser.salaryCut || 0),
+          netSalary: s.netSalary !== undefined ? s.netSalary : (matchUser.netSalary || Math.max(0, (s.salary || 25000) - (s.salaryCut || 0))),
+          cutReason: s.cutReason !== undefined ? s.cutReason : (matchUser.cutReason || ''),
+        }
+      }
+    })
 
     allowedUsers.forEach((u) => {
       const exists = list.some(
@@ -87,6 +108,9 @@ export default function EmployeeView({ onNavigate }) {
           mobile: u.mobile || '—',
           email: u.email || '—',
           salary: Number(u.salary || (u.role === 'admin' ? 35000 : 25000)),
+          salaryCut: Number(u.salaryCut || 0),
+          netSalary: Number(u.netSalary || (u.role === 'admin' ? 35000 : 25000)),
+          cutReason: u.cutReason || '',
           targetMult: Number(u.targetMult || 1.5),
           incentivePct: Number(u.incentivePct || 5),
           status: u.status || 'Active',
@@ -183,6 +207,10 @@ export default function EmployeeView({ onNavigate }) {
             mobile: v.mobile || '',
             email: v.email || '',
             status: v.status || 'Active',
+            salary,
+            salaryCut,
+            netSalary,
+            cutReason: v.cutReason || '',
           })
         } catch {}
       }
@@ -227,11 +255,15 @@ export default function EmployeeView({ onNavigate }) {
           mobile: v.mobile || matchingUser.mobile,
           status: v.status || matchingUser.status,
           designation: v.role,
+          salary,
+          salaryCut,
+          netSalary,
+          cutReason: v.cutReason || '',
         })
       }
 
       setEditRow(null)
-      toast('Employee salary & cut details update ho gayi ✅', 'success')
+      toast('Employee salary & details update ho gayi ✅', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 

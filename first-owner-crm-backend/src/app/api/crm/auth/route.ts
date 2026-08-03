@@ -248,13 +248,17 @@ export async function POST(req: NextRequest) {
       }
       if (i === -1) return withCors(req, bad("User not found", 404));
       const d = b?.user || {};
-      const next: CrmUser = { ...users[i] };
+      const next: any = { ...users[i] };
       if (d.name !== undefined) next.name = String(d.name);
       if (d.username !== undefined) next.username = String(d.username);
       if (d.role !== undefined) next.role = d.role;
       if (d.status !== undefined) next.status = d.status === "Inactive" ? "Inactive" : "Active";
       if (d.mobile !== undefined) next.mobile = d.mobile;
       if (d.email !== undefined) next.email = d.email;
+      if (d.salary !== undefined) next.salary = Number(d.salary);
+      if (d.salaryCut !== undefined) next.salaryCut = Number(d.salaryCut);
+      if (d.netSalary !== undefined) next.netSalary = Number(d.netSalary);
+      if (d.cutReason !== undefined) next.cutReason = String(d.cutReason);
       if (d.password) next.pwd = makePwd(String(d.password));
       users[i] = next;
       writeAll(COL, users);
