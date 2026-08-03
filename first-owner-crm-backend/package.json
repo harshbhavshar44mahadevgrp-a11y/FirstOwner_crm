@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 4000",
-    "build": "cd ../first-owner-crm-frontend && npm install --no-audit && npm run build && cd ../first-owner-crm-backend && next build",
+    "build": "next build",
     "start": "next start -p 4000"
   },
   "dependencies": {
