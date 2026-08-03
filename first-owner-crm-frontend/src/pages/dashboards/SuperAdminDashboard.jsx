@@ -10,6 +10,7 @@ import TeamPerformance from '../../components/dashboard/TeamPerformance'
 import TeamAttendance from '../../components/dashboard/TeamAttendance'
 import BirthdayPanel from '../../components/dashboard/BirthdayPanel'
 import TodayTasksPanel from '../../components/dashboard/TodayTasksPanel'
+import DailyEmployeeWorkSummary from '../../components/dashboard/DailyEmployeeWorkSummary'
 import { useAuth } from '../../context/Auth'
 import { useDashboardData } from '../../lib/useDashboardData'
 import { useMyDashboardData } from '../../lib/useMyDashboardData'
@@ -73,6 +74,9 @@ export default function SuperAdminDashboard({ audience, setAudience, period, set
       />
       {/* Aaj team ko kya kaam diya aur kitna submit hua */}
       <TodayTasksPanel onNavigate={onNavigate} />
+
+      {/* Daily Employee Work Summary — Employee-wise work report for Super Admin */}
+      <DailyEmployeeWorkSummary onNavigate={onNavigate} />
 
       <BirthdayPanel />
       <TeamPerformance team={t.team?.team} totals={t.team?.totals} onNavigate={onNavigate} />
