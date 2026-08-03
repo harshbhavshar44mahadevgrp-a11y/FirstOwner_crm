@@ -20,33 +20,40 @@ export default function EmployeeDossierModal({ open, employee, onClose }) {
 
   if (!open || !employee) return null
 
-  const empName = (employee.name || '').toLowerCase()
+  // Strict employee matching helper function
+  const isMatch = (rec) => {
+    if (!rec) return false
+    const targetName = String(employee.name || '').trim().toLowerCase()
+    const targetUsername = String(employee.username || '').trim().toLowerCase()
+    const targetId = String(employee.id || '').trim()
 
-  // Match records belonging to this employee
-  const empTasks = tasks.filter((t) => {
-    const assigned = (t.assignedTo || t.employee || t.empName || '').toLowerCase()
-    return assigned.includes(empName) || empName.includes(assigned)
-  })
+    if (!targetName && !targetUsername && !targetId) return false
 
-  const empUpdates = updates.filter((u) => {
-    const submitter = (u.employee || u.empName || u.user || '').toLowerCase()
-    return submitter.includes(empName) || empName.includes(submitter)
-  })
+    const recId = String(rec.empId || rec.userId || rec.staffId || rec.id || '').trim()
+    if (recId && targetId && recId === targetId) return true
 
-  const empAttendance = attendance.filter((a) => {
-    const userStr = (a.employee || a.empName || a.user || '').toLowerCase()
-    return userStr.includes(empName) || empName.includes(userStr)
-  })
+    const recEmp = String(
+      rec.emp || rec.employee || rec.empName || rec.user || rec.username || rec.assignedTo || rec.leadBy || rec.handler || ''
+    ).trim().toLowerCase()
 
-  const empCuts = salaryCuts.filter((c) => {
-    const nameStr = (c.employee || c.empName || c.user || '').toLowerCase()
-    return nameStr.includes(empName) || empName.includes(nameStr)
-  })
+    if (!recEmp) return false
 
-  const empCustomers = customers.filter((c) => {
-    const matchStr = `${c.assignedTo || ''} ${c.leadBy || ''} ${c.handler || ''} ${c.employee || ''}`.toLowerCase()
-    return matchStr.includes(empName)
-  })
+    if (targetUsername && recEmp === targetUsername) return true
+    if (targetName && recEmp === targetName) return true
+
+    if (recEmp.length >= 3 && targetName.length >= 3) {
+      if (targetName.includes(recEmp) || recEmp.includes(targetName)) return true
+    }
+
+    return false
+  }
+
+  // Filter collections ONLY for this target employee
+  const empTasks = tasks.filter(isMatch)
+  const empUpdates = updates.filter(isMatch)
+  const empAttendance = attendance.filter(isMatch)
+  const empCuts = salaryCuts.filter(isMatch)
+  const empCustomers = customers.filter(isMatch)
 
   // Date filtering logic
   const now = new Date()
@@ -67,10 +74,10 @@ export default function EmployeeDossierModal({ open, employee, onClose }) {
     return true
   }
 
-  const filteredTasks = empTasks.filter((t) => filterByDate(t.date || t.createdAt))
+  const filteredTasks = empTasks.filter((t) => filterByDate(t.date || t.createdAt || t.dueDate))
   const filteredUpdates = empUpdates.filter((u) => filterByDate(u.date || u.createdAt))
   const filteredAttendance = empAttendance.filter((a) => filterByDate(a.date))
-  const filteredCuts = empCuts.filter((c) => filterByDate(c.date))
+  const filteredCuts = empCuts.filter((c) => filterByDate(c.date || c.createdAt))
 
   // Metrics computation
   const completedTasks = filteredTasks.filter((t) => t.status === 'Completed' || t.status === 'Done').length
@@ -80,7 +87,8 @@ export default function EmployeeDossierModal({ open, employee, onClose }) {
   const presentDays = filteredAttendance.filter((a) => a.status === 'Present' || a.status === 'Late').length
   const absentDays = filteredAttendance.filter((a) => a.status === 'Absent').length
 
-  const totalCutAmount = Number(employee.salaryCut || 0) || filteredCuts.reduce((s, c) => s + Number(c.amount || 0), 0)
+  // Calculate salary cut ONLY from this employee's cuts log
+  const totalCutAmount = filteredCuts.reduce((s, c) => s + Number(c.amount || 0), 0)
   const baseSalary = Number(employee.salary || 25000)
   const netSalary = Math.max(0, baseSalary - totalCutAmount)
 
