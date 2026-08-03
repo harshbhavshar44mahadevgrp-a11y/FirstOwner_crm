@@ -10,7 +10,7 @@
 // adapter below changes — every API route and CRM page keeps working unchanged.
 //   ⚠️ Never import this from a client component (it reaches node:fs).
 // ─────────────────────────────────────────────────────────────────────────────
-import { readAll, writeAll, genId } from "./db";
+import { readAll, readAllAsync, writeAll, genId } from "./db";
 
 // Every CRM section that is server-backed. The value is the storage key.
 // Adding a section here instantly gives it a working API.
@@ -107,6 +107,9 @@ const storageKey = (c: CrmCollection) => CRM_COLLECTIONS[c];
 function loadRows(c: CrmCollection): CrmRow[] {
   return readAll<CrmRow>(storageKey(c));
 }
+async function loadRowsAsync(c: CrmCollection): Promise<CrmRow[]> {
+  return await readAllAsync<CrmRow>(storageKey(c));
+}
 function saveRows(c: CrmCollection, rows: CrmRow[]): void {
   writeAll(storageKey(c), rows);
 }
@@ -116,6 +119,17 @@ function saveRows(c: CrmCollection, rows: CrmRow[]): void {
 // List rows, newest first. `filter` matches exact field values (all must match).
 export function listRows(c: CrmCollection, filter?: Record<string, any>): CrmRow[] {
   let rows = loadRows(c);
+  if (filter) {
+    const pairs = Object.entries(filter).filter(([, v]) => v !== undefined && v !== null && v !== "");
+    if (pairs.length) {
+      rows = rows.filter((r) => pairs.every(([k, v]) => String(r[k] ?? "") === String(v)));
+    }
+  }
+  return rows.sort((a, b) => (String(a.createdAt) < String(b.createdAt) ? 1 : -1));
+}
+
+export async function listRowsAsync(c: CrmCollection, filter?: Record<string, any>): Promise<CrmRow[]> {
+  let rows = await loadRowsAsync(c);
   if (filter) {
     const pairs = Object.entries(filter).filter(([, v]) => v !== undefined && v !== null && v !== "");
     if (pairs.length) {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-import { readAll, writeAll, genId } from "@/lib/db";
+import { readAll, readAllAsync, writeAll, genId } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -86,7 +86,8 @@ const bad = (error: string, status = 400) => NextResponse.json({ ok: false, erro
 
 export async function GET(req: NextRequest) {
   if (!authed(req)) return withCors(req, bad("unauthorized", 401));
-  return withCors(req, NextResponse.json({ ok: true, users: readAll<CrmUser>(COL).map(safe) }));
+  const users = await readAllAsync<CrmUser>(COL);
+  return withCors(req, NextResponse.json({ ok: true, users: users.map(safe) }));
 }
 
 export async function POST(req: NextRequest) {
@@ -94,7 +95,7 @@ export async function POST(req: NextRequest) {
   try {
     const b = await req.json();
     const op = String(b?.op || "");
-    let users = readAll<CrmUser>(COL);
+    let users = await readAllAsync<CrmUser>(COL);
     if (!users || !users.length) {
       const rows: CrmUser[] = DEFAULT_USERS.map((u: any, i: number) => ({
         id: String(u.id ?? genId("user_")),

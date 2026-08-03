@@ -14,33 +14,21 @@ const MEMORY_CACHE: Record<string, any[]> = {};
 
 function getDir(): string {
   try {
-    if (!fs.existsSync(PRIMARY_DATA_DIR)) {
-      fs.mkdirSync(PRIMARY_DATA_DIR, { recursive: true });
+    if (!fs.existsSync(TMP_DATA_DIR)) {
+      fs.mkdirSync(TMP_DATA_DIR, { recursive: true });
     }
-    const testFile = path.join(PRIMARY_DATA_DIR, `.write_test_${Date.now()}`);
-    fs.writeFileSync(testFile, "1");
-    fs.unlinkSync(testFile);
-    return PRIMARY_DATA_DIR;
+    return TMP_DATA_DIR;
   } catch {
-    try {
-      if (!fs.existsSync(TMP_DATA_DIR)) {
-        fs.mkdirSync(TMP_DATA_DIR, { recursive: true });
-      }
-      return TMP_DATA_DIR;
-    } catch {
-      return PRIMARY_DATA_DIR;
-    }
+    return PRIMARY_DATA_DIR;
   }
 }
 
-function fileFor(col: string) {
-  const dir = getDir();
-  return path.join(dir, `${col}.json`);
+function tmpFileFor(col: string) {
+  return path.join(TMP_DATA_DIR, `${col}.json`);
 }
 
-function bakFor(col: string) {
-  const dir = getDir();
-  return path.join(dir, `${col}.bak.json`);
+function primaryFileFor(col: string) {
+  return path.join(PRIMARY_DATA_DIR, `${col}.json`);
 }
 
 function parseRows(raw: string): any[] | null {
@@ -82,35 +70,74 @@ export function readAll<T = any>(col: string): T[] {
   if (MEMORY_CACHE[col] && Array.isArray(MEMORY_CACHE[col])) {
     return MEMORY_CACHE[col] as T[];
   }
-  const f = fileFor(col);
-  let rows = readFile(f);
+
+  // 1. Read from TMP_DATA_DIR first (contains latest serverless edits)
+  const tmpPath = tmpFileFor(col);
+  let rows = readFile(tmpPath);
+
+  // 2. If not found in TMP_DATA_DIR, read from PRIMARY_DATA_DIR
   if (!rows) {
-    const bak = readFile(bakFor(col));
-    if (bak && bak.length) rows = bak;
+    const primaryPath = primaryFileFor(col);
+    rows = readFile(primaryPath);
   }
-  if (!rows) {
-    const altFile = path.join(PRIMARY_DATA_DIR, `${col}.json`);
-    rows = readFile(altFile);
-  }
+
   const result = rows || [];
   MEMORY_CACHE[col] = result;
   return result as T[];
 }
 
+export async function readAllAsync<T = any>(col: string): Promise<T[]> {
+  // Check memory cache first
+  if (MEMORY_CACHE[col] && Array.isArray(MEMORY_CACHE[col])) {
+    return MEMORY_CACHE[col] as T[];
+  }
+
+  // Try fetching from Supabase Cloud Storage for real-time serverless persistence
+  try {
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${col}.json`, {
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": `Bearer ${SUPABASE_KEY}`
+      },
+      cache: "no-store"
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        MEMORY_CACHE[col] = data;
+        try {
+          if (!fs.existsSync(TMP_DATA_DIR)) fs.mkdirSync(TMP_DATA_DIR, { recursive: true });
+          fs.writeFileSync(tmpFileFor(col), JSON.stringify(data, null, 2), "utf8");
+        } catch {}
+        return data as T[];
+      }
+    }
+  } catch {}
+
+  return readAll<T>(col);
+}
+
 export function writeAll(col: string, rows: any[]): void {
   MEMORY_CACHE[col] = rows;
+  const data = JSON.stringify(rows, null, 2);
+
+  // Write to TMP_DATA_DIR
   try {
-    const dir = getDir();
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    const f = fileFor(col);
-    const data = JSON.stringify(rows, null, 2);
-    try {
-      const cur = readFile(f);
-      if (cur && cur.length) fs.copyFileSync(f, bakFor(col));
-    } catch {}
-    const tmp = `${f}.${process.pid}.tmp`;
+    if (!fs.existsSync(TMP_DATA_DIR)) fs.mkdirSync(TMP_DATA_DIR, { recursive: true });
+    const tmpPath = tmpFileFor(col);
+    const tmp = `${tmpPath}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, data, "utf8");
-    fs.renameSync(tmp, f);
+    fs.renameSync(tmp, tmpPath);
+  } catch {}
+
+  // Write to PRIMARY_DATA_DIR if writable (local dev)
+  try {
+    if (fs.existsSync(PRIMARY_DATA_DIR)) {
+      const primaryPath = primaryFileFor(col);
+      const tmp = `${primaryPath}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, data, "utf8");
+      fs.renameSync(tmp, primaryPath);
+    }
   } catch {}
 
   syncToSupabase(col, rows);

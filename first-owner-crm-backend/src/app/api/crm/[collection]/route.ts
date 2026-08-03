@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  isCrmCollection, listRows, getRow, createRow, updateRow, deleteRow, seedRows,
+  isCrmCollection, listRows, listRowsAsync, getRow, createRow, updateRow, deleteRow, seedRows,
   type CrmCollection,
 } from "@/lib/crmStore";
 
@@ -63,7 +63,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ collection:
   // Every other query param becomes an exact-match filter.
   const filter: Record<string, any> = {};
   sp.forEach((v, k) => { if (k !== "id") filter[k] = v; });
-  return withCors(req, NextResponse.json({ ok: true, rows: listRows(col, filter) }));
+  return withCors(req, NextResponse.json({ ok: true, rows: await listRowsAsync(col, filter) }));
 }
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ collection: string }> }) {

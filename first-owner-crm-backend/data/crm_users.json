@@ -11,17 +11,6 @@
     "createdAt": "2026-07-27T10:28:53.186Z"
   },
   {
-    "id": "user_admin_charmi",
-    "name": "Charmi Joshi",
-    "username": "admin",
-    "role": "admin",
-    "status": "Active",
-    "mobile": "9737661584",
-    "email": "charmi@firstowner.com",
-    "pwd": "4908c2b97e9c0683aa69d4b3:573ce8ad5b3edeca393363197f367588c5661a57890d298f68c7bfdb792818b1",
-    "createdAt": "2026-07-27T10:30:00.000Z"
-  },
-  {
     "id": "user_ms33nxhfs3tvw7",
     "name": "Kirtan Vekariya",
     "username": "Kirtan18",
@@ -31,39 +20,6 @@
     "email": "kirtan@firstowner.com",
     "pwd": "4908c2b97e9c0683aa69d4b3:573ce8ad5b3edeca393363197f367588c5661a57890d298f68c7bfdb792818b1",
     "createdAt": "2026-07-27T10:44:29.482Z"
-  },
-  {
-    "id": "user_emp_dipika",
-    "name": "borana dipika",
-    "username": "dipika",
-    "role": "employee",
-    "status": "Active",
-    "mobile": "8511917193",
-    "email": "dipika@firstowner.com",
-    "pwd": "4908c2b97e9c0683aa69d4b3:b0a7c15026c4ac021123a8272f55bd9bb6793674101e9818f2f97bedda30edea",
-    "createdAt": "2026-07-27T10:32:00.000Z"
-  },
-  {
-    "id": "user_emp_kanishka",
-    "name": "kanishka rathod",
-    "username": "kanishka",
-    "role": "employee",
-    "status": "Active",
-    "mobile": "9104647475",
-    "email": "kanishka@firstowner.com",
-    "pwd": "4908c2b97e9c0683aa69d4b3:b0a7c15026c4ac021123a8272f55bd9bb6793674101e9818f2f97bedda30edea",
-    "createdAt": "2026-07-27T10:33:00.000Z"
-  },
-  {
-    "id": "user_emp_ravi",
-    "name": "Ravi patel",
-    "username": "ravi",
-    "role": "employee",
-    "status": "Active",
-    "mobile": "8290536545",
-    "email": "ravi@firstowner.com",
-    "pwd": "4908c2b97e9c0683aa69d4b3:b0a7c15026c4ac021123a8272f55bd9bb6793674101e9818f2f97bedda30edea",
-    "createdAt": "2026-07-27T10:34:00.000Z"
   },
   {
     "id": "user_ms33otclquny5q",
