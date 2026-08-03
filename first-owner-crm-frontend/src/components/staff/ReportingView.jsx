@@ -165,7 +165,7 @@ export default function ReportingView() {
         onAdd={() => setAddOpen(true)}
         note="Daily work reports submitted by each executive — calls, leads, follow-ups, orders and business generated. Pending reports are highlighted for quick follow-up."
       />
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1200} emptyText="No reports found" />
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1200} emptyText="No reports found" onRowClick={(r) => openView(r)} />
 
       <FormModal
         open={addOpen}

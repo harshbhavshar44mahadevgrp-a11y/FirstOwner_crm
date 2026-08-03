@@ -13,7 +13,17 @@ function Cell({ col, row, index }) {
   return <div className={`min-w-0 ${cellAlign(col.align)}`}>{content}</div>
 }
 
-function Row({ row, columns, gridCols, index }) {
+function Row({ row, columns, gridCols, index, onRowClick }) {
+  const handleClick = (e) => {
+    // If the click target is an action button, don't double trigger
+    if (e.target.closest('button, input, select, a, [role="button"]')) {
+      return
+    }
+    if (onRowClick) {
+      onRowClick(row)
+    }
+  }
+
   return (
     <motion.div
       layout
@@ -22,7 +32,8 @@ function Row({ row, columns, gridCols, index }) {
       exit={{ opacity: 0, y: -10, transition: { duration: 0.18 } }}
       transition={{ duration: 0.4, delay: Math.min(index * 0.035, 0.35), ease: [0.16, 1, 0.3, 1] }}
       whileHover={{ y: -3 }}
-      className="row-glow group rounded-2xl border border-transparent bg-white/40 px-4 py-3 transition-[box-shadow,background,border] duration-300 hover:border-white/70 hover:bg-white/70 hover:shadow-[0_18px_45px_rgba(46,54,36,0.14)]"
+      onClick={handleClick}
+      className={`row-glow group rounded-2xl border border-transparent bg-white/40 px-4 py-3 transition-[box-shadow,background,border] duration-300 hover:border-white/70 hover:bg-white/70 hover:shadow-[0_18px_45px_rgba(46,54,36,0.14)] ${onRowClick ? 'cursor-pointer' : ''}`}
     >
       <div className={`${gridCols} grid items-center gap-3`}>
         {columns.map((col) => (
@@ -44,6 +55,7 @@ export default function StaffTable({
   minWidth = 1200,
   rowKey = (r) => r.id,
   emptyText = 'No records found',
+  onRowClick,
 }) {
   return (
     <motion.div
@@ -64,7 +76,7 @@ export default function StaffTable({
             <AnimatePresence mode="popLayout">
               {rows.length > 0 ? (
                 rows.map((row, i) => (
-                  <Row key={rowKey(row)} row={row} columns={columns} gridCols={gridCols} index={i} />
+                  <Row key={rowKey(row)} row={row} columns={columns} gridCols={gridCols} index={i} onRowClick={onRowClick} />
                 ))
               ) : (
                 <motion.div

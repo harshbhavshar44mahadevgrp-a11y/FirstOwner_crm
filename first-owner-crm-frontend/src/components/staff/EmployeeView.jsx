@@ -427,7 +427,7 @@ export default function EmployeeView({ onNavigate }) {
       {dataError && (
         <div className="rounded-2xl bg-rose-500/8 px-4 py-3 text-[13px] font-medium text-rose-600">{dataError}</div>
       )}
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1880} emptyText="No employees found" />
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1880} emptyText="No employees found" onRowClick={(r) => setDossierEmp(r)} />
 
       <FormModal
         open={addOpen}
