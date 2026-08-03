@@ -28,6 +28,16 @@ export default function FormModal({ open, title, subtitle, fields = [], initial 
           next.balance = Math.max(0, tot - rec)
         }
       }
+      if (key === 'inTime' || key === 'outTime') {
+        if (next.inTime && next.outTime) {
+          const [ih, im] = String(next.inTime).split(':').map(Number)
+          const [oh, om] = String(next.outTime).split(':').map(Number)
+          if (!isNaN(ih) && !isNaN(oh)) {
+            const diff = (oh * 60 + (om || 0) - (ih * 60 + (im || 0))) / 60
+            next.hours = diff > 0 ? Math.round(diff * 10) / 10 : 0
+          }
+        }
+      }
       return next
     })
   }

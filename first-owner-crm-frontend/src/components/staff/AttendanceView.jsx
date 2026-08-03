@@ -93,12 +93,25 @@ export default function AttendanceView() {
   // system khud stamp karta hai. Isliye 10:10 ke baad aa kar 9:30 likh kar
   // Half Day se bacha nahi ja sakta. Admin ke form me sab kuch pehle jaisa hai
   // (wo kisi ki bhi attendance manually sudhar sakta hai).
-  const formFields = useMemo(() => ATT_FIELDS
-    .filter((f) => !(scope.isOwnOnly && f.key === 'inTime'))
-    .map((f) => (f.key === 'emp'
-      ? { ...f, options: scope.isOwnOnly ? [scope.name] : empNames }
-      : f)), [scope, empNames])
-  const formInitial = useMemo(() => ({ status: 'Present', date: todayISO(), ...(scope.lockedEmp ? { emp: scope.lockedEmp } : {}) }), [scope])
+  const formFields = useMemo(() => {
+    const list = empNames.length ? empNames : ['Riddhi Sorathiya', 'Sneha Rank', 'Vishwajit Mori', 'Navnit Rathod', 'Darshana Parmar', 'Bhavin padhiyara', 'Kirtan Vekariya']
+    return ATT_FIELDS.map((f) => (f.key === 'emp'
+      ? { ...f, options: scope.isOwnOnly ? [scope.name || scope.username || 'Employee'] : list }
+      : f))
+  }, [scope, empNames])
+
+  const formInitial = useMemo(() => {
+    const defaultIn = nowHM() || '09:30'
+    const defaultOut = '18:30'
+    return {
+      status: 'Present',
+      date: todayISO(),
+      inTime: defaultIn,
+      outTime: defaultOut,
+      hours: calcHours(defaultIn, defaultOut),
+      ...(scope.lockedEmp ? { emp: scope.lockedEmp } : {})
+    }
+  }, [scope])
   const [search, setSearch] = useState('')
   const [addOpen, setAddOpen] = useState(false)
 
