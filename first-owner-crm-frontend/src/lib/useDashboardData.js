@@ -204,7 +204,7 @@ function computeAll(data, audience, period, currentUser) {
     { id: 'expense',    label: 'Monthly Expense',    value: expense,      prefix: '₹', accent: 'amber',   trend: pct(expense, prevExpense) },
     { id: 'netcash',    label: 'Net Cash',           value: netCash,      prefix: '₹', accent: 'emerald', trend: pct(netCash, prevNetCash) },
     { id: 'approval',   label: 'Pending Approval',   value: pendingApproval, accent: 'violet' },
-    { id: 'balance',    label: 'Account Balance',    value: ledger, decimals: 2, prefix: '₹', accent: 'teal' },
+    { id: 'balance',    label: 'Total Balance',      value: ledger, decimals: 2, prefix: '₹', accent: 'teal' },
     { id: 'leads',      label: 'Team Today Leads',   value: todayLeads.length, accent: 'fuchsia' },
     { id: 'clients',    label: 'Total Clients',      value: clientCount, accent: 'orange' },
     { id: 'employees',  label: 'Employees',          value: staff.filter(isActive).length, accent: 'blue' },
@@ -217,7 +217,7 @@ function computeAll(data, audience, period, currentUser) {
     { id: 'c-netcash',    label: 'Net Cash',           value: netCash,    prefix: '₹', accent: 'emerald', sub: 'Collection - expense' },
     { id: 'c-work',       label: 'Pending Work',       value: pendingWorkTotal, accent: 'fuchsia', sub: 'All pending work queues' },
     { id: 'c-approval',   label: 'Pending Approval',   value: pendingApproval,  accent: 'orange',  sub: 'Approval-only queues' },
-    { id: 'c-balance',    label: 'Account Balance',    value: ledger, decimals: 2, prefix: '₹', accent: 'teal', sub: 'Bank + cash closing' },
+    { id: 'c-balance',    label: 'Total Balance',      value: ledger, decimals: 2, prefix: '₹', accent: 'teal', sub: 'Bank + cash closing' },
   ]
 
   /* — Account Summary table — */
@@ -225,7 +225,7 @@ function computeAll(data, audience, period, currentUser) {
     { metric: 'Amount Received',    amount: collection },
     { metric: 'Total Expense',      amount: expense },
     { metric: 'Net Cash', amount: netCash, highlight: true },
-    { metric: 'Account Balance',    amount: ledger },
+    { metric: 'Total Balance',      amount: ledger },
   ]
 
   /* — Chart + sparkline: pichhle 7/9 din — */

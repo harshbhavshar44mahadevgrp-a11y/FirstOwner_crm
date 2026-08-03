@@ -39,7 +39,7 @@ export default function AdminDashboard({ audience, setAudience, period, setPerio
 
   const kpis = (d.primaryKpis || []).filter((k) => !HIDDEN_KPIS.has(k.id))
   const commandKpis = (d.commandKpis || []).filter((k) => !HIDDEN_COMMAND.has(k.id))
-  const summary = (d.accountSummary || []).filter((r) => !/account balance/i.test(r.metric))
+  const summary = (d.accountSummary || []).filter((r) => !/account balance|total balance/i.test(r.metric))
   const actions = ACTIONS.filter((a) => canAccess(a.page))
 
   return (
