@@ -233,11 +233,12 @@ export default function Customer({ onNavigate }) {
   // Server-backed: customer master shared across every CRM user.
   const { rows, loading: rowsLoading, error: rowsError, add, update, remove } =
     useCrmCollection('customers', seed)
+  const { rows: staffRows } = useCrmCollection('staff', [])
   const [addOpen, setAddOpen] = useState(false)
   const [editCust, setEditCust] = useState(null)
   const [viewCust, setViewCust] = useState(null)
   const [filters, setFilters] = useState({
-    fromDate: '', toDate: '', dest: '', status: '', type: '', collection: '',
+    fromDate: '', toDate: '', dest: '', status: '', type: '', employee: '', collection: '',
   })
 
   const dests = useMemo(() => [...new Set(rows.map((c) => c.lastService))].sort(), [rows])
@@ -252,6 +253,11 @@ export default function Customer({ onNavigate }) {
       if (filters.dest && c.lastService !== filters.dest) return false
       if (filters.status && c.status !== filters.status) return false
       if (filters.type && c.type !== filters.type) return false
+      if (filters.employee) {
+        const emp = filters.employee.toLowerCase()
+        const matchStr = `${c.assignedTo || ''} ${c.leadBy || ''} ${c.handler || ''} ${c.employee || ''} ${c.assignedEmployee || ''} ${c.name || ''}`.toLowerCase()
+        if (!matchStr.includes(emp)) return false
+      }
       if (filters.collection && c.collection !== filters.collection) return false
       return true
     })
@@ -442,6 +448,7 @@ export default function Customer({ onNavigate }) {
               filters={filters}
               setFilters={setFilters}
               dests={dests}
+              staff={staffRows || []}
               shown={filtered.length}
               total={rows.length}
             />

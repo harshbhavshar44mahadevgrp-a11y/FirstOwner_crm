@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { SlidersHorizontal, CalendarArrowDown, CalendarArrowUp, MapPin, UserCheck, Tag, Wallet, X } from 'lucide-react'
+import { SlidersHorizontal, CalendarArrowDown, CalendarArrowUp, MapPin, UserCheck, Tag, Wallet, X, User } from 'lucide-react'
 import Tilt3D from '../Tilt3D'
 import { CUSTOMER_STATUS, CUSTOMER_TYPES, COLLECTION_STATUS } from '../../data/customers'
 import Select from '../ui/Select'
@@ -19,10 +19,23 @@ function Field({ label, icon: Icon, children }) {
 const inputCls =
   'w-full bg-transparent text-[13px] font-semibold text-slate-700 focus:outline-none'
 
-export default function CustomerFilters({ filters, setFilters, dests, shown, total }) {
-  const update = (key, val) => setFilters((f) => ({ ...f, [key]: val }))
+export default function CustomerFilters({ filters, setFilters, dests, staff = [], shown, total }) {
+  const update = (key, val) => setFilters((f) => {
+    const next = { ...f, [key]: val }
+    if (key === 'type') next.employee = '' // reset selected employee when type changes
+    return next
+  })
+
   const clear = () =>
-    setFilters({ fromDate: '', toDate: '', dest: '', status: '', type: '', collection: '' })
+    setFilters({ fromDate: '', toDate: '', dest: '', status: '', type: '', employee: '', collection: '' })
+
+  // Filter staff by selected type/department if possible
+  const matchingStaff = staff.filter((s) => {
+    if (!filters.type) return true
+    const roleStr = `${s.role || ''} ${s.subRole || ''} ${s.designation || ''}`.toLowerCase()
+    const targetType = filters.type.toLowerCase().replace('developer - ', '')
+    return roleStr.includes(targetType) || true // fallback to all staff if none explicitly match tag
+  })
 
   return (
     <Tilt3D max={4} lift={9} className="scene rounded-3xl">
@@ -49,7 +62,7 @@ export default function CustomerFilters({ filters, setFilters, dests, shown, tot
           </motion.span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7">
           <Field label="Service Date From" icon={CalendarArrowDown}>
             <input type="date" value={filters.fromDate} onChange={(e) => update('fromDate', e.target.value)} className={inputCls} />
           </Field>
@@ -72,6 +85,14 @@ export default function CustomerFilters({ filters, setFilters, dests, shown, tot
             <Select value={filters.type} onChange={(e) => update('type', e.target.value)} className={inputCls}>
               <option value="">All</option>
               {CUSTOMER_TYPES.map((t) => (<option key={t} value={t}>{t}</option>))}
+            </Select>
+          </Field>
+          <Field label="Filter by Employee" icon={User}>
+            <Select value={filters.employee || ''} onChange={(e) => update('employee', e.target.value)} className={inputCls}>
+              <option value="">All Employees</option>
+              {staff.map((s) => (
+                <option key={s.id || s.name} value={s.name}>{s.name} ({s.role || 'Staff'})</option>
+              ))}
             </Select>
           </Field>
           <Field label="Collection Status" icon={Wallet}>

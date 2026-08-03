@@ -7,7 +7,19 @@ export const CUSTOMER_TABS = [
 ]
 
 export const CUSTOMER_STATUS = ['Active', 'Repeat Customer', 'New', 'Inactive']
-export const CUSTOMER_TYPES = ['Individual', 'Corporate', 'Group', 'VIP']
+export const CUSTOMER_TYPES = [
+  'Telecaller',
+  'Reference',
+  'HR',
+  'Sales',
+  'Meta',
+  'BD',
+  'Coordinator',
+  'Closer',
+  'Lead Hunter',
+  'Developer - Website',
+  'Developer - Saas Model',
+]
 export const COLLECTION_STATUS = ['Cleared', 'Partial', 'Pending']
 
 /* Derive collection status from paid/pending */
