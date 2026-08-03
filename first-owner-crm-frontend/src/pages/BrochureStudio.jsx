@@ -101,7 +101,7 @@ function PackageRow({ pkg, picked, onToggle, onToggleOption, hidePrices }) {
       <div className="flex items-center gap-3 p-3">
         <button
           type="button"
-          onClick={() => { onToggle(pkg); if (!on) setOpen(true) }}
+          onClick={(e) => { e.stopPropagation(); onToggle(pkg) }}
           className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg border-2 transition-colors ${
             on ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-300 bg-white'
           }`}
@@ -110,7 +110,7 @@ function PackageRow({ pkg, picked, onToggle, onToggleOption, hidePrices }) {
           {on && <Check size={14} strokeWidth={3} />}
         </button>
 
-        <button type="button" onClick={() => setOpen((o) => !o)} className="min-w-0 flex-1 text-left">
+        <button type="button" onClick={() => setOpen((o) => !o)} className="min-w-0 flex-1 text-left cursor-pointer">
           <p className="truncate text-[13.5px] font-bold text-slate-800">{pkg.name}</p>
           <p className="truncate text-[11.5px] font-medium text-slate-400">
             {[pkg.loc, pkg.duration].filter(Boolean).join(' · ')}
@@ -123,7 +123,7 @@ function PackageRow({ pkg, picked, onToggle, onToggleOption, hidePrices }) {
             {chosen.length} selected
           </span>
         )}
-        <button type="button" onClick={() => setOpen((o) => !o)} className="shrink-0 p-1 text-slate-400 hover:text-slate-600">
+        <button type="button" onClick={() => setOpen((o) => !o)} className="shrink-0 p-1 text-slate-400 hover:text-slate-600 cursor-pointer">
           <ChevronDown size={16} className={`transition-transform ${open ? '' : '-rotate-90'}`} />
         </button>
       </div>
@@ -146,10 +146,9 @@ function PackageRow({ pkg, picked, onToggle, onToggleOption, hidePrices }) {
                   <button
                     key={o.name}
                     type="button"
-                    disabled={!on}
                     onClick={() => onToggleOption(pkg, o)}
-                    className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
-                      !on ? 'cursor-not-allowed opacity-45' : sel ? 'bg-white shadow-sm' : 'hover:bg-white/70'
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                      sel ? 'bg-white shadow-sm ring-1 ring-brand-500/30' : 'hover:bg-white/70'
                     }`}
                   >
                     <span
@@ -319,21 +318,40 @@ export default function BrochureStudio() {
   }
 
   const toggleOption = (pkg, opt) => {
-    setForm((f) => ({
-      ...f,
-      items: f.items.map((i) => {
-        if (i.packageId !== pkg.id) return i
-        const has = i.options.some((o) => o.name === opt.name)
+    setForm((f) => {
+      const existing = f.items.find((i) => i.packageId === pkg.id)
+      if (!existing) {
         return {
-          ...i,
-          options: has
-            ? i.options.filter((o) => o.name !== opt.name)
-            // Website ke order me hi rakho — user ne jis order me tick kiya wo nahi
-            : (pkg.options || []).filter((o) => o.name === opt.name || i.options.some((x) => x.name === o.name))
-                .map((o) => ({ name: o.name, price: o.price })),
+          ...f,
+          items: [
+            ...f.items,
+            {
+              packageId: pkg.id,
+              name: pkg.name,
+              desc: pkg.desc,
+              duration: pkg.duration,
+              loc: pkg.loc,
+              options: [{ name: opt.name, price: opt.price }],
+            },
+          ],
         }
-      }),
-    }))
+      }
+      const has = existing.options.some((o) => o.name === opt.name)
+      const nextOptions = has
+        ? existing.options.filter((o) => o.name !== opt.name)
+        : (pkg.options || [])
+            .filter((o) => o.name === opt.name || existing.options.some((x) => x.name === o.name))
+            .map((o) => ({ name: o.name, price: o.price }))
+
+      if (nextOptions.length === 0) {
+        return { ...f, items: f.items.filter((i) => i.packageId !== pkg.id) }
+      }
+
+      return {
+        ...f,
+        items: f.items.map((i) => (i.packageId === pkg.id ? { ...i, options: nextOptions } : i)),
+      }
+    })
   }
 
   const filteredPkgs = useMemo(() => {
