@@ -30,38 +30,42 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
     const map = new Map()
 
     // 1. From staff collection
-    (staffList || []).forEach((s) => {
-      const name = s.name || s.username
-      if (!name) return
-      const role = s.role || 'Employee'
-      if (norm(role) === 'super-admin' || norm(role) === 'super admin') return
-      map.set(norm(name), {
-        id: s.id || `staff_${name}`,
-        name: name,
-        role: role,
-        mobile: s.mobile || '—',
-        email: s.email || '—',
-        salary: s.salary || 0,
-      })
-    })
-
-    // 2. From users collection
-    (userList || []).forEach((u) => {
-      const name = u.name || u.username
-      if (!name) return
-      const role = u.role || 'employee'
-      if (norm(role) === 'super-admin' || norm(role) === 'super admin') return
-      const key = norm(name)
-      if (!map.has(key)) {
-        map.set(key, {
-          id: u.id || `user_${name}`,
+    if (Array.isArray(staffList)) {
+      staffList.forEach((s) => {
+        const name = s.name || s.username
+        if (!name) return
+        const role = s.role || 'Employee'
+        if (norm(role) === 'super-admin' || norm(role) === 'super admin') return
+        map.set(norm(name), {
+          id: s.id || `staff_${name}`,
           name: name,
           role: role,
-          mobile: u.mobile || '—',
-          email: u.email || '—',
+          mobile: s.mobile || '—',
+          email: s.email || '—',
+          salary: s.salary || 0,
         })
-      }
-    })
+      })
+    }
+
+    // 2. From users collection
+    if (Array.isArray(userList)) {
+      userList.forEach((u) => {
+        const name = u.name || u.username
+        if (!name) return
+        const role = u.role || 'employee'
+        if (norm(role) === 'super-admin' || norm(role) === 'super admin') return
+        const key = norm(name)
+        if (!map.has(key)) {
+          map.set(key, {
+            id: u.id || `user_${name}`,
+            name: name,
+            role: role,
+            mobile: u.mobile || '—',
+            email: u.email || '—',
+          })
+        }
+      })
+    }
 
     return Array.from(map.values())
   }, [staffList, userList])
