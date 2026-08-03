@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "description": "First Owner CRM — Next.js backend + Vite frontend",
   "scripts": {
-    "build": "cd first-owner-crm-frontend && npx vite build && cd ../first-owner-crm-backend && npx next build",
-    "start": "cd first-owner-crm-backend && npx next start",
+    "build": "node -e \"const fs=require('fs'); if(fs.existsSync('./first-owner-crm-backend')){ require('child_process').execSync('cd first-owner-crm-backend && npx next build', {stdio:'inherit'}); } else { require('child_process').execSync('npx next build', {stdio:'inherit'}); }\"",
+    "start": "node -e \"const fs=require('fs'); if(fs.existsSync('./first-owner-crm-backend')){ require('child_process').execSync('cd first-owner-crm-backend && npx next start', {stdio:'inherit'}); } else { require('child_process').execSync('npx next start', {stdio:'inherit'}); }\"",
     "dev": "concurrently -n BACKEND,FRONTEND -c blue,green \"npm run dev --prefix first-owner-crm-backend\" \"npm run dev --prefix first-owner-crm-frontend\""
   },
   "dependencies": {
