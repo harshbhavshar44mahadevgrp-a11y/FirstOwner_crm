@@ -19,19 +19,25 @@ import { useCrmUI } from '../../context/CrmUI'
 
 const GRID = 'grid-cols-[1.4fr_1fr_0.95fr_1.7fr_0.85fr_0.9fr_0.75fr_0.7fr_0.95fr_2.9fr]'
 
-const ROLE_OPTIONS = ['Sales Executive', 'Telecaller', 'Manager', 'Accountant', 'Developer', 'Employee', 'Admin']
+const SUB_ROLE_OPTIONS = ['Telecaller', 'HR', 'Sales Executive', 'MetaAds', 'BD', 'Developer']
 const STATUS_OPTIONS = ['Active', 'Inactive']
 
-const EMP_FIELDS = [
-  { key: 'name', label: 'Full Name', icon: User },
-  { key: 'role', label: 'Role', type: 'select', options: ROLE_OPTIONS },
-  { key: 'mobile', label: 'Mobile', type: 'tel', icon: Phone },
-  { key: 'email', label: 'Email', type: 'email', icon: Mail, full: true },
-  { key: 'salary', label: 'Base Salary (₹)', type: 'number', icon: Wallet },
-  { key: 'targetMult', label: 'Target Multiplier', type: 'number' },
-  { key: 'incentivePct', label: 'Incentive %', type: 'number' },
-  { key: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS },
-]
+const getEmpFields = (values = {}) => {
+  const mainRole = values.mainRole || (values.role === 'Admin' ? 'Admin' : 'Employee')
+  return [
+    { key: 'name', label: 'Full Name', icon: User },
+    { key: 'mainRole', label: 'Role', type: 'select', options: ['Employee', 'Admin'] },
+    ...(mainRole === 'Employee' ? [
+      { key: 'subRole', label: 'Department / Sub-Role', type: 'select', options: SUB_ROLE_OPTIONS }
+    ] : []),
+    { key: 'mobile', label: 'Mobile', type: 'tel', icon: Phone },
+    { key: 'email', label: 'Email', type: 'email', icon: Mail, full: true },
+    { key: 'salary', label: 'Base Salary (₹)', type: 'number', icon: Wallet },
+    { key: 'targetMult', label: 'Target Multiplier', type: 'number' },
+    { key: 'incentivePct', label: 'Incentive %', type: 'number' },
+    { key: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS },
+  ]
+}
 
 const EXPORT_COLS = [
   { key: 'name', label: 'Name' },
@@ -193,9 +199,11 @@ export default function EmployeeView({ onNavigate }) {
       const salary = Number(v.salary) || 0
       const salaryCut = Number(v.salaryCut) || 0
       const netSalary = Math.max(0, salary - salaryCut)
+      const finalRole = v.mainRole === 'Admin' ? 'Admin' : (v.subRole || 'Employee')
       const payload = {
         approval: 'Approved',
         ...v,
+        role: finalRole,
         salary,
         salaryCut,
         netSalary,
@@ -235,9 +243,11 @@ export default function EmployeeView({ onNavigate }) {
       const salary = Number(v.salary) || 0
       const salaryCut = Number(v.salaryCut) || 0
       const netSalary = Math.max(0, salary - salaryCut)
+      const finalRole = v.mainRole === 'Admin' ? 'Admin' : (v.subRole || 'Employee')
 
       const updatedFields = {
         ...v,
+        role: finalRole,
         salary,
         salaryCut,
         netSalary,
@@ -409,8 +419,8 @@ export default function EmployeeView({ onNavigate }) {
         open={addOpen}
         title="Add New Employee"
         subtitle="Create a fresh employee record"
-        fields={EMP_FIELDS}
-        initial={{ status: 'Active', targetMult: 10, incentivePct: 5 }}
+        fields={getEmpFields}
+        initial={{ mainRole: 'Employee', subRole: 'Sales Executive', status: 'Active', targetMult: 10, incentivePct: 5 }}
         saveLabel="Add Employee"
         onSave={handleAdd}
         onClose={() => setAddOpen(false)}
@@ -420,8 +430,8 @@ export default function EmployeeView({ onNavigate }) {
         open={!!editRow}
         title={`Edit Employee — ${editRow?.name || ''}`}
         subtitle="Update employee details"
-        fields={EMP_FIELDS}
-        initial={editRow || {}}
+        fields={getEmpFields}
+        initial={editRow ? { ...editRow, mainRole: editRow.role === 'Admin' ? 'Admin' : 'Employee', subRole: SUB_ROLE_OPTIONS.includes(editRow.role) ? editRow.role : 'Sales Executive' } : {}}
         saveLabel="Save Changes"
         onSave={handleEdit}
         onClose={() => setEditRow(null)}
