@@ -1,5 +1,4 @@
 {
   "version": 2,
-  "framework": "nextjs",
-  "outputDirectory": "first-owner-crm-backend/.next"
+  "buildCommand": "npm run build"
 }

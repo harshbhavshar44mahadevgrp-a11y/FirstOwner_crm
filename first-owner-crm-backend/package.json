@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 4000",
-    "build": "next build",
+    "build": "cd ../first-owner-crm-frontend && npm install && npx vite build && cd ../first-owner-crm-backend && next build",
     "start": "next start -p 4000"
   },
   "dependencies": {
