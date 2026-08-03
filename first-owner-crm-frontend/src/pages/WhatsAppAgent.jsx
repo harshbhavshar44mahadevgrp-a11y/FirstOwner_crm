@@ -8,6 +8,7 @@ import LiveChats from '../components/wa/LiveChats'
 import AutoReplies from '../components/wa/AutoReplies'
 import { JOURNEY, CONVERSATIONS, KEYWORD_RULES, AGENT } from '../data/whatsappAgent'
 import { useCrmUI } from '../context/CrmUI'
+import { useCrmCollection } from '../lib/useCrmCollection'
 
 const TABS = [
   { id: 'flow', label: 'Journey Automation', icon: Workflow },
@@ -19,9 +20,14 @@ export default function WhatsAppAgent() {
   const { toast } = useCrmUI()
   const [agentOn, setAgentOn] = useState(true)
   const [tab, setTab] = useState('flow')
-  const [journey, setJourney] = useState(JOURNEY)
-  const [chats, setChats] = useState(CONVERSATIONS)
-  const [rules, setRules] = useState(KEYWORD_RULES)
+  
+  const { rows: journeyData, update: updateJourney } = useCrmCollection('whatsapp_journeys', JOURNEY)
+  const { rows: chatsData, update: updateChat, add: addChat, remove: removeChat } = useCrmCollection('whatsapp_chats', CONVERSATIONS)
+  const { rows: rulesData, update: updateRule, add: addRule, remove: removeRule } = useCrmCollection('whatsapp_rules', KEYWORD_RULES)
+
+  const journey = Array.isArray(journeyData) ? journeyData : []
+  const chats = Array.isArray(chatsData) ? chatsData : []
+  const rules = Array.isArray(rulesData) ? rulesData : []
 
   const stats = useMemo(() => {
     const autoStages = journey.filter((s) => s.auto).length
@@ -30,8 +36,13 @@ export default function WhatsAppAgent() {
     return { autoStages, total: journey.length, chats: chats.length, sent: sent + 214, conversions: confirmed + 33 }
   }, [journey, chats])
 
-  const toggleStage = (id) => setJourney((j) => j.map((s) => (s.id === id ? { ...s, auto: !s.auto } : s)))
-  const editStage = (id, template) => setJourney((j) => j.map((s) => (s.id === id ? { ...s, template } : s)))
+  const toggleStage = (id) => {
+    const stage = journey.find(s => s.id === id)
+    if (stage) updateJourney(id, { auto: !stage.auto })
+  }
+  const editStage = (id, template) => {
+    updateJourney(id, { template })
+  }
 
   const toggleAgent = () => {
     setAgentOn((v) => {
@@ -119,9 +130,9 @@ export default function WhatsAppAgent() {
         {tab === 'flow' ? (
           <JourneyFlow stages={journey} agentOn={agentOn} onToggle={toggleStage} onEdit={editStage} />
         ) : tab === 'chats' ? (
-          <LiveChats chats={chats} setChats={setChats} agentOn={agentOn} rules={rules} />
+          <LiveChats chats={chats} updateChat={updateChat} addChat={addChat} removeChat={removeChat} agentOn={agentOn} rules={rules} />
         ) : (
-          <AutoReplies rules={rules} setRules={setRules} />
+          <AutoReplies rules={rules} updateRule={updateRule} addRule={addRule} removeRule={removeRule} />
         )}
       </motion.div>
     </motion.div>

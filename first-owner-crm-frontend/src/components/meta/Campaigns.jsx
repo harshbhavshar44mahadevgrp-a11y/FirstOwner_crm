@@ -190,7 +190,7 @@ function CampaignCard({ c, index, onToggle, onEdit, onDup, onDel }) {
   )
 }
 
-export default function Campaigns({ campaigns, setCampaigns, onCreate }) {
+export default function Campaigns({ campaigns, updateCampaign, addCampaign, removeCampaign, onCreate }) {
   const { toast, confirm } = useCrmUI()
   const [filter, setFilter] = useState('all')
   const [q, setQ] = useState('')
@@ -208,25 +208,25 @@ export default function Campaigns({ campaigns, setCampaigns, onCreate }) {
 
   const toggle = (c) => {
     const next = c.status === 'active' ? 'paused' : 'active'
-    setCampaigns((cs) => cs.map((x) => (x.id === c.id ? { ...x, status: next, delivery: next === 'active' ? 'Active' : 'Paused' } : x)))
+    updateCampaign(c.id, { status: next, delivery: next === 'active' ? 'Active' : 'Paused' })
     toast(next === 'active' ? `"${c.name}" ab LIVE hai 🚀` : `"${c.name}" pause ho gaya ⏸️`, next === 'active' ? 'success' : 'warn')
   }
 
   const saveEdit = (updated) => {
-    setCampaigns((cs) => cs.map((x) => (x.id === updated.id ? updated : x)))
+    updateCampaign(updated.id, updated)
     setEditing(null)
     toast('Campaign updated ✅', 'success')
   }
 
   const dup = (c) => {
     const id = 'cmp' + (Math.max(0, ...campaigns.map((x) => Number(String(x.id).replace('cmp', '')) || 0)) + 1)
-    setCampaigns((cs) => [{ ...c, id, name: `${c.name} (Copy)`, status: 'draft', spend: 0, results: 0, reach: 0, impressions: 0, clicks: 0, delivery: 'Draft' }, ...cs])
+    addCampaign({ ...c, id, name: `${c.name} (Copy)`, status: 'draft', spend: 0, results: 0, reach: 0, impressions: 0, clicks: 0, delivery: 'Draft' })
     toast('Campaign duplicate ho gaya — draft me save hai', 'info')
   }
 
   const del = async (c) => {
     const ok = await confirm({ title: 'Delete this campaign?', message: `"${c.name}" hamesha ke liye delete ho jaayega.`, confirmLabel: 'Delete' })
-    if (ok) { setCampaigns((cs) => cs.filter((x) => x.id !== c.id)); toast('Campaign deleted', 'success') }
+    if (ok) { removeCampaign(c.id); toast('Campaign deleted', 'success') }
   }
 
   return (

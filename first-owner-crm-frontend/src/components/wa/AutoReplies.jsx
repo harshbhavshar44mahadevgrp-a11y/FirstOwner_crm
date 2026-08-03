@@ -10,18 +10,17 @@ function MiniToggle({ on, onClick }) {
   )
 }
 
-export default function AutoReplies({ rules, setRules }) {
+export default function AutoReplies({ rules, updateRule, addRule, removeRule }) {
   const { toast, confirm } = useCrmUI()
 
-  const patch = (id, key, val) => setRules((rs) => rs.map((r) => (r.id === id ? { ...r, [key]: val } : r)))
+  const patch = (id, key, val) => updateRule(id, { [key]: val })
   const add = () => {
-    const id = Math.max(0, ...rules.map((r) => r.id)) + 1
-    setRules((rs) => [{ id, keyword: '', reply: '', active: true }, ...rs])
+    addRule({ keyword: '', reply: '', active: true })
     toast('New auto-reply rule added — keyword aur reply bhar do', 'info')
   }
   const remove = async (r) => {
     const ok = await confirm({ title: 'Delete this auto-reply?', message: r.keyword ? `Keyword: "${r.keyword}"` : 'Empty rule', confirmLabel: 'Delete' })
-    if (ok) { setRules((rs) => rs.filter((x) => x.id !== r.id)); toast('Auto-reply deleted', 'success') }
+    if (ok) { removeRule(r.id); toast('Auto-reply deleted', 'success') }
   }
 
   return (

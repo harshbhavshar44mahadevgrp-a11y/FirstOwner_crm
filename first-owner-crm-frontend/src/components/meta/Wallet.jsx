@@ -84,7 +84,7 @@ function AddFundsModal({ methods, onAdd, onClose }) {
   )
 }
 
-export default function Wallet({ account, setAccount, transactions, setTransactions }) {
+export default function Wallet({ account, setAccount, transactions, addTransaction }) {
   const { toast } = useCrmUI()
   const [adding, setAdding] = useState(false)
   const [addMethodOpen, setAddMethodOpen] = useState(false)
@@ -103,7 +103,7 @@ export default function Wallet({ account, setAccount, transactions, setTransacti
     setAccount((a) => ({ ...a, balance: a.balance + amount }))
     const label = method?.type === 'upi' ? `Wallet Top-up (${method.brand})` : 'Wallet Top-up'
     const methodStr = method ? (method.type === 'upi' ? method.vpa : `${method.brand} •••• ${method.last4}`) : 'Card'
-    setTransactions((t) => [{ id: 't' + Date.now(), type: 'topup', label, method: methodStr, amount, date: 'Just now', status: 'success' }, ...t])
+    addTransaction({ id: 't' + Date.now(), type: 'topup', label, method: methodStr, amount, date: 'Just now', status: 'success' })
     setAdding(false)
     toast(`₹${formatINR(amount)} add ho gaye ✅ — nayi balance ₹${formatINR(balance + amount)}`, 'success')
   }

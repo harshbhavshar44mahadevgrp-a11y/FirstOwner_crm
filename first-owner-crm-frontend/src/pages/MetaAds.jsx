@@ -17,6 +17,7 @@ import { AD_STATS, CAMPAIGNS, AUDIENCES, POSTS, TRANSACTIONS } from '../data/met
 import {
   loadAccount, saveAccount, loadPages, savePages, fetchAccount, fetchMetaResource,
 } from '../data/metaConfig'
+import { useCrmCollection } from '../lib/useCrmCollection'
 
 const TABS = [
   { id: 'overview',  label: 'Overview',       icon: LayoutDashboard },
@@ -31,10 +32,14 @@ const TABS = [
 export default function MetaAds() {
   const { toast } = useCrmUI()
   const [tab, setTab] = useState('overview')
-  const [campaigns, setCampaigns] = useState(CAMPAIGNS)
+  const { rows: dbCampaigns, update: updateCampaign, add: addCampaign, remove: removeCampaign } = useCrmCollection('meta_campaigns', CAMPAIGNS)
+  const { rows: dbTransactions, add: addTransaction } = useCrmCollection('meta_spend', TRANSACTIONS)
+
+  const campaigns = Array.isArray(dbCampaigns) ? dbCampaigns : []
+  const transactions = Array.isArray(dbTransactions) ? dbTransactions : []
+
   const [audiences, setAudiences] = useState(AUDIENCES)
   const [posts, setPosts] = useState(POSTS)
-  const [transactions, setTransactions] = useState(TRANSACTIONS)
   const [account, setAccount] = useState(loadAccount)
   const [connected, setConnected] = useState(loadPages)
 
@@ -57,7 +62,16 @@ export default function MetaAds() {
       fetchMetaResource('posts'),
     ])
     if (ins) setStats(ins)
-    if (camps?.length) setCampaigns(camps)
+    if (camps?.length) {
+      // Assuming camps from meta have an ID, we might need to sync them
+      // For now, if we get live data, we just rely on the DB as cache or we don't overwrite DB entirely unless wanted.
+      // But we will add/update in DB for persistence.
+      camps.forEach(c => {
+         const exists = campaigns.find(x => x.id === c.id)
+         if (exists) updateCampaign(c.id, c)
+         else addCampaign(c)
+      })
+    }
     if (pages?.length) setConnected(pages)
     if (auds?.length) setAudiences(auds)
     if (feed?.length) setPosts(feed)
@@ -81,7 +95,7 @@ export default function MetaAds() {
   const activeCount = useMemo(() => campaigns.filter((c) => c.status === 'active').length, [campaigns])
 
   const launchCampaign = (campaign) => {
-    setCampaigns((cs) => [campaign, ...cs])
+    addCampaign(campaign)
     setTab('campaigns')
   }
 
@@ -94,7 +108,7 @@ export default function MetaAds() {
       platforms: post.page.includes('firstowner.ai') || post.page.includes('firstowner.media') ? ['instagram'] : ['facebook'], page: post.page,
       start: 'Just now', end: `${days} days`, audience: 'Post Engagers', delivery: 'Learning',
     }
-    setCampaigns((cs) => [campaign, ...cs])
+    addCampaign(campaign)
   }
 
   // Live numbers win when Meta has answered; otherwise the saved/placeholder
@@ -208,7 +222,7 @@ export default function MetaAds() {
         {tab === 'overview' ? (
           <Overview account={account} stats={stats} onGoTab={setTab} />
         ) : tab === 'campaigns' ? (
-          <Campaigns campaigns={campaigns} setCampaigns={setCampaigns} onCreate={() => setTab('create')} />
+          <Campaigns campaigns={campaigns} updateCampaign={updateCampaign} addCampaign={addCampaign} removeCampaign={removeCampaign} onCreate={() => setTab('create')} />
         ) : tab === 'create' ? (
           <AdComposer audiences={audiences} connected={connected} onLaunch={launchCampaign} />
         ) : tab === 'audiences' ? (
@@ -216,7 +230,7 @@ export default function MetaAds() {
         ) : tab === 'social' ? (
           <SocialPages connected={connected} posts={posts} setPosts={setPosts} onBoost={boostToCampaign} onManage={() => setTab('settings')} />
         ) : tab === 'wallet' ? (
-          <Wallet account={account} setAccount={setAccount} transactions={transactions} setTransactions={setTransactions} />
+          <Wallet account={account} setAccount={setAccount} transactions={transactions} addTransaction={addTransaction} />
         ) : (
           <Settings account={account} setAccount={setAccount} connected={connected} setConnected={setConnected} />
         )}

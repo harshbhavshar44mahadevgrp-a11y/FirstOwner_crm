@@ -22,7 +22,7 @@ function TypingDots() {
   )
 }
 
-export default function LiveChats({ chats, setChats, agentOn, rules = [] }) {
+export default function LiveChats({ chats, updateChat, addChat, removeChat, agentOn, rules = [] }) {
   const [selectedId, setSelectedId] = useState(chats[0]?.id ?? null)
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
@@ -37,7 +37,7 @@ export default function LiveChats({ chats, setChats, agentOn, rules = [] }) {
 
   const openChat = (id) => {
     setSelectedId(id)
-    setChats((cs) => cs.map((c) => (c.id === id ? { ...c, unread: 0 } : c)))
+    updateChat(id, { unread: 0 })
   }
 
   const botReplyFor = (userText) => {
@@ -54,20 +54,24 @@ export default function LiveChats({ chats, setChats, agentOn, rules = [] }) {
 
     if (botLive) {
       // Simulate the customer's message → AutoBot replies (keyword-aware)
-      setChats((cs) => cs.map((c) => (c.id === id ? { ...c, unread: 0, lastTime: 'now', messages: [...c.messages, { id: ++mid, from: 'user', text: t, time: now() }] } : c)))
+      const newMessages = [...selected.messages, { id: ++mid, from: 'user', text: t, time: now() }]
+      updateChat(id, { unread: 0, lastTime: 'now', messages: newMessages })
       setTypingIn(id)
       const reply = botReplyFor(t)
       setTimeout(() => {
         setTypingIn(null)
-        setChats((cs) => cs.map((c) => (c.id === id ? { ...c, messages: [...c.messages, { id: ++mid, from: 'bot', text: reply, time: now() }] } : c)))
+        updateChat(id, { messages: [...newMessages, { id: ++mid, from: 'bot', text: reply, time: now() }] })
       }, 1100)
     } else {
       // Bot off → you reply manually as the business
-      setChats((cs) => cs.map((c) => (c.id === id ? { ...c, lastTime: 'now', messages: [...c.messages, { id: ++mid, from: 'agent', text: t, time: now() }] } : c)))
+      updateChat(id, { lastTime: 'now', messages: [...selected.messages, { id: ++mid, from: 'agent', text: t, time: now() }] })
     }
   }
 
-  const toggleBot = (id) => setChats((cs) => cs.map((c) => (c.id === id ? { ...c, botOn: !c.botOn } : c)))
+  const toggleBot = (id) => {
+    const c = chats.find(x => x.id === id)
+    if (c) updateChat(id, { botOn: !c.botOn })
+  }
 
   return (
     <div className="glass-strong glass-sheen depth-2 grid grid-cols-1 overflow-hidden rounded-3xl lg:grid-cols-[300px_1fr]" style={{ height: '560px' }}>

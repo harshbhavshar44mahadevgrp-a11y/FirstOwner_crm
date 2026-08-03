@@ -86,6 +86,13 @@ export const CRM_COLLECTIONS = {
   // Row me form data + rendered HTML dono rehte hain, aur har brochure ka
   // ek public share link hota hai: /b/<id>
   brochures: "crm_brochures",
+  // WhatsApp Agent Data
+  whatsapp_journeys: "crm_whatsapp_journeys",
+  whatsapp_chats: "crm_whatsapp_chats",
+  whatsapp_rules: "crm_whatsapp_rules",
+  // Meta Ads Data
+  meta_campaigns: "crm_meta_campaigns",
+  meta_spend: "crm_meta_spend",
 } as const;
 
 export type CrmCollection = keyof typeof CRM_COLLECTIONS;
