@@ -28,8 +28,6 @@ const EMP_FIELDS = [
   { key: 'mobile', label: 'Mobile', type: 'tel', icon: Phone },
   { key: 'email', label: 'Email', type: 'email', icon: Mail, full: true },
   { key: 'salary', label: 'Base Salary (₹)', type: 'number', icon: Wallet },
-  { key: 'salaryCut', label: 'Salary Cut / Deduction (₹)', type: 'number', icon: Wallet, placeholder: 'e.g. 200 to cut from salary' },
-  { key: 'cutReason', label: 'Deduction Reason / Remarks', icon: StickyNote, placeholder: 'e.g. Late arrival / Advance adjustment' },
   { key: 'targetMult', label: 'Target Multiplier', type: 'number' },
   { key: 'incentivePct', label: 'Incentive %', type: 'number' },
   { key: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS },

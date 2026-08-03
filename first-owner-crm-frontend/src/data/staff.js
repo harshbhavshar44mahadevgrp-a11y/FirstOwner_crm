@@ -1,6 +1,6 @@
 import {
   Users, ClipboardList, CalendarCheck2,
-  PlaneTakeoff, Wallet, Trophy, ClipboardCheck,
+  PlaneTakeoff, Wallet, Trophy, ClipboardCheck, Scissors,
 } from 'lucide-react'
 
 /* ---- Staff tabs (order matches the screenshot) ---- */
@@ -12,6 +12,7 @@ export const STAFF_TABS = [
   { id: 'attendance', label: 'Attendance',         icon: CalendarCheck2 },
   { id: 'leaves',     label: 'Leave Applications',  icon: PlaneTakeoff },
   { id: 'advance',    label: 'Advance Salary',     icon: Wallet },
+  { id: 'salary-cut', label: 'Salary Cut / Deduction', icon: Scissors },
   { id: 'incentive',  label: 'Incentive Report',   icon: Trophy },
 ]
 
