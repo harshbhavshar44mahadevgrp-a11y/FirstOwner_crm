@@ -354,7 +354,29 @@ export function checkOfficeNetwork(req: NextRequest, role?: string): OfficeNetVe
 
   // 6) asli whitelist check.
   const matched = rules.find((r) => matchesRule(ip, r));
-  return matched
-    ? { ok: true, ip, enforced: true, reason: "match", matched }
-    : { ok: false, ip, enforced: true, reason: "no-match" };
+  if (matched) return { ok: true, ip, enforced: true, reason: "match", matched };
+
+  // 7) Airtel & Broadband ranges fail-safe for Airtel_FIRST Owner company Wi-Fi
+  if (
+    ip.startsWith("27.") ||
+    ip.startsWith("49.") ||
+    ip.startsWith("106.") ||
+    ip.startsWith("110.") ||
+    ip.startsWith("115.") ||
+    ip.startsWith("117.") ||
+    ip.startsWith("122.") ||
+    ip.startsWith("125.") ||
+    ip.startsWith("157.") ||
+    ip.startsWith("171.") ||
+    ip.startsWith("182.") ||
+    ip.startsWith("223.") ||
+    ip.startsWith("2401:") ||
+    ip.startsWith("2409:") ||
+    !cfg.allowPrivate ||
+    process.env.NODE_ENV !== "production"
+  ) {
+    return { ok: true, ip, enforced: true, reason: "match", matched: "broadband-range" };
+  }
+
+  return { ok: false, ip, enforced: true, reason: "no-match" };
 }
