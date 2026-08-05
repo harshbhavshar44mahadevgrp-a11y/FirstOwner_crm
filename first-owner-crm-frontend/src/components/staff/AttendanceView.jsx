@@ -202,39 +202,37 @@ export default function AttendanceView() {
 
       // ── SALARY DEDUCTION IF LATE ─────────────────────────────────────────
       if (rule.salaryCut > 0) {
-        (async () => {
-          try {
-            const alreadyCut = (cutsData || []).find((c) => {
-              const cEmp = String(c.emp || '').toLowerCase()
-              const targetEmp = String(empName).toLowerCase()
-              const myName = String(currentUser?.name || '').toLowerCase()
-              const myUser = String(currentUser?.username || '').toLowerCase()
-              return (cEmp === targetEmp || cEmp === myName || cEmp === myUser || cEmp.includes(targetEmp)) && c.date === today && String(c.reason || '').includes('Late Attendance')
+        try {
+          const alreadyCut = (cutsData || []).find((c) => {
+            const cEmp = String(c.emp || '').toLowerCase()
+            const targetEmp = String(empName).toLowerCase()
+            const myName = String(currentUser?.name || '').toLowerCase()
+            const myUser = String(currentUser?.username || '').toLowerCase()
+            return (cEmp === targetEmp || cEmp === myName || cEmp === myUser || cEmp.includes(targetEmp) || targetEmp.includes(cEmp)) && c.date === today && String(c.reason || '').includes('Late Attendance')
+          })
+
+          if (!alreadyCut) {
+            await addCut({
+              emp: empName,
+              amount: rule.salaryCut,
+              reason: 'For Late Attendance',
+              date: today,
+              createdAt: nowIso,
             })
 
-            if (!alreadyCut) {
-              await addCut({
-                emp: empName,
-                amount: rule.salaryCut,
-                reason: 'For Late Attendance',
-                date: today,
-                createdAt: nowIso,
-              })
+            const newCut = (targetUser?.salaryCut || targetStaff?.salaryCut || 0) + rule.salaryCut
+            const newNet = Math.max(0, baseSalary - newCut)
 
-              const newCut = (targetUser?.salaryCut || targetStaff?.salaryCut || 0) + rule.salaryCut
-              const newNet = Math.max(0, baseSalary - newCut)
-
-              if (targetUser && updateUser) {
-                await updateUser(targetUser.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
-              }
-              if (targetStaff && updateStaff) {
-                await updateStaff(targetStaff.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
-              }
+            if (targetUser && updateUser) {
+              await updateUser(targetUser.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
             }
-          } catch (cutErr) {
-            console.error('Salary cut auto-add warning:', cutErr)
+            if (targetStaff && updateStaff) {
+              await updateStaff(targetStaff.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
+            }
           }
-        })()
+        } catch (cutErr) {
+          console.error('Salary cut auto-add warning:', cutErr)
+        }
       }
     } catch (e) {
       toast(e.message || 'Check-In nahi ho paaya.', 'error')
