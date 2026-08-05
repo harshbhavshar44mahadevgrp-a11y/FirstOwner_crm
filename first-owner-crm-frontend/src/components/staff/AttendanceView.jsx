@@ -128,9 +128,13 @@ export default function AttendanceView() {
     const q = search.trim().toLowerCase()
     const list = !q ? data : data.filter((a) => `${a.emp} ${a.date} ${a.status}`.toLowerCase().includes(q))
     return [...list].sort((a, b) => {
-      const tA = a.markedAt || `${a.date} ${a.inTime}`
-      const tB = b.markedAt || `${b.date} ${b.inTime}`
-      return tB.localeCompare(tA)
+      const dateA = String(a.date || '')
+      const dateB = String(b.date || '')
+      if (dateA !== dateB) return dateB.localeCompare(dateA)
+
+      const timeA = String(a.markedAt || a.inTime || '')
+      const timeB = String(b.markedAt || b.inTime || '')
+      return timeB.localeCompare(timeA)
     })
   }, [data, search])
 
@@ -194,6 +198,7 @@ export default function AttendanceView() {
       // Always create fresh active attendance record for this check-in
       await add(newRecord)
       toast(rule.message, rule.salaryCut > 0 ? 'error' : 'success')
+      reload?.()
 
       // ── SALARY DEDUCTION IF LATE ─────────────────────────────────────────
       if (rule.salaryCut > 0) {
