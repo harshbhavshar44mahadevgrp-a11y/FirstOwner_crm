@@ -155,15 +155,24 @@ export default function AttendanceView() {
   // ── CHECK IN HANDLER ──────────────────────────────────────────────────────
   const handleCheckIn = async (v = {}) => {
     const selectedEmp = (typeof v === 'object' && v && v.emp) ? v.emp : null
-    const empName = selectedEmp || scope.lockedEmp || scope.name || currentUser?.name || currentUser?.username || activeEmpList[0] || 'Employee'
+    const empName = currentUser?.name || currentUser?.username || selectedEmp || scope.lockedEmp || scope.name || activeEmpList[0] || 'Employee'
     const currentHM = nowHM()
     const today = todayISO()
 
     // Always close modal immediately so UI never stays stuck
     setCheckInOpen(false)
 
-    const targetUser = (userRows || []).find((u) => String(u?.name || '').toLowerCase() === String(empName).toLowerCase() || String(u?.username || '').toLowerCase() === String(empName).toLowerCase())
-    const targetStaff = (staffRows || []).find((s) => String(s?.name || '').toLowerCase() === String(empName).toLowerCase() || String(s?.username || '').toLowerCase() === String(empName).toLowerCase())
+    const targetUser = (userRows || []).find((u) => {
+      const uName = String(u?.name || '').toLowerCase()
+      const uUser = String(u?.username || '').toLowerCase()
+      const target = String(empName).toLowerCase()
+      return uName === target || uUser === target || uName.includes(target) || target.includes(uName)
+    })
+    const targetStaff = (staffRows || []).find((s) => {
+      const sName = String(s?.name || '').toLowerCase()
+      const target = String(empName).toLowerCase()
+      return sName === target || sName.includes(target) || target.includes(sName)
+    })
     const baseSalary = Number(targetUser?.salary || targetStaff?.salary) || 25000
 
     const rule = evaluateCheckInRule(currentHM, baseSalary)
@@ -174,12 +183,13 @@ export default function AttendanceView() {
         const targetEmp = String(empName).toLowerCase()
         const myName = String(currentUser?.name || '').toLowerCase()
         const myUser = String(currentUser?.username || '').toLowerCase()
-        return (rowEmp === targetEmp || rowEmp === myName || rowEmp === myUser) && a.date === today
+        const matchEmp = (rowEmp === targetEmp || (myName && rowEmp.includes(myName)) || (myUser && rowEmp.includes(myUser)) || (targetEmp && rowEmp.includes(targetEmp)))
+        return matchEmp && a.date === today
       })
 
       const nowIso = new Date().toISOString()
       const recordPayload = {
-        emp: empName,
+        emp: currentUser?.name || empName,
         date: today,
         inTime: currentHM,
         outTime: '',

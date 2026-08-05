@@ -37,7 +37,8 @@ export function useOwnScope(nameKeys = NAME_KEYS) {
       return (rows || []).filter((r) =>
         nameKeys.some((k) => {
           const v = norm(r?.[k])
-          return v && who.includes(v)
+          if (!v) return false
+          return who.some((w) => v === w || v.includes(w) || w.includes(v))
         }))
     }
 
