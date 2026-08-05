@@ -85,7 +85,7 @@ export default function AttendanceView() {
   const { rows: staffRows, update: updateStaff } = useCrmCollection('staff', [])
   const { rows: userRows } = useCrmCollection('users', [])
   const { rows: cutsData, add: addCut } = useCrmCollection('salary_cuts', [])
-  const { updateUser } = useAuth()
+  const { currentUser, updateUser } = useAuth()
 
   const empNames = useMemo(() => staffRows.map((s) => s.name).filter(Boolean), [staffRows])
   const scope = useOwnScope()

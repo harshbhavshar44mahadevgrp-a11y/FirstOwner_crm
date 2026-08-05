@@ -42,7 +42,13 @@ export default function FormModal({ open, title, subtitle, fields = [], initial 
     })
   }
 
-  const submit = () => { onSave?.(values); }
+  const submit = async () => {
+    try {
+      await onSave?.(values)
+    } catch (e) {
+      console.error('FormModal submission error:', e)
+    }
+  }
 
   return (
     <AnimatePresence>
