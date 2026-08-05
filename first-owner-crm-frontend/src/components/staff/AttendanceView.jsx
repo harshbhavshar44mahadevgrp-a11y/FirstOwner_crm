@@ -126,8 +126,12 @@ export default function AttendanceView() {
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return data
-    return data.filter((a) => `${a.emp} ${a.date} ${a.status}`.toLowerCase().includes(q))
+    const list = !q ? data : data.filter((a) => `${a.emp} ${a.date} ${a.status}`.toLowerCase().includes(q))
+    return [...list].sort((a, b) => {
+      const tA = a.markedAt || `${a.date} ${a.inTime}`
+      const tB = b.markedAt || `${b.date} ${b.inTime}`
+      return tB.localeCompare(tA)
+    })
   }, [data, search])
 
   const cards = useMemo(() => {
@@ -178,8 +182,8 @@ export default function AttendanceView() {
         emp: empName,
         date: today,
         inTime: currentHM,
-        outTime: existing?.outTime || '',
-        hours: existing?.hours || 0,
+        outTime: '',
+        hours: 0,
         status: rule.status,
         lateIn: rule.lateIn,
         autoHalfDay: rule.autoHalfDay,
