@@ -148,12 +148,15 @@ export default function AttendanceView() {
     setExporter(() => exportCSV('first-owner-attendance', rows, EXPORT_COLS))
   }, [rows, setExporter])
 
-  // ── CHECK IN HANDLER (1-CLICK DIRECT + MODAL SUPPORT) ──────────────────────
+  // ── CHECK IN HANDLER ──────────────────────────────────────────────────────
   const handleCheckIn = async (v = {}) => {
     const selectedEmp = (typeof v === 'object' && v && v.emp) ? v.emp : null
     const empName = selectedEmp || scope.lockedEmp || scope.name || currentUser?.name || currentUser?.username || activeEmpList[0] || 'Employee'
     const currentHM = nowHM()
     const today = todayISO()
+
+    // Always close modal immediately so UI never stays stuck
+    setCheckInOpen(false)
 
     const targetUser = (userRows || []).find((u) => String(u?.name || '').toLowerCase() === String(empName).toLowerCase() || String(u?.username || '').toLowerCase() === String(empName).toLowerCase())
     const targetStaff = (staffRows || []).find((s) => String(s?.name || '').toLowerCase() === String(empName).toLowerCase() || String(s?.username || '').toLowerCase() === String(empName).toLowerCase())
@@ -161,37 +164,35 @@ export default function AttendanceView() {
 
     const rule = evaluateCheckInRule(currentHM, baseSalary)
 
-    const existing = (allRows || []).find((a) => {
-      const rowEmp = String(a.emp || '').toLowerCase()
-      const targetEmp = String(empName).toLowerCase()
-      const myName = String(currentUser?.name || '').toLowerCase()
-      const myUser = String(currentUser?.username || '').toLowerCase()
-      return (rowEmp === targetEmp || rowEmp === myName || rowEmp === myUser) && a.date === today
-    })
-
-    const nowIso = new Date().toISOString()
-    const recordPayload = {
-      emp: empName,
-      date: today,
-      inTime: currentHM,
-      outTime: existing?.outTime || '',
-      hours: existing?.hours || 0,
-      status: rule.status,
-      lateIn: rule.lateIn,
-      autoHalfDay: rule.autoHalfDay,
-      markedAt: nowIso,
-    }
-
-    // Close modal & notify user immediately (0ms feedback)
-    setCheckInOpen(false)
-    toast(rule.message, rule.salaryCut > 0 ? 'error' : 'success')
-
     try {
+      const existing = (allRows || []).find((a) => {
+        const rowEmp = String(a.emp || '').toLowerCase()
+        const targetEmp = String(empName).toLowerCase()
+        const myName = String(currentUser?.name || '').toLowerCase()
+        const myUser = String(currentUser?.username || '').toLowerCase()
+        return (rowEmp === targetEmp || rowEmp === myName || rowEmp === myUser) && a.date === today
+      })
+
+      const nowIso = new Date().toISOString()
+      const recordPayload = {
+        emp: empName,
+        date: today,
+        inTime: currentHM,
+        outTime: existing?.outTime || '',
+        hours: existing?.hours || 0,
+        status: rule.status,
+        lateIn: rule.lateIn,
+        autoHalfDay: rule.autoHalfDay,
+        markedAt: nowIso,
+      }
+
       if (existing) {
         await update(existing.id, recordPayload)
       } else {
         await add(recordPayload)
       }
+
+      toast(rule.message, rule.salaryCut > 0 ? 'error' : 'success')
 
       // ── SALARY DEDUCTION IF LATE ─────────────────────────────────────────
       if (rule.salaryCut > 0) {
@@ -230,43 +231,44 @@ export default function AttendanceView() {
         })()
       }
     } catch (e) {
-      console.error('Check-in server sync warning:', e)
+      toast(e.message || 'Check-In nahi ho paaya.', 'error')
     }
   }
 
-  // ── CHECK OUT HANDLER (1-CLICK DIRECT + MODAL SUPPORT) ─────────────────────
+  // ── CHECK OUT HANDLER ─────────────────────────────────────────────────────
   const handleCheckOut = async (v = {}) => {
     const selectedEmp = (typeof v === 'object' && v && v.emp) ? v.emp : null
     const empName = selectedEmp || scope.lockedEmp || scope.name || currentUser?.name || currentUser?.username || activeEmpList[0] || 'Employee'
     const currentHM = nowHM()
     const today = todayISO()
 
-    const existing = (allRows || []).find((a) => {
-      const rowEmp = String(a.emp || '').toLowerCase()
-      const targetEmp = String(empName).toLowerCase()
-      const myName = String(currentUser?.name || '').toLowerCase()
-      const myUser = String(currentUser?.username || '').toLowerCase()
-      return (rowEmp === targetEmp || rowEmp === myName || rowEmp === myUser) && a.date === today
-    })
-
-    if (!existing || !existing.inTime) {
-      setCheckOutOpen(false)
-      return toast(`Aaj (${today}) ki Check-In entry nahi mili. Pehle Check-In kijiye.`, 'error')
-    }
-
-    const hours = calcHours(existing.inTime, currentHM)
-
+    // Always close modal immediately
     setCheckOutOpen(false)
-    toast(`Check-Out successful at ${timeLabel(currentHM)} — Working hours: ${hours} hrs`, 'success')
 
     try {
+      const existing = (allRows || []).find((a) => {
+        const rowEmp = String(a.emp || '').toLowerCase()
+        const targetEmp = String(empName).toLowerCase()
+        const myName = String(currentUser?.name || '').toLowerCase()
+        const myUser = String(currentUser?.username || '').toLowerCase()
+        return (rowEmp === targetEmp || rowEmp === myName || rowEmp === myUser) && a.date === today
+      })
+
+      if (!existing || !existing.inTime) {
+        return toast(`Aaj (${today}) ki Check-In entry nahi mili. Pehle Check-In kijiye.`, 'error')
+      }
+
+      const hours = calcHours(existing.inTime, currentHM)
+
       await update(existing.id, {
         outTime: currentHM,
         hours,
         checkOutMarkedAt: new Date().toISOString(),
       })
+
+      toast(`Check-Out successful at ${timeLabel(currentHM)} — Working hours: ${hours} hrs`, 'success')
     } catch (e) {
-      console.error('Check-out server sync warning:', e)
+      toast(e.message || 'Check-Out nahi ho paaya.', 'error')
     }
   }
 
@@ -286,25 +288,15 @@ export default function AttendanceView() {
         <div className="flex items-center gap-2.5">
           <button
             type="button"
-            onClick={() => handleCheckIn()}
-            className="flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-[13px] font-bold text-white shadow-md transition-transform active:scale-95"
+            onClick={() => setCheckInOpen(true)}
+            className="flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-[13px] font-bold text-white shadow-md transition-transform active:scale-95 cursor-pointer"
           >
             <LogIn size={16} /> Check In
           </button>
-          {!scope.isOwnOnly && (
-            <button
-              type="button"
-              onClick={() => setCheckInOpen(true)}
-              className="glass rounded-xl px-2.5 py-2.5 text-[12px] font-bold text-slate-300 hover:bg-slate-800"
-              title="Admin: Check-In for another employee"
-            >
-              Select Staff…
-            </button>
-          )}
           <button
             type="button"
-            onClick={() => handleCheckOut()}
-            className="flex items-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 text-[13px] font-bold text-white shadow-md transition-transform active:scale-95"
+            onClick={() => setCheckOutOpen(true)}
+            className="flex items-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 text-[13px] font-bold text-white shadow-md transition-transform active:scale-95 cursor-pointer"
           >
             <LogOut size={16} /> Check Out
           </button>

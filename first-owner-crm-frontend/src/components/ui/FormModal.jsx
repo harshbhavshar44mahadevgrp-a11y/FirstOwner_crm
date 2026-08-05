@@ -123,15 +123,21 @@ export default function FormModal({ open, title, subtitle, fields = [], initial 
 
             {/* Footer */}
             <div className="flex shrink-0 justify-end gap-3 border-t border-brand-500/20 bg-slate-900/80 px-6 py-3.5 backdrop-blur">
-              <button onClick={onClose} className="glass rounded-2xl px-5 py-2.5 text-[13px] font-bold text-slate-300 hover:text-slate-100 transition-colors">Cancel</button>
-              <motion.button
-                whileHover={{ y: -2, scale: 1.03 }} whileTap={{ scale: 0.95 }}
+              <button
+                type="button"
+                onClick={onClose}
+                className="glass rounded-2xl px-5 py-2.5 text-[13px] font-bold text-slate-300 hover:text-slate-100 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
                 onClick={submit}
-                className="shine flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-accent-500 px-6 py-2.5 text-[13px] font-bold text-white shadow-lg"
+                className="shine flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-accent-500 px-6 py-2.5 text-[13px] font-bold text-white shadow-lg active:scale-95 transition-transform cursor-pointer"
                 style={{ boxShadow: '0 10px 26px rgba(54,143,139,0.45)' }}
               >
                 <Check size={16} /> {saveLabel}
-              </motion.button>
+              </button>
             </div>
           </motion.div>
         </motion.div>
