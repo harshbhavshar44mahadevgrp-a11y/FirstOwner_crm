@@ -152,7 +152,12 @@ export default function AttendanceView() {
   const handleCheckIn = async (v) => {
     const empName = v.emp || activeEmpList[0]
     const currentHM = nowHM()
-    const rule = evaluateCheckInRule(currentHM)
+
+    const targetUser = (userRows || []).find((u) => String(u?.name || '').toLowerCase() === empName.toLowerCase() || String(u?.username || '').toLowerCase() === empName.toLowerCase())
+    const targetStaff = (staffRows || []).find((s) => String(s?.name || '').toLowerCase() === empName.toLowerCase() || String(s?.username || '').toLowerCase() === empName.toLowerCase())
+    const baseSalary = Number(targetUser?.salary || targetStaff?.salary) || 25000
+
+    const rule = evaluateCheckInRule(currentHM, baseSalary)
 
     try {
       const today = todayISO()

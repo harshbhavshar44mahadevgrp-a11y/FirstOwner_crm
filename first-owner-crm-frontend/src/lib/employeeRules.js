@@ -40,7 +40,7 @@ export const ATTENDANCE_CUTOFF = '10:10'
 export const ATTENDANCE_CUTOFF_LATE = '10:10'    // 10:10 AM ke baad ₹200 cut
 export const ATTENDANCE_CUTOFF_HALFDAY = '10:20' // 10:20 AM ke baad Half Day
 
-export function evaluateCheckInRule(inTimeHM = nowHM()) {
+export function evaluateCheckInRule(inTimeHM = nowHM(), baseSalary = 25000) {
   const t = hmToMin(inTimeHM)
   const c1010 = hmToMin(ATTENDANCE_CUTOFF_LATE)   // 610 mins
   const c1020 = hmToMin(ATTENDANCE_CUTOFF_HALFDAY) // 620 mins
@@ -62,13 +62,17 @@ export function evaluateCheckInRule(inTimeHM = nowHM()) {
       message: `Late Check-In at ${timeLabel(inTimeHM)} — ₹200 Salary Cut deducted for late attendance.`
     }
   } else {
+    // 10:20 AM ke baad → Half Day.
+    // User Formula: (baseSalary / 30) / 2
+    const dailySalary = (Number(baseSalary) || 25000) / 30
+    const halfDayCut = Math.round(dailySalary / 2)
     return {
       status: 'Half Day',
       lateIn: true,
       autoHalfDay: true,
-      salaryCut: 200,
+      salaryCut: halfDayCut,
       reason: 'For Late Attendance',
-      message: `Late Check-In after 10:20 AM (${timeLabel(inTimeHM)}) — Marked Half Day & ₹200 Salary Cut deducted for late attendance.`
+      message: `Late Check-In after 10:20 AM (${timeLabel(inTimeHM)}) — Marked Half Day & ₹${halfDayCut} (Half Day Salary) deducted for late attendance.`
     }
   }
 }
