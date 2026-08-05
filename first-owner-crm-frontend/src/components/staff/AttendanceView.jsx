@@ -16,7 +16,7 @@ import {
   ATTENDANCE_CUTOFF, applyAttendanceRule, timeLabel, nowHM, todayISO,
 } from '../../lib/employeeRules'
 
-const GRID = 'grid-cols-[1.7fr_1fr_0.9fr_0.9fr_0.9fr_1fr]'
+const GRID = 'grid-cols-[1.4fr_0.9fr_0.8fr_0.8fr_0.8fr_0.8fr]'
 
 const STATUS_OPTIONS = ['Present', 'Absent', 'Half Day', 'Leave']
 
@@ -309,7 +309,7 @@ export default function AttendanceView() {
         </div>
       </div>
 
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1100} emptyText="No attendance records found" />
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={700} emptyText="No attendance records found" />
 
       {/* CHECK IN MODAL */}
       <FormModal
