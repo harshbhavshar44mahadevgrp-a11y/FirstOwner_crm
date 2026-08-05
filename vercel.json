@@ -1,4 +1,4 @@
 {
-  "buildCommand": "cd first-owner-crm-frontend && npx vite build && cd ../first-owner-crm-backend && npx next build && cd .. && node -e \"const fs=require('fs'); if(fs.existsSync('./first-owner-crm-backend/.next')){ fs.cpSync('./first-owner-crm-backend/.next', './.next', {recursive:true}); }\"",
+  "buildCommand": "npm run build",
   "outputDirectory": ".next"
 }
