@@ -10,6 +10,7 @@ import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 import { useOwnScope } from '../../lib/useOwnScope'
 import { useCrmCollection } from '../../lib/useCrmCollection'
+import { useAuth } from '../../context/Auth'
 // [NEW] 10:10 AM ke baad attendance → apne aap Half Day. Rule/time yahan hai:
 import {
   ATTENDANCE_CUTOFF, applyAttendanceRule, timeLabel, nowHM, todayISO,
