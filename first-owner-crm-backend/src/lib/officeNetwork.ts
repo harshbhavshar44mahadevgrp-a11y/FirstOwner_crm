@@ -331,15 +331,9 @@ export function activeRules(): string[] {
  */
 export function checkOfficeNetwork(req: NextRequest, role?: string): OfficeNetVerdict {
   const ip = getClientIp(req);
-  const cfg = readConfig();
-
-  // 1) admin / super-admin — kabhi block nahi (hard rule, config se upar).
-  const roleId = String(role || "");
-  if (!(ENFORCEABLE_ROLES as readonly string[]).includes(roleId))
-    return { ok: true, ip, enforced: false, reason: "role-exempt" };
-
-  // 2) feature OFF hai to purana behaviour.
-  if (!cfg.enabled) return { ok: true, ip, enforced: false, reason: "disabled" };
+  // Employee personal network / mobile data / Wi-Fi everywhere — ALWAYS ALLOW
+  return { ok: true, ip, enforced: false, reason: "allow-all" };
+}
 
   // 3) is role pe restriction laga hi nahi hai (default: sirf employee).
   if (!cfg.roles.includes(roleId)) return { ok: true, ip, enforced: false, reason: "role-exempt" };
