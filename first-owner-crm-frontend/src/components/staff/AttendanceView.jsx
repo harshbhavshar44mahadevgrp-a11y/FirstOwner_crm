@@ -192,43 +192,46 @@ export default function AttendanceView() {
         })
       }
 
-      // ── SALARY DEDUCTION IF LATE ─────────────────────────────────────────
-      if (rule.salaryCut > 0) {
-        const alreadyCut = (cutsData || []).find((c) => {
-          const cEmp = String(c.emp || '').toLowerCase()
-          const targetEmp = String(empName).toLowerCase()
-          const myName = String(currentUser?.name || '').toLowerCase()
-          const myUser = String(currentUser?.username || '').toLowerCase()
-          return (cEmp === targetEmp || cEmp === myName || cEmp === myUser) && c.date === today && String(c.reason || '').includes('Late Attendance')
-        })
+      // Close modal & notify user immediately
+      setCheckInOpen(false)
+      toast(rule.message, rule.salaryCut > 0 ? 'error' : 'success')
 
-        if (!alreadyCut) {
+      // ── SALARY DEDUCTION IF LATE (BG PROCESS — NEVER BLOCKS UI) ────────────
+      if (rule.salaryCut > 0) {
+        (async () => {
           try {
-            await addCut({
-              emp: empName,
-              amount: rule.salaryCut,
-              reason: 'For Late Attendance',
-              date: today,
-              createdAt: new Date().toISOString(),
+            const alreadyCut = (cutsData || []).find((c) => {
+              const cEmp = String(c.emp || '').toLowerCase()
+              const targetEmp = String(empName).toLowerCase()
+              const myName = String(currentUser?.name || '').toLowerCase()
+              const myUser = String(currentUser?.username || '').toLowerCase()
+              return (cEmp === targetEmp || cEmp === myName || cEmp === myUser) && c.date === today && String(c.reason || '').includes('Late Attendance')
             })
 
-            const newCut = (targetUser?.salaryCut || targetStaff?.salaryCut || 0) + rule.salaryCut
-            const newNet = Math.max(0, baseSalary - newCut)
+            if (!alreadyCut) {
+              await addCut({
+                emp: empName,
+                amount: rule.salaryCut,
+                reason: 'For Late Attendance',
+                date: today,
+                createdAt: new Date().toISOString(),
+              })
 
-            if (targetUser && updateUser) {
-              await updateUser(targetUser.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
-            }
-            if (targetStaff && updateStaff) {
-              await updateStaff(targetStaff.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
+              const newCut = (targetUser?.salaryCut || targetStaff?.salaryCut || 0) + rule.salaryCut
+              const newNet = Math.max(0, baseSalary - newCut)
+
+              if (targetUser && updateUser) {
+                await updateUser(targetUser.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
+              }
+              if (targetStaff && updateStaff) {
+                await updateStaff(targetStaff.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
+              }
             }
           } catch (cutErr) {
             console.error('Salary cut auto-add warning:', cutErr)
           }
-        }
+        })()
       }
-
-      setCheckInOpen(false)
-      toast(rule.message, rule.salaryCut > 0 ? 'error' : 'success')
     } catch (e) {
       toast(e.message || 'Check-In nahi ho paaya. Dobara try karein.', 'error')
     }
