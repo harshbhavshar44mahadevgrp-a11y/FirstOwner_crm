@@ -152,10 +152,10 @@ export default function AttendanceView() {
     setExporter(() => exportCSV('first-owner-attendance', rows, EXPORT_COLS))
   }, [rows, setExporter])
 
-  // ── CHECK IN HANDLER ──────────────────────────────────────────────────────
+  // ── CHECK IN HANDLER (ALWAYS CREATES A FRESH ACTIVE ATTENDANCE ROW) ───────
   const handleCheckIn = async (v = {}) => {
     const selectedEmp = (typeof v === 'object' && v && v.emp) ? v.emp : null
-    const empName = currentUser?.name || currentUser?.username || selectedEmp || scope.lockedEmp || scope.name || activeEmpList[0] || 'Employee'
+    const empName = selectedEmp || currentUser?.name || currentUser?.username || scope.lockedEmp || scope.name || activeEmpList[0] || 'Employee'
     const currentHM = nowHM()
     const today = todayISO()
 
@@ -176,36 +176,23 @@ export default function AttendanceView() {
     const baseSalary = Number(targetUser?.salary || targetStaff?.salary) || 25000
 
     const rule = evaluateCheckInRule(currentHM, baseSalary)
+    const nowIso = new Date().toISOString()
+
+    const newRecord = {
+      emp: empName,
+      date: today,
+      inTime: currentHM,
+      outTime: '',
+      hours: 0,
+      status: rule.status,
+      lateIn: rule.lateIn,
+      autoHalfDay: rule.autoHalfDay,
+      markedAt: nowIso,
+    }
 
     try {
-      const existing = (allRows || []).find((a) => {
-        const rowEmp = String(a.emp || '').toLowerCase()
-        const targetEmp = String(empName).toLowerCase()
-        const myName = String(currentUser?.name || '').toLowerCase()
-        const myUser = String(currentUser?.username || '').toLowerCase()
-        const matchEmp = (rowEmp === targetEmp || (myName && rowEmp.includes(myName)) || (myUser && rowEmp.includes(myUser)) || (targetEmp && rowEmp.includes(targetEmp)))
-        return matchEmp && a.date === today
-      })
-
-      const nowIso = new Date().toISOString()
-      const recordPayload = {
-        emp: currentUser?.name || empName,
-        date: today,
-        inTime: currentHM,
-        outTime: '',
-        hours: 0,
-        status: rule.status,
-        lateIn: rule.lateIn,
-        autoHalfDay: rule.autoHalfDay,
-        markedAt: nowIso,
-      }
-
-      if (existing) {
-        await update(existing.id, recordPayload)
-      } else {
-        await add(recordPayload)
-      }
-
+      // Always create fresh active attendance record for this check-in
+      await add(newRecord)
       toast(rule.message, rule.salaryCut > 0 ? 'error' : 'success')
 
       // ── SALARY DEDUCTION IF LATE ─────────────────────────────────────────
@@ -217,7 +204,7 @@ export default function AttendanceView() {
               const targetEmp = String(empName).toLowerCase()
               const myName = String(currentUser?.name || '').toLowerCase()
               const myUser = String(currentUser?.username || '').toLowerCase()
-              return (cEmp === targetEmp || cEmp === myName || cEmp === myUser) && c.date === today && String(c.reason || '').includes('Late Attendance')
+              return (cEmp === targetEmp || cEmp === myName || cEmp === myUser || cEmp.includes(targetEmp)) && c.date === today && String(c.reason || '').includes('Late Attendance')
             })
 
             if (!alreadyCut) {
@@ -249,10 +236,10 @@ export default function AttendanceView() {
     }
   }
 
-  // ── CHECK OUT HANDLER ─────────────────────────────────────────────────────
+  // ── CHECK OUT HANDLER (UPDATES THE ACTIVE SHIFT RECORD) ───────────────────
   const handleCheckOut = async (v = {}) => {
     const selectedEmp = (typeof v === 'object' && v && v.emp) ? v.emp : null
-    const empName = selectedEmp || scope.lockedEmp || scope.name || currentUser?.name || currentUser?.username || activeEmpList[0] || 'Employee'
+    const empName = selectedEmp || currentUser?.name || currentUser?.username || scope.lockedEmp || scope.name || activeEmpList[0] || 'Employee'
     const currentHM = nowHM()
     const today = todayISO()
 
@@ -260,16 +247,21 @@ export default function AttendanceView() {
     setCheckOutOpen(false)
 
     try {
+      // Find active shift for today (with inTime but no outTime first, or latest today)
       const existing = (allRows || []).find((a) => {
         const rowEmp = String(a.emp || '').toLowerCase()
         const targetEmp = String(empName).toLowerCase()
-        const myName = String(currentUser?.name || '').toLowerCase()
-        const myUser = String(currentUser?.username || '').toLowerCase()
-        return (rowEmp === targetEmp || rowEmp === myName || rowEmp === myUser) && a.date === today
+        const matchEmp = (rowEmp === targetEmp || rowEmp.includes(targetEmp) || targetEmp.includes(rowEmp))
+        return matchEmp && a.date === today && a.inTime && !a.outTime
+      }) || (allRows || []).find((a) => {
+        const rowEmp = String(a.emp || '').toLowerCase()
+        const targetEmp = String(empName).toLowerCase()
+        const matchEmp = (rowEmp === targetEmp || rowEmp.includes(targetEmp) || targetEmp.includes(rowEmp))
+        return matchEmp && a.date === today
       })
 
       if (!existing || !existing.inTime) {
-        return toast(`Aaj (${today}) ki Check-In entry nahi mili. Pehle Check-In kijiye.`, 'error')
+        return toast(`Aaj (${today}) ki active Check-In entry nahi mili. Pehle Check-In kijiye.`, 'error')
       }
 
       const hours = calcHours(existing.inTime, currentHM)
