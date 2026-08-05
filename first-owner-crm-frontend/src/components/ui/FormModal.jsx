@@ -97,9 +97,16 @@ export default function FormModal({ open, title, subtitle, fields = [], initial 
                             className="w-full resize-none bg-transparent text-[13.5px] font-semibold text-slate-100 placeholder:text-slate-500 focus:outline-none" />
                         </div>
                       ) : (
-                        <div className="field flex items-center rounded-xl px-3 py-2.5">
-                          <input type={f.type || 'text'} value={values[f.key] ?? ''} onChange={set(f.key)} placeholder={f.placeholder}
-                            className="w-full bg-transparent text-[13.5px] font-semibold text-slate-100 placeholder:text-slate-500 focus:outline-none" />
+                        <div className={`field flex items-center rounded-xl px-3 py-2.5 ${f.readOnly || f.disabled ? 'opacity-60 bg-slate-800/80 cursor-not-allowed' : ''}`}>
+                          <input
+                            type={f.type || 'text'}
+                            value={values[f.key] ?? ''}
+                            onChange={set(f.key)}
+                            placeholder={f.placeholder}
+                            readOnly={f.readOnly}
+                            disabled={f.disabled}
+                            className={`w-full bg-transparent text-[13.5px] font-semibold text-slate-100 placeholder:text-slate-500 focus:outline-none ${f.readOnly || f.disabled ? 'cursor-not-allowed' : ''}`}
+                          />
                         </div>
                       )}
                     </div>

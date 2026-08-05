@@ -35,9 +35,43 @@ export const UPDATE_SLOTS = [
 export const slotById = (id) => UPDATE_SLOTS.find((s) => s.id === id) || null
 export const slotLabel = (id) => slotById(id)?.label || id
 
-/* ── 2) Attendance late cut-off ───────────────────────────────────────────── */
-// Is time ke BAAD attendance di to Half Day. Badalna ho to sirf yahi line.
+/* ── 2) Attendance late cut-off & salary deduction thresholds ───────────── */
 export const ATTENDANCE_CUTOFF = '10:10'
+export const ATTENDANCE_CUTOFF_LATE = '10:10'    // 10:10 AM ke baad ₹200 cut
+export const ATTENDANCE_CUTOFF_HALFDAY = '10:20' // 10:20 AM ke baad Half Day
+
+export function evaluateCheckInRule(inTimeHM = nowHM()) {
+  const t = hmToMin(inTimeHM)
+  const c1010 = hmToMin(ATTENDANCE_CUTOFF_LATE)   // 610 mins
+  const c1020 = hmToMin(ATTENDANCE_CUTOFF_HALFDAY) // 620 mins
+
+  if (t === null || t <= c1010) {
+    return {
+      status: 'Present',
+      lateIn: false,
+      salaryCut: 0,
+      reason: '',
+      message: `Check-In successful at ${timeLabel(inTimeHM)}`
+    }
+  } else if (t <= c1020) {
+    return {
+      status: 'Present',
+      lateIn: true,
+      salaryCut: 200,
+      reason: 'For Late Attendance',
+      message: `Late Check-In at ${timeLabel(inTimeHM)} — ₹200 Salary Cut deducted for late attendance.`
+    }
+  } else {
+    return {
+      status: 'Half Day',
+      lateIn: true,
+      autoHalfDay: true,
+      salaryCut: 200,
+      reason: 'For Late Attendance',
+      message: `Late Check-In after 10:20 AM (${timeLabel(inTimeHM)}) — Marked Half Day & ₹200 Salary Cut deducted for late attendance.`
+    }
+  }
+}
 
 /* ── time helpers ─────────────────────────────────────────────────────────── */
 
@@ -87,26 +121,18 @@ export const isLateCheckIn = (hm, cutoff = ATTENDANCE_CUTOFF) => {
   return t !== null && c !== null && t > c
 }
 
-/**
- * Attendance save karne se pehle rule apply karo.
- *   values  — form ke values (emp, date, inTime, outTime, status…)
- *   markedAt— employee ne kab mark kiya, "HH:MM" (default: abhi)
- *
- * Employee ke case me inTime hum khud stamp karte hain (form me field nahi
- * dikhti) — isliye wo 9 baje ka time likh kar rule se bach nahi sakta.
- */
 export function applyAttendanceRule(values, markedAt = nowHM()) {
+  const evalResult = evaluateCheckInRule(markedAt)
   const inTime = values.inTime || markedAt
-  const late = isLateCheckIn(inTime)
-  // Absent / Leave ko chhedna nahi hai — wo alag baat hai. Sirf aane wale
-  // (Present / Half Day) par rule lagta hai.
   const skip = values.status === 'Absent' || values.status === 'Leave'
   return {
     ...values,
     inTime,
-    lateIn: late && !skip,
-    autoHalfDay: late && !skip,        // audit: status system ne badla tha
-    status: late && !skip ? 'Half Day' : (values.status || 'Present'),
+    lateIn: evalResult.lateIn && !skip,
+    autoHalfDay: evalResult.autoHalfDay && !skip,
+    status: skip ? values.status : evalResult.status,
+    salaryCut: evalResult.salaryCut,
+    cutReason: evalResult.reason
   }
 }
 

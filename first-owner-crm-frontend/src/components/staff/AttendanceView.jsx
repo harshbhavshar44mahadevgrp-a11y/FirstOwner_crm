@@ -80,40 +80,48 @@ function calcHours(inTime, outTime) {
 
 export default function AttendanceView() {
   const { toast, setExporter } = useCrmUI()
-  const { rows: allRows, add } = useCrmCollection('attendance', seedAttendance)
-  // Live staff naam — admin ke dropdown ke liye (seed khaali hai)
-  const { rows: staffRows } = useCrmCollection('staff', [])
+  const { rows: allRows, add, update } = useCrmCollection('attendance', seedAttendance)
+  const { rows: staffRows, update: updateStaff } = useCrmCollection('staff', [])
+  const { rows: userRows } = useCrmCollection('users', [])
+  const { rows: cutsData, add: addCut } = useCrmCollection('salary_cuts', [])
+  const { updateUser } = useAuth()
+
   const empNames = useMemo(() => staffRows.map((s) => s.name).filter(Boolean), [staffRows])
-  // Employee ko sirf apni attendance dikhti hai
   const scope = useOwnScope()
   const data = useMemo(() => scope(allRows), [scope, allRows])
-  // Employee apne hi naam par entry bana sakta hai — dropdown lock; admin ko poori list
-  //
-  // [NEW] Employee ke form me "Check In" field nahi dikhti — us waqt ka time
-  // system khud stamp karta hai. Isliye 10:10 ke baad aa kar 9:30 likh kar
-  // Half Day se bacha nahi ja sakta. Admin ke form me sab kuch pehle jaisa hai
-  // (wo kisi ki bhi attendance manually sudhar sakta hai).
-  const formFields = useMemo(() => {
+
+  const [search, setSearch] = useState('')
+  const [checkInOpen, setCheckInOpen] = useState(false)
+  const [checkOutOpen, setCheckOutOpen] = useState(false)
+
+  const activeEmpList = useMemo(() => {
     const list = empNames.length ? empNames : ['Riddhi Sorathiya', 'Sneha Rank', 'Vishwajit Mori', 'Navnit Rathod', 'Darshana Parmar', 'Bhavin padhiyara', 'Kirtan Vekariya']
-    return ATT_FIELDS.map((f) => (f.key === 'emp'
-      ? { ...f, options: scope.isOwnOnly ? [scope.name || scope.username || 'Employee'] : list }
-      : f))
+    return scope.isOwnOnly ? [scope.name || scope.username || 'Employee'] : list
   }, [scope, empNames])
 
-  const formInitial = useMemo(() => {
-    const defaultIn = nowHM() || '09:30'
-    const defaultOut = '18:30'
-    return {
-      status: 'Present',
-      date: todayISO(),
-      inTime: defaultIn,
-      outTime: defaultOut,
-      hours: calcHours(defaultIn, defaultOut),
-      ...(scope.lockedEmp ? { emp: scope.lockedEmp } : {})
-    }
-  }, [scope])
-  const [search, setSearch] = useState('')
-  const [addOpen, setAddOpen] = useState(false)
+  const checkInFields = useMemo(() => [
+    { key: 'emp', label: 'Employee', type: 'select', options: activeEmpList, icon: User },
+    { key: 'date', label: 'Date', type: 'text', readOnly: true, icon: CalendarDays },
+    { key: 'inTimeLabel', label: 'Check In Time (Live Timestamp)', type: 'text', readOnly: true, icon: LogIn },
+  ], [activeEmpList])
+
+  const checkOutFields = useMemo(() => [
+    { key: 'emp', label: 'Employee', type: 'select', options: activeEmpList, icon: User },
+    { key: 'date', label: 'Date', type: 'text', readOnly: true, icon: CalendarDays },
+    { key: 'outTimeLabel', label: 'Check Out Time (Live Timestamp)', type: 'text', readOnly: true, icon: LogOut },
+  ], [activeEmpList])
+
+  const checkInInitial = useMemo(() => ({
+    emp: activeEmpList[0] || '',
+    date: todayISO(),
+    inTimeLabel: timeLabel(nowHM()),
+  }), [activeEmpList, checkInOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const checkOutInitial = useMemo(() => ({
+    emp: activeEmpList[0] || '',
+    date: todayISO(),
+    outTimeLabel: timeLabel(nowHM()),
+  }), [activeEmpList, checkOutOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -125,7 +133,6 @@ export default function AttendanceView() {
     const present = data.filter((a) => a.status === 'Present').length
     const absent = data.filter((a) => a.status === 'Absent').length
     const onLeave = data.filter((a) => a.status === 'Leave').length
-    // [NEW] Late aane ki wajah se jitni Half Day lagi
     const halfDay = data.filter((a) => a.status === 'Half Day').length
     return [
       { id: 'records', label: 'Attendance Rows', value: data.length, icon: CalendarCheck2, grad: 'from-indigo-500 to-violet-500', glow: 'rgba(61,128,85,0.32)' },
@@ -140,55 +147,159 @@ export default function AttendanceView() {
     setExporter(() => exportCSV('first-owner-attendance', rows, EXPORT_COLS))
   }, [rows, setExporter])
 
-  const handleAdd = async (v) => {
-    // ── [NEW] LATE RULE ────────────────────────────────────────────────────
-    // 10:10 AM ke baad check-in → status apne aap "Half Day" (aadhi chhutti).
-    // Employee ke case me check-in time system ka abhi ka time hota hai.
-    const markedAt = nowHM()
-    const ruled = applyAttendanceRule(v, markedAt)
-    const hours = Number(ruled.hours) || calcHours(ruled.inTime, ruled.outTime)
+  // ── CHECK IN HANDLER ──────────────────────────────────────────────────────
+  const handleCheckIn = async (v) => {
+    const empName = v.emp || activeEmpList[0]
+    const currentHM = nowHM()
+    const rule = evaluateCheckInRule(currentHM)
+
     try {
-      await add({
-        ...ruled,
-        hours,
-        markedAt: new Date().toISOString(),   // audit: kab mark kiya gaya
-      })
-      setAddOpen(false)
-      toast(
-        ruled.autoHalfDay
-          ? `${ruled.inTime} — ${timeLabel(ATTENDANCE_CUTOFF)} ke baad, isliye Half Day lagi`
-          : 'Attendance mark ho gaya',
-        ruled.autoHalfDay ? 'error' : 'success',
+      const today = todayISO()
+      const existing = (allRows || []).find(
+        (a) => String(a.emp || '').toLowerCase() === String(empName).toLowerCase() && a.date === today
       )
-    } catch (e) { toast(e.message, 'error') }
+
+      if (existing) {
+        await update(existing.id, {
+          inTime: currentHM,
+          status: rule.status,
+          lateIn: rule.lateIn,
+          autoHalfDay: rule.autoHalfDay,
+          markedAt: new Date().toISOString(),
+        })
+      } else {
+        await add({
+          emp: empName,
+          date: today,
+          inTime: currentHM,
+          outTime: '',
+          hours: 0,
+          status: rule.status,
+          lateIn: rule.lateIn,
+          autoHalfDay: rule.autoHalfDay,
+          markedAt: new Date().toISOString(),
+        })
+      }
+
+      // ── SALARY DEDUCTION IF LATE ─────────────────────────────────────────
+      if (rule.salaryCut > 0) {
+        const alreadyCut = (cutsData || []).find(
+          (c) => String(c.emp || '').toLowerCase() === String(empName).toLowerCase() && c.date === today && String(c.reason || '').includes('Late Attendance')
+        )
+        if (!alreadyCut) {
+          await addCut({
+            emp: empName,
+            amount: rule.salaryCut,
+            reason: 'For Late Attendance',
+            date: today,
+            createdAt: new Date().toISOString(),
+          })
+
+          const targetUser = (userRows || []).find((u) => String(u?.name || '').toLowerCase() === empName.toLowerCase() || String(u?.username || '').toLowerCase() === empName.toLowerCase())
+          const targetStaff = (staffRows || []).find((s) => String(s?.name || '').toLowerCase() === empName.toLowerCase() || String(s?.username || '').toLowerCase() === empName.toLowerCase())
+
+          const baseSalary = targetUser?.salary || targetStaff?.salary || 25000
+          const newCut = (targetUser?.salaryCut || targetStaff?.salaryCut || 0) + rule.salaryCut
+          const newNet = Math.max(0, baseSalary - newCut)
+
+          if (targetUser && updateUser) {
+            await updateUser(targetUser.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
+          }
+          if (targetStaff && updateStaff) {
+            await updateStaff(targetStaff.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
+          }
+        }
+      }
+
+      setCheckInOpen(false)
+      toast(rule.message, rule.salaryCut > 0 ? 'error' : 'success')
+    } catch (e) {
+      toast(e.message, 'error')
+    }
+  }
+
+  // ── CHECK OUT HANDLER ─────────────────────────────────────────────────────
+  const handleCheckOut = async (v) => {
+    const empName = v.emp || activeEmpList[0]
+    const currentHM = nowHM()
+    const today = todayISO()
+
+    try {
+      const existing = (allRows || []).find(
+        (a) => String(a.emp || '').toLowerCase() === String(empName).toLowerCase() && a.date === today
+      )
+
+      if (!existing || !existing.inTime) {
+        return toast(`Aaj (${today}) ki Check-In entry nahi mili. Pehle Check-In kijiye.`, 'error')
+      }
+
+      const hours = calcHours(existing.inTime, currentHM)
+      await update(existing.id, {
+        outTime: currentHM,
+        hours,
+        checkOutMarkedAt: new Date().toISOString(),
+      })
+
+      setCheckOutOpen(false)
+      toast(`Check-Out successful at ${timeLabel(currentHM)} — Working hours: ${hours} hrs`, 'success')
+    } catch (e) {
+      toast(e.message, 'error')
+    }
   }
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
       <StatCards cards={cards} />
-      <Toolbar
-        title="Attendance"
-        search={search}
-        setSearch={setSearch}
-        placeholder="Search Attendance…"
-        addLabel="+ Mark Attendance"
-        onAdd={() => setAddOpen(true)}
-        /* [NEW] note me late rule bata diya — employee ko pehle se pata rahe */
-        note={`Daily check-in / check-out log with computed working hours. ⏰ Rule: ${timeLabel(ATTENDANCE_CUTOFF)} ke baad attendance di to us din ki attendance apne aap HALF DAY ho jaati hai. Employee ka check-in time system khud stamp karta hai.`}
-      />
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Toolbar
+          title="Attendance"
+          search={search}
+          setSearch={setSearch}
+          placeholder="Search Attendance…"
+          hideAddButton={true}
+          note={`⏰ Attendance Rules: 10:10 AM ke baad Check-In karne par ₹200 Salary Cut (Reason: For Late Attendance) automatic deduct hota hai. 10:20 AM ke baad Check-In karne par Half Day mark hoti hai aur ₹200 Salary Cut hota hai.`}
+        />
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={() => setCheckInOpen(true)}
+            className="flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-[13px] font-bold text-white shadow-md transition-transform active:scale-95"
+          >
+            <LogIn size={16} /> Check In
+          </button>
+          <button
+            onClick={() => setCheckOutOpen(true)}
+            className="flex items-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 text-[13px] font-bold text-white shadow-md transition-transform active:scale-95"
+          >
+            <LogOut size={16} /> Check Out
+          </button>
+        </div>
+      </div>
+
       <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1100} emptyText="No attendance records found" />
 
+      {/* CHECK IN MODAL */}
       <FormModal
-        open={addOpen}
-        title="Mark Attendance"
-        subtitle={scope.isOwnOnly
-          ? `Check-in time abhi ka (${nowHM()}) lagega — ${timeLabel(ATTENDANCE_CUTOFF)} ke baad Half Day ho jayegi`
-          : 'Log a check-in / check-out entry'}
-        fields={formFields}
-        initial={formInitial}
-        saveLabel="Save Attendance"
-        onSave={handleAdd}
-        onClose={() => setAddOpen(false)}
+        open={checkInOpen}
+        title="Mark Check In"
+        subtitle={`Check-In time live system stamp (${timeLabel(nowHM())}) se lock rehagi. 10:10 AM ke baad ₹200 Cut, 10:20 AM ke baad Half Day.`}
+        fields={checkInFields}
+        initial={checkInInitial}
+        saveLabel="Confirm Check In"
+        onSave={handleCheckIn}
+        onClose={() => setCheckInOpen(false)}
+      />
+
+      {/* CHECK OUT MODAL */}
+      <FormModal
+        open={checkOutOpen}
+        title="Mark Check Out"
+        subtitle={`Check-Out time live system stamp (${timeLabel(nowHM())}) se lock rehagi aur working hours calculate honge.`}
+        fields={checkOutFields}
+        initial={checkOutInitial}
+        saveLabel="Confirm Check Out"
+        onSave={handleCheckOut}
+        onClose={() => setCheckOutOpen(false)}
       />
     </motion.div>
   )
