@@ -325,12 +325,37 @@ export function activeRules(): string[] {
   return [...envRules(), ...fromDb].filter(Boolean);
 }
 
-/**
- * Ek request ka office-network verdict.
- * Jahan bhi login/session verify hota hai wahan yahi ek function call hota hai.
- */
 export function checkOfficeNetwork(req: NextRequest, role?: string): OfficeNetVerdict {
   const ip = getClientIp(req);
-  // Employee personal network / mobile data / Wi-Fi everywhere — ALWAYS ALLOW
-  return { ok: true, ip, enforced: false, reason: "allow-all" };
+  const cfg = readConfig();
+
+  // 1) admin / super-admin — never blocked (hard rule)
+  const roleId = String(role || "").toLowerCase();
+  if (!(ENFORCEABLE_ROLES as readonly string[]).includes(roleId as EnforceableRole)) {
+    return { ok: true, ip, enforced: false, reason: "role-exempt" };
+  }
+
+  // 2) If feature is disabled -> allow
+  if (!cfg.enabled) {
+    return { ok: true, ip, enforced: false, reason: "disabled" };
+  }
+
+  // 3) LAN / localhost request in local development -> allow
+  if (isPrivateIp(ip) && (cfg.allowPrivate || process.env.NODE_ENV !== "production")) {
+    return { ok: true, ip, enforced: true, reason: "private-network" };
+  }
+
+  // 4) Check active office IP whitelist rules
+  const rules = activeRules();
+  if (rules.length > 0) {
+    const matched = rules.find((r) => matchesRule(ip, r));
+    if (matched) {
+      return { ok: true, ip, enforced: true, reason: "match", matched };
+    }
+    // Personal mobile networks / non-office IPs -> STRICTLY BLOCKED FOR EMPLOYEES
+    return { ok: false, ip, enforced: true, reason: "no-match" };
+  }
+
+  // Fallback if no rules configured: allow
+  return { ok: true, ip, enforced: true, reason: "no-rules" };
 }

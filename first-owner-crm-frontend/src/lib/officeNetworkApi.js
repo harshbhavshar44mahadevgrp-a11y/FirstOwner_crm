@@ -29,8 +29,8 @@ export async function apiOfficeNetStatus() {
   return data
 }
 
-// Login screen / session restore: "is role ko abhi allow karein?" (ALWAYS ALLOW ALL NETWORKS)
-export const apiOfficeNetCheck = async (role) => ({ allowed: true, ok: true })
+// Login screen / session restore: "is role ko abhi allow karein?"
+export const apiOfficeNetCheck = (role) => call({ op: 'check', role })
 
 /* ---- Super-Admin only (server role verify karta hai) ---- */
 export const apiAddOfficeIp = (actorId, entry) => call({ op: 'create', actorId, entry })
