@@ -155,8 +155,8 @@ export function matchesRule(ip: string, rule: string): boolean {
       const pattern = "^" + r.replace(/:/g, "\\:").replace(/\*/g, "[0-9a-fA-F:]+") + "$";
       return new RegExp(pattern, "i").test(target);
     }
-    const re = new RegExp(`^${r.replace(/\./g, "\\.").replace(/\*/g, "\\d{1,3}")}$`);
-    return re.test(target);
+    const prefix = r.replace(/\*+/g, "").replace(/\.$/, "");
+    return target.startsWith(prefix + ".") || target === prefix;
   }
 
   if (r.includes("-")) {                                   // range

@@ -1,5 +1,23 @@
 [
   {
+    "id": "ip_airtel_110_226_114_46",
+    "label": "Airtel_FIRST Owner Wi-Fi (110.226.114.46)",
+    "value": "110.226.114.46",
+    "status": "Active",
+    "note": "Current exact public IPv4 of Airtel_FIRST Owner Wi-Fi",
+    "createdAt": "2026-08-05T09:05:00.000Z",
+    "createdBy": "user_superadmin"
+  },
+  {
+    "id": "ip_airtel_110_226_subnet",
+    "label": "Airtel_FIRST Owner Wi-Fi Subnet (110.226.*)",
+    "value": "110.226.*",
+    "status": "Active",
+    "note": "Airtel Broadband IPv4 range 110.226",
+    "createdAt": "2026-08-05T09:05:00.000Z",
+    "createdBy": "user_superadmin"
+  },
+  {
     "id": "ip_airtel_ipv6_exact",
     "label": "Airtel_FIRST Owner Wi-Fi (IPv6)",
     "value": "2401:4900:1c80:e38b:fbec:f7f6:1e56:ce73",
