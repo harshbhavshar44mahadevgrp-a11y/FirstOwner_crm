@@ -149,24 +149,29 @@ export default function AttendanceView() {
   }, [rows, setExporter])
 
   // ── CHECK IN HANDLER ──────────────────────────────────────────────────────
-  const handleCheckIn = async (v) => {
-    const empName = v.emp || activeEmpList[0]
+  const handleCheckIn = async (v = {}) => {
+    const empName = v?.emp || activeEmpList[0] || scope.name || currentUser?.name || currentUser?.username || 'Employee'
     const currentHM = nowHM()
+    const today = todayISO()
 
-    const targetUser = (userRows || []).find((u) => String(u?.name || '').toLowerCase() === empName.toLowerCase() || String(u?.username || '').toLowerCase() === empName.toLowerCase())
-    const targetStaff = (staffRows || []).find((s) => String(s?.name || '').toLowerCase() === empName.toLowerCase() || String(s?.username || '').toLowerCase() === empName.toLowerCase())
+    const targetUser = (userRows || []).find((u) => String(u?.name || '').toLowerCase() === String(empName).toLowerCase() || String(u?.username || '').toLowerCase() === String(empName).toLowerCase())
+    const targetStaff = (staffRows || []).find((s) => String(s?.name || '').toLowerCase() === String(empName).toLowerCase() || String(s?.username || '').toLowerCase() === String(empName).toLowerCase())
     const baseSalary = Number(targetUser?.salary || targetStaff?.salary) || 25000
 
     const rule = evaluateCheckInRule(currentHM, baseSalary)
 
     try {
-      const today = todayISO()
-      const existing = (allRows || []).find(
-        (a) => String(a.emp || '').toLowerCase() === String(empName).toLowerCase() && a.date === today
-      )
+      const existing = (allRows || []).find((a) => {
+        const rowEmp = String(a.emp || '').toLowerCase()
+        const targetEmp = String(empName).toLowerCase()
+        const myName = String(currentUser?.name || '').toLowerCase()
+        const myUser = String(currentUser?.username || '').toLowerCase()
+        return (rowEmp === targetEmp || rowEmp === myName || rowEmp === myUser) && a.date === today
+      })
 
       if (existing) {
         await update(existing.id, {
+          emp: empName,
           inTime: currentHM,
           status: rule.status,
           lateIn: rule.lateIn,
@@ -189,30 +194,35 @@ export default function AttendanceView() {
 
       // ── SALARY DEDUCTION IF LATE ─────────────────────────────────────────
       if (rule.salaryCut > 0) {
-        const alreadyCut = (cutsData || []).find(
-          (c) => String(c.emp || '').toLowerCase() === String(empName).toLowerCase() && c.date === today && String(c.reason || '').includes('Late Attendance')
-        )
+        const alreadyCut = (cutsData || []).find((c) => {
+          const cEmp = String(c.emp || '').toLowerCase()
+          const targetEmp = String(empName).toLowerCase()
+          const myName = String(currentUser?.name || '').toLowerCase()
+          const myUser = String(currentUser?.username || '').toLowerCase()
+          return (cEmp === targetEmp || cEmp === myName || cEmp === myUser) && c.date === today && String(c.reason || '').includes('Late Attendance')
+        })
+
         if (!alreadyCut) {
-          await addCut({
-            emp: empName,
-            amount: rule.salaryCut,
-            reason: 'For Late Attendance',
-            date: today,
-            createdAt: new Date().toISOString(),
-          })
+          try {
+            await addCut({
+              emp: empName,
+              amount: rule.salaryCut,
+              reason: 'For Late Attendance',
+              date: today,
+              createdAt: new Date().toISOString(),
+            })
 
-          const targetUser = (userRows || []).find((u) => String(u?.name || '').toLowerCase() === empName.toLowerCase() || String(u?.username || '').toLowerCase() === empName.toLowerCase())
-          const targetStaff = (staffRows || []).find((s) => String(s?.name || '').toLowerCase() === empName.toLowerCase() || String(s?.username || '').toLowerCase() === empName.toLowerCase())
+            const newCut = (targetUser?.salaryCut || targetStaff?.salaryCut || 0) + rule.salaryCut
+            const newNet = Math.max(0, baseSalary - newCut)
 
-          const baseSalary = targetUser?.salary || targetStaff?.salary || 25000
-          const newCut = (targetUser?.salaryCut || targetStaff?.salaryCut || 0) + rule.salaryCut
-          const newNet = Math.max(0, baseSalary - newCut)
-
-          if (targetUser && updateUser) {
-            await updateUser(targetUser.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
-          }
-          if (targetStaff && updateStaff) {
-            await updateStaff(targetStaff.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
+            if (targetUser && updateUser) {
+              await updateUser(targetUser.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
+            }
+            if (targetStaff && updateStaff) {
+              await updateStaff(targetStaff.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
+            }
+          } catch (cutErr) {
+            console.error('Salary cut auto-add warning:', cutErr)
           }
         }
       }
@@ -220,20 +230,24 @@ export default function AttendanceView() {
       setCheckInOpen(false)
       toast(rule.message, rule.salaryCut > 0 ? 'error' : 'success')
     } catch (e) {
-      toast(e.message, 'error')
+      toast(e.message || 'Check-In nahi ho paaya. Dobara try karein.', 'error')
     }
   }
 
   // ── CHECK OUT HANDLER ─────────────────────────────────────────────────────
-  const handleCheckOut = async (v) => {
-    const empName = v.emp || activeEmpList[0]
+  const handleCheckOut = async (v = {}) => {
+    const empName = v?.emp || activeEmpList[0] || scope.name || currentUser?.name || currentUser?.username || 'Employee'
     const currentHM = nowHM()
     const today = todayISO()
 
     try {
-      const existing = (allRows || []).find(
-        (a) => String(a.emp || '').toLowerCase() === String(empName).toLowerCase() && a.date === today
-      )
+      const existing = (allRows || []).find((a) => {
+        const rowEmp = String(a.emp || '').toLowerCase()
+        const targetEmp = String(empName).toLowerCase()
+        const myName = String(currentUser?.name || '').toLowerCase()
+        const myUser = String(currentUser?.username || '').toLowerCase()
+        return (rowEmp === targetEmp || rowEmp === myName || rowEmp === myUser) && a.date === today
+      })
 
       if (!existing || !existing.inTime) {
         return toast(`Aaj (${today}) ki Check-In entry nahi mili. Pehle Check-In kijiye.`, 'error')
@@ -249,7 +263,7 @@ export default function AttendanceView() {
       setCheckOutOpen(false)
       toast(`Check-Out successful at ${timeLabel(currentHM)} — Working hours: ${hours} hrs`, 'success')
     } catch (e) {
-      toast(e.message, 'error')
+      toast(e.message || 'Check-Out nahi ho paaya. Dobara try karein.', 'error')
     }
   }
 
