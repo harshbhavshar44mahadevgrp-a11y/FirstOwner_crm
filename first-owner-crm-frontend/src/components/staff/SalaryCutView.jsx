@@ -138,13 +138,18 @@ export default function SalaryCutView() {
       const targetUser = (userRows || []).find((u) => u?.name?.toLowerCase() === empName.toLowerCase() || u?.username?.toLowerCase() === empName.toLowerCase())
       const targetStaff = (staffRows || []).find((s) => s?.name?.toLowerCase() === empName.toLowerCase() || s?.username?.toLowerCase() === empName.toLowerCase())
 
-      const baseSalary = targetUser?.salary || targetStaff?.salary || 25000
-      const newCut = (targetUser?.salaryCut || targetStaff?.salaryCut || 0) + amount
-      const newNet = Math.max(0, baseSalary - newCut)
+      const empExistingCuts = (cutsData || []).filter((c) => {
+        const cEmp = String(c.emp || '').toLowerCase()
+        const targetEmp = String(empName).toLowerCase()
+        return cEmp === targetEmp || cEmp.includes(targetEmp) || targetEmp.includes(cEmp)
+      })
+      const existingCutsSum = empExistingCuts.reduce((s, c) => s + (Number(c.amount) || 0), 0)
+      const totalCut = existingCutsSum + amount
+      const newNet = Math.max(0, baseSalary - totalCut)
 
       if (targetUser && updateUser) {
         await updateUser(targetUser.id, {
-          salaryCut: newCut,
+          salaryCut: totalCut,
           netSalary: newNet,
           cutReason: reason
         })
@@ -152,7 +157,7 @@ export default function SalaryCutView() {
 
       if (targetStaff) {
         await updateStaff(targetStaff.id, {
-          salaryCut: newCut,
+          salaryCut: totalCut,
           netSalary: newNet,
           cutReason: reason
         })
@@ -180,22 +185,28 @@ export default function SalaryCutView() {
       const targetStaff = (staffRows || []).find((s) => s?.name?.toLowerCase() === c.emp?.toLowerCase() || s?.username?.toLowerCase() === c.emp?.toLowerCase())
 
       const baseSalary = targetUser?.salary || targetStaff?.salary || 25000
-      const newCut = Math.max(0, (targetUser?.salaryCut || targetStaff?.salaryCut || 0) - (Number(c.amount) || 0))
-      const newNet = Math.max(0, baseSalary - newCut)
+      const empRemainingCuts = (cutsData || []).filter((cut) => {
+        if (String(cut.id) === String(c.id)) return false
+        const cutEmp = String(cut.emp || '').toLowerCase()
+        const targetEmp = String(c.emp || '').toLowerCase()
+        return cutEmp === targetEmp || cutEmp.includes(targetEmp) || targetEmp.includes(cutEmp)
+      })
+      const totalRemainingCut = empRemainingCuts.reduce((s, cut) => s + (Number(cut.amount) || 0), 0)
+      const newNet = Math.max(0, baseSalary - totalRemainingCut)
 
       if (targetUser && updateUser) {
         await updateUser(targetUser.id, {
-          salaryCut: newCut,
+          salaryCut: totalRemainingCut,
           netSalary: newNet,
-          cutReason: newCut > 0 ? targetUser.cutReason : ''
+          cutReason: totalRemainingCut > 0 ? targetUser.cutReason : ''
         })
       }
 
       if (targetStaff) {
         await updateStaff(targetStaff.id, {
-          salaryCut: newCut,
+          salaryCut: totalRemainingCut,
           netSalary: newNet,
-          cutReason: newCut > 0 ? targetStaff.cutReason : ''
+          cutReason: totalRemainingCut > 0 ? targetStaff.cutReason : ''
         })
       }
 
@@ -232,7 +243,13 @@ export default function SalaryCutView() {
         const matching = (userRows || []).find((u) => u?.name?.toLowerCase() === r.emp?.toLowerCase() || u?.username?.toLowerCase() === r.emp?.toLowerCase()) ||
                          (staffRows || []).find((s) => s?.name?.toLowerCase() === r.emp?.toLowerCase() || s?.username?.toLowerCase() === r.emp?.toLowerCase())
         const base = Number(matching?.salary || 25000)
-        const net = Math.max(0, base - (Number(r.amount) || 0))
+        const empCuts = (cutsData || []).filter((c) => {
+          const emp = String(c.emp || '').trim().toLowerCase()
+          const target = String(r.emp || '').trim().toLowerCase()
+          return emp === target || emp.includes(target) || target.includes(emp)
+        })
+        const totalEmpCuts = empCuts.reduce((sum, c) => sum + (Number(c.amount) || 0), 0)
+        const net = Math.max(0, base - totalEmpCuts)
         return <span className="tnum text-[12.5px] font-extrabold text-emerald-600">₹{formatINR(net)}</span>
       }
     },

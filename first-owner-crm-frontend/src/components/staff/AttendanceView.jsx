@@ -220,14 +220,20 @@ export default function AttendanceView() {
               createdAt: nowIso,
             })
 
-            const newCut = (targetUser?.salaryCut || targetStaff?.salaryCut || 0) + rule.salaryCut
-            const newNet = Math.max(0, baseSalary - newCut)
+            const empExistingCuts = (cutsData || []).filter((c) => {
+              const cEmp = String(c.emp || '').toLowerCase()
+              const targetEmp = String(empName).toLowerCase()
+              return cEmp === targetEmp || cEmp.includes(targetEmp) || targetEmp.includes(cEmp)
+            })
+            const existingCutsSum = empExistingCuts.reduce((s, c) => s + (Number(c.amount) || 0), 0)
+            const totalCut = existingCutsSum + rule.salaryCut
+            const newNet = Math.max(0, baseSalary - totalCut)
 
             if (targetUser && updateUser) {
-              await updateUser(targetUser.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
+              await updateUser(targetUser.id, { salaryCut: totalCut, netSalary: newNet, cutReason: 'For Late Attendance' })
             }
             if (targetStaff && updateStaff) {
-              await updateStaff(targetStaff.id, { salaryCut: newCut, netSalary: newNet, cutReason: 'For Late Attendance' })
+              await updateStaff(targetStaff.id, { salaryCut: totalCut, netSalary: newNet, cutReason: 'For Late Attendance' })
             }
           }
         } catch (cutErr) {
