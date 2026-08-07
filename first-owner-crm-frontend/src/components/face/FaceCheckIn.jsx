@@ -283,9 +283,26 @@ export default function FaceCheckIn() {
                     <p className="mt-0.5 text-[13px] font-semibold text-white/70">{result.hours} ghante kaam</p>
                   )}
                   {result.lateIn && (
-                    <p className="mt-2 inline-block rounded-full bg-amber-400 px-3 py-1 text-[12px] font-extrabold text-amber-950">
-                      {result.status === 'Half Day' ? 'LATE — Half Day' : 'LATE'}
-                    </p>
+                    <div className="mt-2.5">
+                      <p className="inline-block rounded-full bg-amber-400 px-3 py-1 text-[12px] font-extrabold text-amber-950">
+                        {result.status === 'Half Day' ? 'LATE — Half Day' : 'LATE'}
+                      </p>
+                      {result.cut > 0 && (
+                        <p className="mt-2 text-[13.5px] font-extrabold text-amber-200">
+                          ₹{result.cut.toLocaleString('en-IN')} salary cut
+                          {result.netSalary !== null && (
+                            <span className="ml-1 font-semibold text-white/70">
+                              · ab bacha ₹{Number(result.netSalary).toLocaleString('en-IN')}
+                            </span>
+                          )}
+                        </p>
+                      )}
+                      {result.alreadyCut && (
+                        <p className="mt-2 text-[12px] font-semibold text-white/70">
+                          Aaj ka cut pehle hi lag chuka hai — dobara nahi kata
+                        </p>
+                      )}
+                    </div>
                   )}
                   <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-[11.5px] font-bold text-white/90">
                     Match {Math.round((result.score || 0) * 100)}%

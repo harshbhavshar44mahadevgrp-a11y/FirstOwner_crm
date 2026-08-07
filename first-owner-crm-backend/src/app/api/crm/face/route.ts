@@ -24,6 +24,7 @@ import { readAllAsync, writeAllAsync, genId } from "@/lib/db";
 import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
 import { getClientIp } from "@/lib/clientIp";
 import { identify, isValidEmbedding } from "@/lib/faceMatch";
+import { applyLateCut, LATE_CUT_REASON } from "@/lib/salaryCut";
 import {
   issueChallenge, consumeChallenge, listProfiles, listProfilesSafe,
   saveProfile, deleteProfile, uploadFacePhoto, fetchFacePhoto,
@@ -243,6 +244,21 @@ export async function POST(req: NextRequest) {
       const lateIn = office.minutes > CUTOFF_LATE;
       const halfDay = office.minutes > CUTOFF_HALFDAY;
 
+      // Salary cut — 10:10 ke baad ₹200, 10:20 ke baad (salary/30)/2.
+      // Naya cut hamesha bache hue paise me se katta hai (cumulative).
+      // Fail ho jaye to bhi attendance rukni nahi chahiye.
+      let cut: Awaited<ReturnType<typeof applyLateCut>> | null = null;
+      if (lateIn) {
+        try {
+          cut = await applyLateCut({
+            name: user.name, username: user.username,
+            minutes: office.minutes, date: today,
+          });
+        } catch (e) {
+          console.error("face check-in: salary cut fail", e);
+        }
+      }
+
       const row = {
         id: genId("attendance_"),
         emp: user.name,                      // <- isi field se employee ko apni attendance dikhti hai
@@ -255,6 +271,8 @@ export async function POST(req: NextRequest) {
         status: halfDay ? "Half Day" : "Present",
         lateIn,
         autoHalfDay: halfDay,
+        salaryCut: cut?.applied ? cut.amount : 0,
+        cutReason: cut?.applied ? LATE_CUT_REASON : "",
         markedAt: now.toISOString(),
         inFace: meta,
         createdAt: now.toISOString(),
@@ -266,6 +284,10 @@ export async function POST(req: NextRequest) {
         ok: true, action: "check-in", name: user.name, userId: user.id,
         time: hm, score: meta.faceScore, photo: photoPath,
         lateIn, status: row.status,
+        // Kiosk screen par dikhane ke liye — kitna kata aur ab kitna bacha
+        cut: cut?.applied ? cut.amount : 0,
+        netSalary: cut?.netSalary ?? null,
+        alreadyCut: cut?.reason === "already-cut-today",
       }));
     }
 
