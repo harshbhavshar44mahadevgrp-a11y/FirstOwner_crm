@@ -23,9 +23,18 @@ import {
 } from '../../lib/faceApi'
 
 const NEEDED_BLINKS = 2
-/* Hysteresis — ek hi seedhi line rakhne se halki si harkat par ginti bad jati. */
-const EYE_CLOSED = 0.18
-const EYE_OPEN = 0.25
+
+/* Aankh ki threshold FIX nahi ho sakti.
+ *
+ * Har bande ki khuli aankh ka ratio alag hota hai — kisi ka 0.35, kisi ka 0.25
+ * (camera ka angle, chashma, aankh ki banawat sab se farak padta hai). Pehle
+ * yahan 0.18 / 0.25 fix likha tha, aur jiski khuli aankh hi 0.25 par thi uska
+ * blink kabhi register hi nahi hota tha.
+ *
+ * Ab har banda camera ke saamne aate hi uska apna "khuli aankh" wala baseline
+ * seekh liya jaata hai, aur usi ke hisaab se ye do line banti hain. */
+const CLOSED_RATIO = 0.62   // baseline ka itna % se neeche gira = aankh band
+const OPEN_RATIO = 0.85     // wapas itna % se upar = aankh khul gayi (blink pura)
 
 /* Detection ka bharosa — blazeface saaf chehre par 0.9+ deta hai, isliye 0.5
  * kaafi hai. Isse zyada rakhne se halki roshni me asli log bhi atak jate hain. */
@@ -41,6 +50,8 @@ export default function FaceCheckIn({ enrolledCount = null, onGoToEnroll }) {
   const videoRef = useRef(null)
   const streamRef = useRef(null)
   const eyeStateRef = useRef('open')
+  const baselineRef = useRef(null)     // is bande ki "khuli aankh" ka andaza
+  const thresholdRef = useRef(null)    // sirf debug line dikhane ke liye
   const busyRef = useRef(false)
 
   const [phase, setPhase] = useState('loading')  // loading | scanning | verifying | result | error
@@ -58,6 +69,7 @@ export default function FaceCheckIn({ enrolledCount = null, onGoToEnroll }) {
   const resetScan = useCallback(() => {
     setBlinks(0); setResult(null); setErr('')
     eyeStateRef.current = 'open'
+    baselineRef.current = null      // agla banda alag hai — uska apna baseline
     busyRef.current = false
     setPhase('scanning')
   }, [])
@@ -84,39 +96,76 @@ export default function FaceCheckIn({ enrolledCount = null, onGoToEnroll }) {
     return () => { dead = true; cleanup() }
   }, [cleanup, notSetUp])
 
-  /* Har ~250ms — chehra padho aur blink gino */
+  /* Chehra padho aur blink gino — JITNI TEZ HO SAKE.
+   *
+   * Pehle yahan setInterval(250ms) tha. Ek blink 100–150ms ka hota hai, isliye
+   * aadhe se zyada blink do samples ke BEECH me hi nikal jate the aur ginti me
+   * hi nahi aate the. Isliye log jhapakte rehte the aur counter 0/2 par khada
+   * rehta tha.
+   *
+   * Ab loop khud ko dobara schedule karta hai — ek detect khatam hote hi agla
+   * shuru. Fixed interval na hone se do detect kabhi overlap bhi nahi karte. */
   useEffect(() => {
     if (phase !== 'scanning') return
     let dead = false
+    let timer
 
-    const tick = async () => {
-      if (dead || busyRef.current) return
-      let r
-      try { r = await readFrame(videoRef.current) } catch { return }
+    const loop = async () => {
       if (dead) return
-      setLive(r)
-      if (!r.ok) { eyeStateRef.current = 'open'; return }
+      if (busyRef.current) { timer = setTimeout(loop, 80); return }
 
-      // ── blink counter (state machine) ──────────────────────────────────
-      const e = r.eyesOpen
-      if (typeof e === 'number') {
-        if (eyeStateRef.current === 'open' && e < EYE_CLOSED) {
-          eyeStateRef.current = 'closed'
-        } else if (eyeStateRef.current === 'closed' && e > EYE_OPEN) {
+      let r
+      try { r = await readFrame(videoRef.current) } catch { /* frame chhod do */ }
+      if (dead) return
+
+      if (r) {
+        setLive(r)
+        if (!r.ok) {
           eyeStateRef.current = 'open'
-          setBlinks((b) => {
-            const n = b + 1
-            if (n >= NEEDED_BLINKS && !busyRef.current) submit(r)
-            return n
-          })
+          baselineRef.current = null      // chehra hata → baseline bhi naya seekho
+        } else {
+          countBlink(r)
         }
       }
+      if (!dead) timer = setTimeout(loop, 16)   // machine jitna de sake
     }
 
-    const id = setInterval(tick, 250)
-    return () => { dead = true; clearInterval(id) }
+    loop()
+    return () => { dead = true; clearTimeout(timer) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase])
+
+  /* Blink state machine — har bande ka apna baseline seekh kar */
+  const countBlink = (r) => {
+    const e = r.eyesOpen
+    if (typeof e !== 'number') return
+
+    // Baseline = "khuli aankh" ka andaza. Upar tezi se chadhta hai (khuli aankh
+    // turant pakad lo), neeche bahut dheere girta hai (band aankh se baseline
+    // kharab na ho jaye).
+    const b = baselineRef.current
+    baselineRef.current = b === null ? e
+      : e > b ? b * 0.7 + e * 0.3
+      : b * 0.995 + e * 0.005
+
+    const base = baselineRef.current
+    if (base < 0.05) return                 // itna kam = bharosemand nahi
+
+    const closedT = base * CLOSED_RATIO
+    const openT = base * OPEN_RATIO
+    thresholdRef.current = closedT          // debug line ke liye
+
+    if (eyeStateRef.current === 'open' && e < closedT) {
+      eyeStateRef.current = 'closed'
+    } else if (eyeStateRef.current === 'closed' && e > openT) {
+      eyeStateRef.current = 'open'
+      setBlinks((n) => {
+        const next = n + 1
+        if (next >= NEEDED_BLINKS && !busyRef.current) submit(r)
+        return next
+      })
+    }
+  }
 
   const submit = async (frame) => {
     if (busyRef.current) return
@@ -282,7 +331,13 @@ export default function FaceCheckIn({ enrolledCount = null, onGoToEnroll }) {
                   face {(live.confidence * 100).toFixed(0)}%
                   {' · '}size {(live.faceFill * 100).toFixed(0)}%
                   {live.antispoof !== null ? ` · real ${(live.antispoof * 100).toFixed(0)}%` : ''}
-                  {typeof live.eyesOpen === 'number' ? ` · eye ${live.eyesOpen.toFixed(2)}` : ''}
+                  {typeof live.eyesOpen === 'number' ? (
+                    <>
+                      {` · eye ${live.eyesOpen.toFixed(2)}`}
+                      {thresholdRef.current ? ` (band < ${thresholdRef.current.toFixed(2)})` : ''}
+                      {eyeStateRef.current === 'closed' ? ' · BAND' : ''}
+                    </>
+                  ) : ''}
                 </p>
               )}
             </div>
