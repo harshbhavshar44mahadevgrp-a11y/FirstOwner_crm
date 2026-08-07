@@ -23,7 +23,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { readAllAsync, writeAllAsync, genId } from "@/lib/db";
 import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
 import { getClientIp } from "@/lib/clientIp";
-import { identify, isValidEmbedding } from "@/lib/faceMatch";
+import { identify, isValidEmbedding, MATCH_THRESHOLD, MATCH_MARGIN } from "@/lib/faceMatch";
 import { applyLateCut, LATE_CUT_REASON } from "@/lib/salaryCut";
 import {
   issueChallenge, consumeChallenge, listProfiles, listProfilesSafe,
@@ -188,8 +188,14 @@ export async function POST(req: NextRequest) {
           : match.reason === "ambiguous"
             ? "Do log milte-julte lage — thoda paas aa kar dobara try karo."
             : "Pehchan nahi paye — thoda paas aao aur roshni me aao.";
+        // Score bhi bhejte hain: bina iske "kitna kam pada" ka andaza hi nahi
+        // lagta aur threshold sirf tuk-ke se set karni padti.
         return withCors(req, NextResponse.json({
-          ok: false, error: msg, score: Number(match.score.toFixed(3)), reason: match.reason,
+          ok: false, error: msg, reason: match.reason,
+          score: Number(match.score.toFixed(3)),
+          runnerUp: Number(match.runnerUp.toFixed(3)),
+          threshold: MATCH_THRESHOLD,
+          margin: MATCH_MARGIN,
         }, { status: 200 }));   // 200 — ye error nahi, normal "nahi mila" hai
       }
 

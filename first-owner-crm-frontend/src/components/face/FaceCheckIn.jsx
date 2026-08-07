@@ -60,6 +60,7 @@ export default function FaceCheckIn({ enrolledCount = null, onGoToEnroll }) {
   const [blinks, setBlinks] = useState(0)
   const [live, setLive] = useState(null)
   const [result, setResult] = useState(null)
+  const [failDetail, setFailDetail] = useState(null)   // fail hone par asli score
 
   const cleanup = useCallback(() => {
     stopCamera(streamRef.current)
@@ -67,7 +68,7 @@ export default function FaceCheckIn({ enrolledCount = null, onGoToEnroll }) {
   }, [])
 
   const resetScan = useCallback(() => {
-    setBlinks(0); setResult(null); setErr('')
+    setBlinks(0); setResult(null); setErr(''); setFailDetail(null)
     eyeStateRef.current = 'open'
     baselineRef.current = null      // agla banda alag hai — uska apna baseline
     busyRef.current = false
@@ -193,12 +194,19 @@ export default function FaceCheckIn({ enrolledCount = null, onGoToEnroll }) {
         liveness: use.liveness,
       })
 
-      if (!res.ok) throw new Error(res.error || 'Pehchan nahi paye.')
+      if (!res.ok) {
+        // Score saath rakho — screen par dikhega, taaki threshold andaze se
+        // nahi, asli number dekh kar set ho.
+        const e = new Error(res.error || 'Pehchan nahi paye.')
+        e.detail = res
+        throw e
+      }
       setResult(res)
       setPhase('result')
       setTimeout(resetScan, RESET_AFTER_MS)
     } catch (e) {
       setErr(e.message || 'Kuch gadbad ho gayi.')
+      setFailDetail(e.detail || null)
       setResult(null)
       setPhase('result')
       setTimeout(resetScan, RESET_AFTER_MS)
@@ -406,6 +414,19 @@ export default function FaceCheckIn({ enrolledCount = null, onGoToEnroll }) {
                 <div>
                   <AlertTriangle size={34} className="mx-auto text-white" />
                   <p className="mt-3 max-w-xs text-[15px] font-bold text-white">{err}</p>
+
+                  {/* Asli score — isse pata chalta hai kitna kam pada, aur
+                      threshold andaze se nahi, number dekh kar set hoti hai. */}
+                  {failDetail && typeof failDetail.score === 'number' && (
+                    <p className="tnum mt-2.5 inline-block rounded-full bg-white/15 px-3 py-1 text-[12px] font-bold text-white/90">
+                      sabse paas: {Math.round(failDetail.score * 100)}%
+                      {typeof failDetail.threshold === 'number'
+                        ? ` · chahiye ${Math.round(failDetail.threshold * 100)}%` : ''}
+                      {failDetail.reason === 'ambiguous' && typeof failDetail.runnerUp === 'number'
+                        ? ` · doosra ${Math.round(failDetail.runnerUp * 100)}%` : ''}
+                    </p>
+                  )}
+
                   <p className="mt-2 text-[12px] font-medium text-white/70">Dobara try karo…</p>
                 </div>
               )}
