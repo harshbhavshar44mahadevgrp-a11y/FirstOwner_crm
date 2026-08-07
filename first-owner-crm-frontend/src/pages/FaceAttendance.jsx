@@ -143,7 +143,10 @@ export default function FaceAttendance() {
         {tab === 'kiosk' && (
           <motion.div key="kiosk" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
             className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-            <FaceCheckIn />
+            <FaceCheckIn
+              enrolledCount={loading ? null : profiles.length}
+              onGoToEnroll={() => setTab('enroll')}
+            />
 
             <div className="glass-strong depth-1 rounded-3xl p-5">
               <h3 className="text-[14.5px] font-extrabold text-slate-800">Kaise use karein</h3>

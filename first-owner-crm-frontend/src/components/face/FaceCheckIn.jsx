@@ -15,7 +15,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
-  ScanFace, Loader2, Check, AlertTriangle, Eye, LogIn, LogOut, Camera,
+  ScanFace, Loader2, Check, AlertTriangle, Eye, LogIn, LogOut, Camera, UserCheck,
 } from 'lucide-react'
 import {
   initFace, startCamera, stopCamera, readFrame, snapshot,
@@ -37,7 +37,7 @@ const MIN_ANTISPOOF = 0.5
 
 const RESET_AFTER_MS = 4500   // result dikha kar agle bande ke liye taiyaar
 
-export default function FaceCheckIn() {
+export default function FaceCheckIn({ enrolledCount = null, onGoToEnroll }) {
   const videoRef = useRef(null)
   const streamRef = useRef(null)
   const eyeStateRef = useRef('open')
@@ -62,8 +62,13 @@ export default function FaceCheckIn() {
     setPhase('scanning')
   }, [])
 
+  /* Kisi ka chehra register hi nahi hua to camera chalane ka koi matlab nahi —
+   * banda jhapakta rahega aur aakhir me laal error milega. Pehle setup dikhao. */
+  const notSetUp = enrolledCount === 0
+
   /* Models + camera */
   useEffect(() => {
+    if (notSetUp) return
     let dead = false
     ;(async () => {
       try {
@@ -77,7 +82,7 @@ export default function FaceCheckIn() {
       }
     })()
     return () => { dead = true; cleanup() }
-  }, [cleanup])
+  }, [cleanup, notSetUp])
 
   /* Har ~250ms — chehra padho aur blink gino */
   useEffect(() => {
@@ -175,6 +180,40 @@ export default function FaceCheckIn() {
     amber: 'bg-amber-400/20 text-amber-100 ring-amber-300/30',
     rose: 'bg-rose-500/20 text-rose-100 ring-rose-300/30',
     brand: 'bg-brand-400/25 text-white ring-brand-300/40',
+  }
+
+  /* Setup baaki hai — camera chalane se pehle seedha yahi dikhao */
+  if (notSetUp) {
+    return (
+      <div className="overflow-hidden rounded-3xl bg-slate-900 ring-1 ring-white/10">
+        <div className="grid place-items-center p-8 text-center" style={{ minHeight: 380 }}>
+          <div>
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-brand-500/20 text-brand-300 ring-1 ring-brand-400/30">
+              <ScanFace size={30} />
+            </div>
+            <p className="mt-4 text-[17px] font-extrabold text-white">Pehle sabka chehra register karo</p>
+            <p className="mx-auto mt-2 max-w-sm text-[13px] font-medium leading-relaxed text-white/60">
+              Camera kisi ko pehchan nahi payega jab tak uska chehra enroll na ho.
+              Ek employee ka 30 second lagta hai — ek hi baar karna hai.
+            </p>
+            {onGoToEnroll && (
+              <button
+                onClick={onGoToEnroll}
+                className="shine mt-5 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-3 text-[14px] font-extrabold text-white shadow-lg"
+              >
+                <UserCheck size={17} /> Face Enroll tab kholo
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-2 border-t border-white/10 px-4 py-2.5">
+          <ScanFace size={14} className="shrink-0 text-brand-300" />
+          <p className="text-[11.5px] font-semibold text-white/60">
+            Enroll hone ke baad ye screen apne aap camera par aa jayegi
+          </p>
+        </div>
+      </div>
+    )
   }
 
   return (
