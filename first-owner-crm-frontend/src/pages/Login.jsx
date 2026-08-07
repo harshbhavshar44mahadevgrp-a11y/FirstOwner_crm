@@ -1,31 +1,25 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'motion/react'
 import {
-  User, Lock, ArrowRight, Eye, EyeOff, ShieldCheck, Wifi, ScanFace,
+  User, Lock, ArrowRight, Eye, EyeOff, ShieldCheck, ScanFace,
   BarChart3, FileText, MessageSquare, ShieldAlert, Sparkles, CheckCircle2, Globe, HelpCircle
 } from 'lucide-react'
 import { useAuth } from '../context/Auth'
 import { LogoMark } from '../components/Logo'
 import RoleSelect from '../components/ui/RoleSelect'
-import { apiOfficeNetCheck, OFFICE_NETWORK_DENIED_MESSAGE } from '../lib/officeNetworkApi'
 import { supportsPasskey, anyPasskeysExist } from '../lib/passkeyApi'
 
 export default function Login() {
-  const { login, loginPasskey, networkNotice, clearNetworkNotice } = useAuth()
+  const { login, loginPasskey } = useAuth()
   const [selectedRole, setSelectedRole] = useState('')
   const [creds, setCreds] = useState({ user: '', pass: '' })
   const [showPass, setShowPass] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [blockedIp, setBlockedIp] = useState('')
   // [NEW] Face / Fingerprint login — button tabhi jab browser support kare AUR
   // kisi ne apni passkey register ki ho (warna khali button confuse karta hai).
   const [canPasskey, setCanPasskey] = useState(false)
   const [pkLoading, setPkLoading] = useState(false)
-
-  useEffect(() => {
-    if (networkNotice) { setError(networkNotice); showMyIp() }
-  }, [networkNotice])
 
   useEffect(() => {
     let dead = false
@@ -38,39 +32,27 @@ export default function Login() {
   }, [])
 
   const passkeySignIn = async () => {
-    setError(''); setBlockedIp(''); setPkLoading(true)
+    setError(''); setPkLoading(true)
     const res = await loginPasskey()
     if (!res.ok) {
       setError(res.error || 'Face login nahi ho paya')
-      if (String(res.error || '').startsWith(OFFICE_NETWORK_DENIED_MESSAGE)) showMyIp()
       setPkLoading(false)
     }
-  }
-
-  const showMyIp = async () => {
-    try {
-      const r = await apiOfficeNetCheck(selectedRole || 'employee')
-      if (r?.ip) setBlockedIp(r.ip)
-    } catch { /* ignore */ }
   }
 
   const handleRoleSelect = (roleId) => {
     setSelectedRole(roleId)
     setError('')
-    setBlockedIp('')
-    clearNetworkNotice?.()
     setCreds((c) => ({ ...c, user: '' }))
   }
 
   const submit = async (e) => {
     e.preventDefault()
     setError('')
-    setBlockedIp('')
     setLoading(true)
     const res = await login(creds.user, creds.pass)
     if (!res.ok) {
       setError(res.error || 'Login failed')
-      if (res.error === OFFICE_NETWORK_DENIED_MESSAGE) showMyIp()
       setLoading(false)
     }
   }
@@ -160,8 +142,8 @@ export default function Login() {
                 <div className="mb-2.5 grid h-9 w-9 place-items-center rounded-xl bg-indigo-600 text-white shadow-md">
                   <ShieldAlert size={18} />
                 </div>
-                <h4 className="text-[13.5px] font-extrabold text-white">Office Net Guard</h4>
-                <p className="mt-1 text-[11.5px] font-medium text-slate-300/80">IP Whitelisted office network login</p>
+                <h4 className="text-[13.5px] font-extrabold text-white">Secure Login</h4>
+                <p className="mt-1 text-[11.5px] font-medium text-slate-300/80">Face / Fingerprint + encrypted session</p>
               </div>
             </div>
           </div>
@@ -276,13 +258,6 @@ export default function Login() {
                       className="rounded-2xl bg-rose-500/10 p-3.5 text-[12.5px] font-bold text-rose-700 border border-rose-500/20 shadow-sm"
                     >
                       <p>{error}</p>
-                      {error.startsWith(OFFICE_NETWORK_DENIED_MESSAGE) && (
-                        <p className="mt-1.5 flex items-center gap-1.5 text-[11.5px] font-semibold text-rose-600">
-                          <Wifi size={13} />
-                          Office Wi-Fi se connect karke dobara try karo
-                          {blockedIp ? <span className="font-extrabold">· IP: {blockedIp}</span> : null}
-                        </p>
-                      )}
                     </motion.div>
                   )}
 

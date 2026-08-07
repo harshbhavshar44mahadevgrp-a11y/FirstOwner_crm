@@ -7,8 +7,6 @@ import {
 import { useAuth } from '../context/Auth'
 import { ROLES, ROLE_ORDER } from '../data/roles'
 import CountUp from '../components/CountUp'
-// [NEW] Office Network Login Restriction ka config panel (Super Admin only page)
-import OfficeNetworkPanel from '../components/network/OfficeNetworkPanel'
 import Select from '../components/ui/Select'
 import UserAvatar from '../components/ui/UserAvatar'
 import PhotoPicker from '../components/ui/PhotoPicker'
@@ -391,10 +389,6 @@ export default function UserManagement() {
           </div>
         </div>
       </motion.div>
-
-      {/* [NEW] Office Network Login Restriction — allowed office IPs yahin se
-          manage hote hain. Baaki page bilkul pehle jaisa hai. */}
-      <OfficeNetworkPanel />
 
       <UserFormModal open={modal.open} mode={modal.mode} initial={modal.data} usernameTaken={usernameTaken}
         onSave={onSave} onClose={() => setModal((m) => ({ ...m, open: false }))} />

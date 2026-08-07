@@ -55,9 +55,9 @@ const safe = (u: CrmUser) => {
 };
 
 import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
-// [NEW] Office Network Login Restriction — employee sirf office ke network se
-// login kar paaye. Poora logic src/lib/officeNetwork.ts me hai.
-import { checkOfficeNetwork, deniedMessage } from "@/lib/officeNetwork";
+// IP sirf login history ke liye. Office-Wi-Fi wali restriction hata di gayi hai —
+// ab har network se login hota hai.
+import { getClientIp } from "@/lib/clientIp";
 
 // Browser preflight (sent because of the custom x-crm-key header).
 // crmOptions ko req chahiye (CORS origin usi se banta hai). Bina argument call
@@ -119,33 +119,10 @@ export async function POST(req: NextRequest) {
       if (!u || !verifyPwd(password, u.pwd)) return withCors(req, bad("Galat username ya password.", 401));
       if (u.status !== "Active") return withCors(req, bad("Ye account inactive hai. Admin se baat karo.", 403));
 
-      // ── [NEW] OFFICE NETWORK VERIFICATION ────────────────────────────────
-      // Password sahi hone ke BAAD, session banne se PEHLE. Sirf restricted
-      // roles (default: employee) pe lagta hai — admin/super-admin exempt hain.
-      // Feature OFF ho ya koi office IP set na ho to verdict hamesha ok=true,
-      // isliye purana login flow waisa ka waisa chalta hai.
-      const net = await checkOfficeNetwork(req, u.role);
-      if (!net.ok) {
-        // Blocked attempt bhi history me — kis IP se koshish hui, ye pata rahe.
-        try {
-          const hist = readAll<any>("crm_login_history");
-          hist.unshift({
-            id: genId("login_"),
-            userId: u.id,
-            username: u.username,
-            name: u.name,
-            at: new Date().toISOString(),
-            ip: net.ip,
-            ua: (req.headers.get("user-agent") || "").slice(0, 200),
-            blocked: "office-network",
-            netReason: net.reason,       // "no-match" — kis IP se koshish hui, upar `ip` me hai
-          });
-          writeAll("crm_login_history", hist.slice(0, 500));
-        } catch {}
-        // Message me IP bhi jaata hai — warna employee ko pata hi nahi chalta ki
-        // Super Admin ko kya batana hai.
-        return withCors(req, bad(deniedMessage(net.ip), 403));
-      }
+      // Network / IP ke hisaab se koi rok NAHI hai — har network se login hota
+      // hai (office Wi-Fi, ghar, mobile data, kahin se bhi). IP sirf history me
+      // record hota hai, gate ki tarah nahi.
+      const ip = getClientIp(req);
 
       // Login history — security ke liye (kaun, kab, kis IP se). Last 500 records.
       try {
@@ -156,11 +133,8 @@ export async function POST(req: NextRequest) {
           username: u.username,
           name: u.name,
           at: new Date().toISOString(),
-          ip: net.ip, // [NEW] office-network check se mila client IP
+          ip,
           ua: (req.headers.get("user-agent") || "").slice(0, 200),
-          // Kyun allow hua — "ip-unknown" dikhe to hosting/proxy ki setting
-          // theek karni hai (server ko client ka IP mil hi nahi raha).
-          netReason: net.reason,
           how: "password",
         });
         writeAll("crm_login_history", hist.slice(0, 500));
@@ -168,7 +142,7 @@ export async function POST(req: NextRequest) {
 
       // [NEW] Server-side session. Ab "kaun logged in hai" server decide karta
       // hai — browser me sirf ye random token rehta hai, role/identity nahi.
-      const session = await createSession(u, { how: "password", ua: req.headers.get("user-agent") || "", ip: net.ip });
+      const session = await createSession(u, { how: "password", ua: req.headers.get("user-agent") || "", ip });
       return withCors(req, NextResponse.json({
         ok: true,
         user: safe(u),

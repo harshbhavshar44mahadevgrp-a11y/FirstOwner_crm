@@ -24,7 +24,7 @@ import { readAllAsync, writeAll, genId } from "@/lib/db";
 import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
 import { verifyPwd } from "@/lib/password";
 import { createSession, sessionFromRequest } from "@/lib/sessions";
-import { checkOfficeNetwork, deniedMessage } from "@/lib/officeNetwork";
+import { getClientIp } from "@/lib/clientIp";
 import {
   rpFromRequest, saveChallenge, takeChallenge, listPasskeys, findByCredentialId,
   addPasskey, bumpPasskey, deletePasskey, deviceLabelFrom, type PasskeyRow,
@@ -200,29 +200,17 @@ export async function POST(req: NextRequest) {
       // Counter aage badhao — chura kar dobara chalayi gayi response pakdi jaati hai.
       await bumpPasskey(stored.credentialId, v.authenticationInfo.newCounter);
 
-      // Office-network rule passkey pe bhi utna hi lagta hai jitna password pe.
-      const net = await checkOfficeNetwork(req, user.role);
-      if (!net.ok) {
-        try {
-          const hist = await readAllAsync<any>("crm_login_history");
-          hist.unshift({
-            id: genId("login_"), userId: user.id, username: user.username, name: user.name,
-            at: new Date().toISOString(), ip: net.ip, ua,
-            how: "passkey", blocked: "office-network", netReason: net.reason,
-          });
-          writeAll("crm_login_history", hist.slice(0, 500));
-        } catch {}
-        return withCors(req, bad(deniedMessage(net.ip), 403));
-      }
-
-      const session = await createSession(user, { how: "passkey", ua, ip: net.ip });
+      // Network / IP ki koi rok nahi — har network se login hota hai.
+      // IP sirf history me record hota hai.
+      const ip = getClientIp(req);
+      const session = await createSession(user, { how: "passkey", ua, ip });
 
       try {
         const hist = await readAllAsync<any>("crm_login_history");
         hist.unshift({
           id: genId("login_"), userId: user.id, username: user.username, name: user.name,
-          at: new Date().toISOString(), ip: net.ip, ua,
-          how: "passkey", device: stored.deviceLabel, netReason: net.reason,
+          at: new Date().toISOString(), ip, ua,
+          how: "passkey", device: stored.deviceLabel,
         });
         writeAll("crm_login_history", hist.slice(0, 500));
       } catch {}

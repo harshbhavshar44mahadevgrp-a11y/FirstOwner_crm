@@ -1,5 +1,4 @@
 // Server-backed CRM auth with management fallback.
-import { OFFICE_NETWORK_DENIED_MESSAGE } from './officeNetworkApi'
 import { authHeaders, setToken, clearToken } from './session'
 
 const BASE = typeof window !== 'undefined' ? window.location.origin : ''
@@ -30,13 +29,6 @@ export async function apiLogin(username, password) {
     if (d?.session) setToken(d.session)
     if (d && d.user) return d.user
   } catch (err) {
-    // Office-network denial (403) seedha upar — fallback tak jaana hi nahi hai.
-    // startsWith isliye, kyunki server ab message ke aage detected IP bhi jodta
-    // hai ("… Network ID: 110.226.114.46 …") aur exact match fail ho jaata tha.
-    if (err?.message?.startsWith(OFFICE_NETWORK_DENIED_MESSAGE)) {
-      throw err
-    }
-    
     // For Management (Super Admin & Admin), allow fallback if server is unreachable
     const u = String(username || '').trim().toLowerCase()
     const p = String(password || '')
