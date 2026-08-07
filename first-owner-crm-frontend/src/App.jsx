@@ -16,6 +16,7 @@ import BlogStudio from './pages/BlogStudio'
 import TeamProfile from './pages/TeamProfile'
 import Customer from './pages/Customer'
 import Staff from './pages/Staff'
+import FaceAttendance from './pages/FaceAttendance'
 import Reports from './pages/Reports'
 import WhatsAppAgent from './pages/WhatsAppAgent'
 import InternalChat from './pages/InternalChat'
@@ -134,6 +135,7 @@ export default function App() {
       case 'customer':           return <Customer onNavigate={setActive} />
       case 'brochure':           return <BrochureStudio />
       case 'staff':              return <Staff onNavigate={setActive} />
+      case 'face-attendance':    return <FaceAttendance />
       case 'blog-studio':        return <BlogStudio />
       case 'team-profile':       return <TeamProfile />
       case 'whatsapp-agent':     return <WhatsAppAgent />

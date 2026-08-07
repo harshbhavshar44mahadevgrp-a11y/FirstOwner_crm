@@ -13,7 +13,7 @@ import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useAuth } from '../../context/Auth'
 // [NEW] 10:10 AM ke baad attendance → apne aap Half Day. Rule/time yahan hai:
 import {
-  ATTENDANCE_CUTOFF, applyAttendanceRule, timeLabel, nowHM, todayISO,
+  ATTENDANCE_CUTOFF, evaluateCheckInRule, timeLabel, nowHM, todayISO,
 } from '../../lib/employeeRules'
 
 const GRID = 'grid-cols-[1.4fr_0.9fr_0.8fr_0.8fr_0.8fr_0.8fr]'
@@ -81,7 +81,7 @@ function calcHours(inTime, outTime) {
 
 export default function AttendanceView() {
   const { toast, setExporter } = useCrmUI()
-  const { rows: allRows, add, update } = useCrmCollection('attendance', seedAttendance)
+  const { rows: allRows, add, update, reload } = useCrmCollection('attendance', seedAttendance)
   const { rows: staffRows, update: updateStaff } = useCrmCollection('staff', [])
   const { rows: userRows } = useCrmCollection('users', [])
   const { rows: cutsData, add: addCut } = useCrmCollection('salary_cuts', [])

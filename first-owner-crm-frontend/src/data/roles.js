@@ -24,7 +24,7 @@ export const ROLES = {
     desc: 'Manage leads, customers, staff, approvals and reports. No critical system settings.',
     nav: [
       'dashboard', 'daily-tasks', 'leads', 'special-group',
-      'approval', 'customer', 'blog-studio', 'team-profile', 'staff', 'reports',
+      'approval', 'customer', 'blog-studio', 'team-profile', 'staff', 'face-attendance', 'reports',
       'expense-categories', 'meta-ads', 'whatsapp-agent', 'master-data', 'activity-log', 'appearance', 'my-profile',
       'internal-chat',
       // Account module (owner-partner stays super-admin only — capital & drawings)
@@ -43,6 +43,7 @@ export const ROLES = {
       'daily-tasks',    // → sirf "Mera Kaam" tab (assign / report admin ke liye)
       'leads', 'customer',
       'brochure',       // → client ko service brochure bana ke WhatsApp pe bhejna (sirf employee role me)
+      'face-attendance', // → sirf Kiosk tab (enroll/record admin ke liye)
       'staff',          // → sirf Daily Reporting / Attendance / Leave / Advance tabs
       'special-group',  // → sirf Invoice Master tab
       'internal-chat',

@@ -9,6 +9,7 @@ import Tilt3D from '../components/Tilt3D'
 import FormModal from '../components/ui/FormModal'
 import SecuritySection from '../components/account/SecuritySection'
 import PasskeySection from '../components/account/PasskeySection'
+import FaceDataSection from '../components/account/FaceDataSection'
 import { formatINR } from '../lib/format'
 import { useAuth } from '../context/Auth'
 import { useRequests } from '../context/Requests'
@@ -374,6 +375,8 @@ export default function MyProfile() {
 
       {/* Security — password change + login history */}
       <PasskeySection />
+
+      <FaceDataSection />
 
       <SecuritySection />
 
