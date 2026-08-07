@@ -162,6 +162,11 @@ export default function FaceCheckIn() {
     if (live.antispoof !== null && live.antispoof < MIN_ANTISPOOF) return { text: 'Asli chehra nahi lag raha', tone: 'rose' }
     if (live.confidence < MIN_CONFIDENCE) return { text: 'Chehra saaf nahi dikh raha', tone: 'amber' }
     if (live.faceFill < MIN_FACE_FILL) return { text: 'Thoda paas aao', tone: 'amber' }
+    // Mesh model load na hua ho to aankh naapi hi nahi ja sakti — us halat me
+    // "jhapko" likhte rehna bekaar hai, banda jhapakta rahega aur kuch nahi hoga.
+    if (typeof live.eyesOpen !== 'number') {
+      return { text: 'Aankh detect nahi ho rahi — page refresh karo', tone: 'rose' }
+    }
     return { text: `Ab ${NEEDED_BLINKS} baar aankh jhapko`, tone: 'brand' }
   })()
 
@@ -276,6 +281,11 @@ export default function FaceCheckIn() {
                   </p>
                   {result.action === 'check-out' && result.hours > 0 && (
                     <p className="mt-0.5 text-[13px] font-semibold text-white/70">{result.hours} ghante kaam</p>
+                  )}
+                  {result.lateIn && (
+                    <p className="mt-2 inline-block rounded-full bg-amber-400 px-3 py-1 text-[12px] font-extrabold text-amber-950">
+                      {result.status === 'Half Day' ? 'LATE — Half Day' : 'LATE'}
+                    </p>
                   )}
                   <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-[11.5px] font-bold text-white/90">
                     Match {Math.round((result.score || 0) * 100)}%

@@ -1,11 +1,16 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// FaceAttendance.jsx — "Face Attendance" section. Sab kuch ek jagah:
+// FaceAttendance.jsx — "Face Attendance" section. SIRF SUPER ADMIN.
 //
-//   1. Camera (Kiosk)   — darwaze wali tablet/laptop par yahi khula rehta hai
-//   2. Face Enroll      — kis employee ka chehra register hua, kiska baaki
-//   3. Aaj ka Record    — har check-in ki photo + match % (admin ka audit)
+// Kaam ka tareeka:
+//   1. Super Admin ek baar sabke chehre enroll karta hai (Face Enroll tab)
+//   2. Roz subah ek laptop par "Camera (Kiosk)" tab khula rakha jaata hai
+//   3. Employee aa kar chehra dikhata hai → uski attendance lag jaati hai,
+//      aur wo seedha usi employee ki Attendance me dikhne lagti hai
+//   4. "Aaj ka Record" me har entry ki photo + match % — audit ke liye
 //
-// Employee ko sirf pehla tab dikhta hai; enroll aur record admin ke liye hain.
+// Employee/Admin ke nav me ye section hai hi nahi (roles.js) — sirf Super Admin
+// ke laptop par khulta hai, isliye koi apne aap enroll ya chhed-chhad nahi kar
+// sakta.
 // ─────────────────────────────────────────────────────────────────────────────
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
@@ -24,15 +29,17 @@ import { listFaceProfiles, deleteFaceProfile, facePhotoSrc } from '../lib/faceAp
 import { todayISO, timeLabel } from '../lib/employeeRules'
 
 const TABS = [
-  { id: 'kiosk',  label: 'Camera (Kiosk)', icon: Camera,    adminOnly: false },
-  { id: 'enroll', label: 'Face Enroll',    icon: UserCheck, adminOnly: true },
-  { id: 'record', label: 'Aaj ka Record',  icon: Clock,     adminOnly: true },
+  { id: 'kiosk',  label: 'Camera (Kiosk)', icon: Camera },
+  { id: 'enroll', label: 'Face Enroll',    icon: UserCheck },
+  { id: 'record', label: 'Aaj ka Record',  icon: Clock },
 ]
 
 export default function FaceAttendance() {
   const { users, currentUser, roleId } = useAuth()
   const { toast, confirm } = useCrmUI()
-  const isAdmin = roleId === 'admin' || roleId === 'super-admin'
+  // Page hi sirf super-admin ke nav me hai; server bhi enroll par role check
+  // karta hai, isliye ye do-tarfa taala hai.
+  const isAdmin = roleId === 'super-admin' || roleId === 'admin'
 
   const [tab, setTab] = useState('kiosk')
   const [profiles, setProfiles] = useState([])
@@ -87,7 +94,7 @@ export default function FaceAttendance() {
     } catch (e) { toast(e.message || 'Delete nahi ho paya', 'error') }
   }
 
-  const visibleTabs = TABS.filter((t) => !t.adminOnly || isAdmin)
+  const visibleTabs = TABS
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="space-y-5">
@@ -142,10 +149,11 @@ export default function FaceAttendance() {
               <h3 className="text-[14.5px] font-extrabold text-slate-800">Kaise use karein</h3>
               <ol className="mt-3 space-y-2.5 text-[12.5px] font-medium text-slate-600">
                 {[
-                  'Ye screen darwaze par rakhi tablet/laptop par khuli rakho.',
+                  'Roz subah ek laptop par ye tab khula rakho (Super Admin login rahega).',
                   'Employee camera ke saamne aaye — chehre ka ghera hara ho jayega.',
                   'Do baar aankh jhapke — isse pata chalta hai ki asli insaan hai, photo nahi.',
-                  'Naam aur time screen par aa jayega. Shaam ko dobara aaye to Check-Out.',
+                  'Naam aur time screen par aayega, aur wahi attendance us employee ki Attendance me dikhne lagegi.',
+                  'Shaam ko dobara chehra dikhaye to Check-Out ho jayega (ghante bhi count honge).',
                 ].map((s, i) => (
                   <li key={i} className="flex gap-2.5">
                     <span className="grid h-5 w-5 shrink-0 place-items-center rounded-lg bg-brand-500/12 text-[10.5px] font-extrabold text-brand-600">

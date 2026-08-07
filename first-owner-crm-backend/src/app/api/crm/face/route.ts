@@ -41,6 +41,42 @@ const ATTENDANCE = "crm_attendance";
 const MIN_ANTISPOOF = 0.5;   // isse neeche = shayad photo/screen
 const MIN_LIVENESS = 0.5;    // isse neeche = zinda chehra nahi lagta
 
+/* Late aane ka rule — wahi jo manual Check-In par lagta hai (employeeRules.js).
+ * Face se aane par bhi lagna zaroori hai, warna log cut se bachne ke liye camera
+ * hi use karne lagenge. */
+const CUTOFF_LATE = 10 * 60 + 10;      // 10:10 — iske baad "late"
+const CUTOFF_HALFDAY = 10 * 60 + 20;   // 10:20 — iske baad Half Day
+
+/* Office ka timezone. Vercel UTC par chalta hai, isliye server ke apne ghante
+ * se 10:10 kabhi match nahi hota — dailyTaskRules.ts me bhi yahi dikkat thi. */
+const TZ = process.env.CRM_TIMEZONE || "Asia/Kolkata";
+
+/** Abhi ka office time — { hm: "10:04", minutes: 604, date: "2026-08-07" } */
+function officeNow() {
+  const d = new Date();
+  try {
+    const p = new Intl.DateTimeFormat("en-GB", {
+      timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hour12: false,
+    }).formatToParts(d);
+    const g = (t: string) => p.find((x) => x.type === t)?.value ?? "00";
+    const hh = g("hour") === "24" ? "00" : g("hour");
+    return {
+      hm: `${hh}:${g("minute")}`,
+      minutes: Number(hh) * 60 + Number(g("minute")),
+      date: `${g("year")}-${g("month")}-${g("day")}`,
+    };
+  } catch {
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    return {
+      hm: `${hh}:${mm}`,
+      minutes: d.getHours() * 60 + d.getMinutes(),
+      date: new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10),
+    };
+  }
+}
+
 type CrmUser = { id: string; name: string; username: string; role: string; status: string };
 
 const bad = (error: string, status = 400) =>
@@ -167,15 +203,17 @@ export async function POST(req: NextRequest) {
       const photoPath = b?.photo ? await uploadFacePhoto(String(b.photo), "checkin") : "";
 
       // ── attendance mark ────────────────────────────────────────────────
+      // Time SERVER ka hai (office timezone me) — laptop ka clock badal kar
+      // koi late ko on-time nahi bana sakta.
       const now = new Date();
-      const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const office = officeNow();
+      const today = office.date;
+      const hm = office.hm;
       const rows = await readAllAsync<any>(ATTENDANCE);
 
       // Aaj ki khuli shift (check-in ho chuka, check-out baaki)
       const open = rows.find((r) => String(r.assignedToId || r.userId) === String(user.id)
         && r.date === today && r.inTime && !r.outTime);
-
-      const hm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
       const meta = {
         faceScore: Number(match.score.toFixed(3)),
         facePhoto: photoPath,
@@ -188,7 +226,7 @@ export async function POST(req: NextRequest) {
       if (open) {
         // Dusri baar chehra dikhaya → CHECK-OUT
         const [ih, im] = String(open.inTime).split(":").map(Number);
-        const hours = Math.max(0, Math.round(((now.getHours() * 60 + now.getMinutes()) - (ih * 60 + im)) / 6) / 10);
+        const hours = Math.max(0, Math.round((office.minutes - (ih * 60 + im)) / 6) / 10);
         const next = rows.map((r) => r.id === open.id
           ? { ...r, outTime: hm, hours, checkOutMarkedAt: now.toISOString(), outFace: meta, updatedAt: now.toISOString() }
           : r);
@@ -200,16 +238,23 @@ export async function POST(req: NextRequest) {
       }
 
       // Pehli baar → CHECK-IN
+      // Wahi late rule jo manual Check-In par lagta hai — warna log cut se
+      // bachne ke liye sirf camera use karne lagte.
+      const lateIn = office.minutes > CUTOFF_LATE;
+      const halfDay = office.minutes > CUTOFF_HALFDAY;
+
       const row = {
         id: genId("attendance_"),
-        emp: user.name,
+        emp: user.name,                      // <- isi field se employee ko apni attendance dikhti hai
         assignedToId: String(user.id),
         userId: String(user.id),
         date: today,
         inTime: hm,
         outTime: "",
         hours: 0,
-        status: "Present",
+        status: halfDay ? "Half Day" : "Present",
+        lateIn,
+        autoHalfDay: halfDay,
         markedAt: now.toISOString(),
         inFace: meta,
         createdAt: now.toISOString(),
@@ -220,6 +265,7 @@ export async function POST(req: NextRequest) {
       return withCors(req, NextResponse.json({
         ok: true, action: "check-in", name: user.name, userId: user.id,
         time: hm, score: meta.faceScore, photo: photoPath,
+        lateIn, status: row.status,
       }));
     }
 
