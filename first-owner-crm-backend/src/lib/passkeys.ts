@@ -163,13 +163,23 @@ export async function deleteAllForUser(userId: string): Promise<number> {
   return removed;
 }
 
-/** User-agent se aasaan naam — "Windows Hello", "iPhone (Face ID)" waghairah. */
+/**
+ * User-agent se device ka naam.
+ *
+ * Sirf DEVICE ka naam — unlock ka tarika nahi. Pehle yahan "Windows (Hello)"
+ * aur "iPhone (Face ID)" likha jaata tha, jo galat-fehmi paida karta tha:
+ * label "Hello" kehta tha jabki asal me PIN laga hota tha. Kaunsa tarika laga
+ * — face, fingerprint ya PIN — ye server ko pata hi nahi chalta; wo faisla
+ * device khud karta hai apne hardware ke hisaab se (face ke liye IR camera
+ * chahiye, jo har laptop me nahi hota).
+ */
 export function deviceLabelFrom(ua: string): string {
   const s = String(ua || "");
-  if (/iPhone|iPad/i.test(s)) return "iPhone / iPad (Face ID)";
+  if (/iPhone/i.test(s)) return "iPhone";
+  if (/iPad/i.test(s)) return "iPad";
   if (/Android/i.test(s)) return "Android phone";
-  if (/Mac OS X|Macintosh/i.test(s)) return "Mac (Touch ID)";
-  if (/Windows/i.test(s)) return "Windows (Hello)";
+  if (/Mac OS X|Macintosh/i.test(s)) return "Mac";
+  if (/Windows/i.test(s)) return "Windows laptop";
   if (/Linux/i.test(s)) return "Linux device";
   return "Device";
 }

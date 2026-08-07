@@ -115,7 +115,7 @@ export default function PasskeySection() {
         <div className="min-w-0 flex-1">
           <h3 className="text-[15px] font-extrabold tracking-tight text-slate-800">Face / Fingerprint Login</h3>
           <p className="mt-0.5 text-[12px] font-medium text-slate-500">
-            Password type kiye bina login — Windows Hello, Face ID ya fingerprint se.
+            Password type kiye bina login — device khud pehchan leta hai.
           </p>
         </div>
         {rows.length > 0 && (
@@ -190,7 +190,7 @@ export default function PasskeySection() {
               onClick={() => { setAdding(true); setErr('') }}
               className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-brand-500/25 bg-brand-500/[0.06] px-5 py-3 text-[13.5px] font-extrabold text-brand-600 transition-colors hover:border-brand-500/50 hover:bg-brand-500/12"
             >
-              <Plus size={16} /> Is device par Face Login chalu karo
+              <Plus size={16} /> Naya device jodo (laptop ya phone)
             </motion.button>
           ) : (
             <div className="rounded-2xl border border-slate-200/70 bg-white/60 p-4">
@@ -243,11 +243,32 @@ export default function PasskeySection() {
         </div>
       )}
 
-      <p className="mt-3.5 flex items-start gap-1.5 text-[11px] font-medium leading-relaxed text-slate-400">
+      {/* Kaunsa tarika milega — ye device ka hardware decide karta hai, CRM nahi.
+          Bina iske log sochte hain ki "face" option kahin chhupa hua hai. */}
+      <div className="mt-4 rounded-2xl border border-slate-200/70 bg-white/50 p-3.5">
+        <p className="text-[11.5px] font-extrabold uppercase tracking-wide text-slate-500">
+          Kis device par kya milega
+        </p>
+        <div className="mt-2 space-y-1.5 text-[11.5px] font-medium text-slate-600">
+          <p className="flex gap-2">
+            <Smartphone size={14} className="mt-0.5 shrink-0 text-brand-500" />
+            <span><b className="font-bold text-slate-700">Phone</b> — Face ID / face unlock ya fingerprint.
+              Laptop par QR aayega, phone se scan karke chehra dikha do.</span>
+          </p>
+          <p className="flex gap-2">
+            <Laptop size={14} className="mt-0.5 shrink-0 text-brand-500" />
+            <span><b className="font-bold text-slate-700">Laptop</b> — face tabhi jab usme
+              <b className="font-bold text-slate-700"> IR camera</b> ho (Windows Hello ki zarurat).
+              Normal webcam se face nahi hota. Fingerprint reader ho to wo chalega, warna PIN.</span>
+          </p>
+        </div>
+      </div>
+
+      <p className="mt-3 flex items-start gap-1.5 text-[11px] font-medium leading-relaxed text-slate-400">
         <ShieldCheck size={13} className="mt-0.5 shrink-0 text-brand-400" />
-        Aapka face / fingerprint server par kabhi nahi jata — wo device ke security chip me hi
-        rehta hai. Server ke paas sirf ek public key hoti hai. Password se login hamesha chalta
-        rahega, isliye device kho jaye to bhi aap bahar nahi honge.
+        Face, fingerprint ya PIN — kuch bhi ho, wo server par kabhi nahi jata. Sab device ke
+        security chip me hi rehta hai; server ke paas sirf ek public key hoti hai. Password se
+        login hamesha chalta rahega, isliye device kho jaye to bhi aap bahar nahi honge.
       </p>
     </motion.div>
   )
