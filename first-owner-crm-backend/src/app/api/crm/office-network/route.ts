@@ -10,7 +10,7 @@
 // gaya. Logic src/lib/officeNetwork.ts me hai.
 // ─────────────────────────────────────────────────────────────────────────────
 import { NextRequest, NextResponse } from "next/server";
-import { readAll } from "@/lib/db";
+import { readAllAsync } from "@/lib/db";
 import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
 import {
   addIp, updateIp, deleteIp, listIps, readConfig, writeConfig,
@@ -29,19 +29,20 @@ export async function OPTIONS(req: NextRequest) {
 
 // Config badalne ka haq sirf super-admin ko (User Management wahi khol sakta hai).
 // Role hamesha SERVER pe verify hota hai — browser ka bheja role nahi maanta.
-function isSuperAdmin(actorId: string): boolean {
+async function isSuperAdmin(actorId: string): Promise<boolean> {
   if (!actorId) return false;
-  const u = readAll<any>("crm_users").find((x) => String(x.id) === String(actorId));
+  const users = await readAllAsync<any>("crm_users");
+  const u = users.find((x) => String(x.id) === String(actorId));
   return !!u && u.role === "super-admin" && u.status === "Active";
 }
 
 // Whitelist + current IP ka snapshot (admin panel isi se render hota hai).
-function snapshot(req: NextRequest) {
+async function snapshot(req: NextRequest) {
   const ip = getClientIp(req);
-  const rules = activeRules();
+  const rules = await activeRules();
   return {
-    config: readConfig(),
-    entries: listIps(),
+    config: await readConfig(),
+    entries: await listIps(),
     envEntries: envRules(),            // .env se aaye rules (UI me read-only)
     myIp: ip,
     myIpIsPrivate: isPrivateIp(ip),
@@ -53,7 +54,7 @@ function snapshot(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   if (!authed(req)) return withCors(req, bad("unauthorized", 401));
-  return withCors(req, NextResponse.json({ ok: true, ...snapshot(req) }));
+  return withCors(req, NextResponse.json({ ok: true, ...(await snapshot(req)) }));
 }
 
 export async function POST(req: NextRequest) {
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
     // ── Public-ish check: login screen / session restore isse poochta hai ────
     // Koi data leak nahi hota — sirf "allowed hai ya nahi" + caller ka apna IP.
     if (op === "check") {
-      const v = checkOfficeNetwork(req, String(b?.role || ""));
+      const v = await checkOfficeNetwork(req, String(b?.role || ""));
       return withCors(req, NextResponse.json({
         ok: true,
         allowed: v.ok,
@@ -78,11 +79,11 @@ export async function POST(req: NextRequest) {
 
     // ── Ab aage sab admin-only ───────────────────────────────────────────────
     const actorId = String(b?.actorId || "");
-    if (!isSuperAdmin(actorId)) return withCors(req, bad("unauthorized", 403));
+    if (!(await isSuperAdmin(actorId))) return withCors(req, bad("unauthorized", 403));
 
     if (op === "create") {
-      const row = addIp(b?.entry || {}, actorId);
-      return withCors(req, NextResponse.json({ ok: true, entry: row, ...snapshot(req) }));
+      const row = await addIp(b?.entry || {}, actorId);
+      return withCors(req, NextResponse.json({ ok: true, entry: row, ...(await snapshot(req)) }));
     }
 
     // "Add current IP" — office se khol kar ek click me apna public IP whitelist.
@@ -91,24 +92,24 @@ export async function POST(req: NextRequest) {
       if (!ip) return withCors(req, bad("Aapka IP detect nahi ho paya."));
       if (isPrivateIp(ip))
         return withCors(req, bad("Abhi aap local network (LAN) se khol rahe ho — public IP nahi mila. Ye office ke internet se, live site pe karo."));
-      const row = addIp({ label: String(b?.label || "Office (current IP)"), value: ip }, actorId);
-      return withCors(req, NextResponse.json({ ok: true, entry: row, ...snapshot(req) }));
+      const row = await addIp({ label: String(b?.label || "Office (current IP)"), value: ip }, actorId);
+      return withCors(req, NextResponse.json({ ok: true, entry: row, ...(await snapshot(req)) }));
     }
 
     if (op === "update") {
-      const row = updateIp(String(b?.id || ""), b?.entry || {});
-      return withCors(req, NextResponse.json({ ok: true, entry: row, ...snapshot(req) }));
+      const row = await updateIp(String(b?.id || ""), b?.entry || {});
+      return withCors(req, NextResponse.json({ ok: true, entry: row, ...(await snapshot(req)) }));
     }
 
     if (op === "delete") {
-      if (!deleteIp(String(b?.id || ""))) return withCors(req, bad("not found", 404));
-      return withCors(req, NextResponse.json({ ok: true, ...snapshot(req) }));
+      if (!(await deleteIp(String(b?.id || "")))) return withCors(req, bad("not found", 404));
+      return withCors(req, NextResponse.json({ ok: true, ...(await snapshot(req)) }));
     }
 
     if (op === "config") {
-      writeConfig(b?.config || {}, actorId);
+      await writeConfig(b?.config || {}, actorId);
       // snapshot() config ko dobara disk se padhta hai — wahi client ko jaata hai.
-      return withCors(req, NextResponse.json({ ok: true, ...snapshot(req) }));
+      return withCors(req, NextResponse.json({ ok: true, ...(await snapshot(req)) }));
     }
 
     return withCors(req, bad("bad request"));

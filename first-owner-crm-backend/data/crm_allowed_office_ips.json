@@ -1,5 +1,23 @@
 [
   {
+    "id": "ip_office_223_235_152_12",
+    "label": "Airtel_FIRST Owner Wi-Fi (223.235.152.12)",
+    "value": "223.235.152.12",
+    "status": "Active",
+    "note": "Current public IPv4 — 7 Aug 2026",
+    "createdAt": "2026-08-07T04:46:55.946Z",
+    "createdBy": "user_super_harsh"
+  },
+  {
+    "id": "ip_office_223_235_subnet",
+    "label": "Airtel_FIRST Owner Wi-Fi Subnet (223.235.*)",
+    "value": "223.235.*",
+    "status": "Active",
+    "note": "Airtel block — IP rotate ho to bhi login chalta rahe",
+    "createdAt": "2026-08-07T04:46:55.946Z",
+    "createdBy": "user_super_harsh"
+  },
+  {
     "id": "ip_airtel_110_226_114_46",
     "label": "Airtel_FIRST Owner Wi-Fi (110.226.114.46)",
     "value": "110.226.114.46",

@@ -124,7 +124,7 @@ export async function POST(req: NextRequest) {
       // roles (default: employee) pe lagta hai — admin/super-admin exempt hain.
       // Feature OFF ho ya koi office IP set na ho to verdict hamesha ok=true,
       // isliye purana login flow waisa ka waisa chalta hai.
-      const net = checkOfficeNetwork(req, u.role);
+      const net = await checkOfficeNetwork(req, u.role);
       if (!net.ok) {
         // Blocked attempt bhi history me — kis IP se koshish hui, ye pata rahe.
         try {

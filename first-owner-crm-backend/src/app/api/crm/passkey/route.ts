@@ -201,7 +201,7 @@ export async function POST(req: NextRequest) {
       await bumpPasskey(stored.credentialId, v.authenticationInfo.newCounter);
 
       // Office-network rule passkey pe bhi utna hi lagta hai jitna password pe.
-      const net = checkOfficeNetwork(req, user.role);
+      const net = await checkOfficeNetwork(req, user.role);
       if (!net.ok) {
         try {
           const hist = await readAllAsync<any>("crm_login_history");

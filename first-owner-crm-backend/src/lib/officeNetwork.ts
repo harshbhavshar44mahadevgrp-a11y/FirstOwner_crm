@@ -22,7 +22,11 @@
 //   ⚠️ Never import this from a client component (it reaches node:fs via db.ts).
 // ─────────────────────────────────────────────────────────────────────────────
 import type { NextRequest } from "next/server";
-import { readAll, writeAll, genId } from "./db";
+// readAllAsync/writeAllAsync — sync readAll Supabase se nahi padhta, aur Vercel
+// par wahi ek durable jagah hai. Isi wajah se "Add current IP" production me
+// chup-chaap bekaar tha: IP Supabase me chala jaata tha par wapas kabhi load
+// nahi hota tha, isliye whitelist hamesha purani committed file wali hi rehti.
+import { readAllAsync, writeAllAsync, genId } from "./db";
 
 /* ── storage keys (db.ts ke ALLOWED set me registered hain) ───────────────── */
 export const OFFICE_IPS_COL = "crm_allowed_office_ips";   // whitelist rows
@@ -248,36 +252,37 @@ function sanitizeConfig(raw: any): OfficeNetConfig {
   };
 }
 
-export function readConfig(): OfficeNetConfig {
+export async function readConfig(): Promise<OfficeNetConfig> {
   try {
-    const row = readAll<any>(OFFICE_CONFIG_COL).find((r) => String(r?.id) === "config");
+    const rows = await readAllAsync<any>(OFFICE_CONFIG_COL);
+    const row = rows.find((r) => String(r?.id) === "config");
     return row ? sanitizeConfig(row) : { ...DEFAULT_CONFIG };
   } catch {
     return { ...DEFAULT_CONFIG };
   }
 }
 
-export function writeConfig(patch: Partial<OfficeNetConfig>, by?: string): OfficeNetConfig {
-  const next = sanitizeConfig({ ...readConfig(), ...patch });
-  writeAll(OFFICE_CONFIG_COL, [
+export async function writeConfig(patch: Partial<OfficeNetConfig>, by?: string): Promise<OfficeNetConfig> {
+  const next = sanitizeConfig({ ...(await readConfig()), ...patch });
+  await writeAllAsync(OFFICE_CONFIG_COL, [
     { id: "config", ...next, updatedAt: new Date().toISOString(), updatedBy: by || "" },
   ]);
   return next;
 }
 
 /* ── whitelist CRUD ───────────────────────────────────────────────────────── */
-export function listIps(): OfficeIpRow[] {
+export async function listIps(): Promise<OfficeIpRow[]> {
   try {
-    return readAll<OfficeIpRow>(OFFICE_IPS_COL);
+    return await readAllAsync<OfficeIpRow>(OFFICE_IPS_COL);
   } catch {
     return [];
   }
 }
 
-export function addIp(input: Partial<OfficeIpRow>, by?: string): OfficeIpRow {
+export async function addIp(input: Partial<OfficeIpRow>, by?: string): Promise<OfficeIpRow> {
   const value = String(input.value || "").trim();
   if (!isValidRule(value)) throw new Error("IP / range sahi format me nahi hai.");
-  const rows = listIps();
+  const rows = await listIps();
   if (rows.some((r) => r.value.toLowerCase() === value.toLowerCase()))
     throw new Error("Ye IP pehle se list me hai.");
   const row: OfficeIpRow = {
@@ -289,12 +294,12 @@ export function addIp(input: Partial<OfficeIpRow>, by?: string): OfficeIpRow {
     createdAt: new Date().toISOString(),
     createdBy: by || "",
   };
-  writeAll(OFFICE_IPS_COL, [row, ...rows]);
+  await writeAllAsync(OFFICE_IPS_COL, [row, ...rows]);
   return row;
 }
 
-export function updateIp(id: string, patch: Partial<OfficeIpRow>): OfficeIpRow {
-  const rows = listIps();
+export async function updateIp(id: string, patch: Partial<OfficeIpRow>): Promise<OfficeIpRow> {
+  const rows = await listIps();
   const i = rows.findIndex((r) => String(r.id) === String(id));
   if (i === -1) throw new Error("not found");
   const next: OfficeIpRow = { ...rows[i] };
@@ -309,15 +314,15 @@ export function updateIp(id: string, patch: Partial<OfficeIpRow>): OfficeIpRow {
     next.value = v;
   }
   rows[i] = next;
-  writeAll(OFFICE_IPS_COL, rows);
+  await writeAllAsync(OFFICE_IPS_COL, rows);
   return next;
 }
 
-export function deleteIp(id: string): boolean {
-  const rows = listIps();
+export async function deleteIp(id: string): Promise<boolean> {
+  const rows = await listIps();
   const next = rows.filter((r) => String(r.id) !== String(id));
   if (next.length === rows.length) return false;
-  writeAll(OFFICE_IPS_COL, next);
+  await writeAllAsync(OFFICE_IPS_COL, next);
   return true;
 }
 
@@ -338,14 +343,14 @@ export type OfficeNetVerdict = {
 };
 
 // Sab active rules — DB (Active rows) + .env wale.
-export function activeRules(): string[] {
-  const fromDb = listIps().filter((r) => r.status !== "Inactive").map((r) => r.value);
+export async function activeRules(): Promise<string[]> {
+  const fromDb = (await listIps()).filter((r) => r.status !== "Inactive").map((r) => r.value);
   return [...envRules(), ...fromDb].filter(Boolean);
 }
 
-export function checkOfficeNetwork(req: NextRequest, role?: string): OfficeNetVerdict {
+export async function checkOfficeNetwork(req: NextRequest, role?: string): Promise<OfficeNetVerdict> {
   const ip = getClientIp(req);
-  const cfg = readConfig();
+  const cfg = await readConfig();
   const roleId = String(role || "").toLowerCase();
 
   // 1) Sirf wahi role jo config me chuna gaya ho. admin / super-admin us list me
@@ -380,7 +385,7 @@ export function checkOfficeNetwork(req: NextRequest, role?: string): OfficeNetVe
   }
 
   // 5) Koi active rule set hi nahi -> allow (feature abhi setup nahi hua)
-  const rules = activeRules();
+  const rules = await activeRules();
   if (!rules.length) {
     return { ok: true, ip, enforced: true, reason: "no-rules" };
   }
