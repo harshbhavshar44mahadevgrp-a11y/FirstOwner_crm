@@ -10,6 +10,8 @@ import CountUp from '../components/CountUp'
 // [NEW] Office Network Login Restriction ka config panel (Super Admin only page)
 import OfficeNetworkPanel from '../components/network/OfficeNetworkPanel'
 import Select from '../components/ui/Select'
+import UserAvatar from '../components/ui/UserAvatar'
+import PhotoPicker from '../components/ui/PhotoPicker'
 import { apiCreate } from '../lib/crmApi'
 
 const roleBadge = (roleId) => ROLES[roleId]?.badge || 'from-slate-500 to-slate-600'
@@ -82,6 +84,18 @@ function UserFormModal({ open, mode, initial, onSave, onClose, usernameTaken }) 
             </div>
 
             <div className="scroll-area flex-1 overflow-y-auto p-5">
+              {/* Photo — sabse upar, kyunki list me yahi sabse pehle dikhti hai */}
+              <div className="mb-4 rounded-2xl border border-slate-200/70 bg-white/40 p-4">
+                <PhotoPicker
+                  value={form.photo || ''}
+                  name={form.name}
+                  role={form.role}
+                  uploadedBy={form.username || form.name || ''}
+                  onChange={(url) => set('photo')(url)}
+                  onError={setErr}
+                />
+              </div>
+
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <Field label="Full Name" icon={User}>
                   <div className="field flex items-center rounded-xl px-3 py-2.5"><input value={form.name} onChange={(e) => set('name')(e.target.value)} placeholder="Full name" className={inputCls} /></div>
@@ -185,7 +199,7 @@ function ConfirmDelete({ user, onCancel, onConfirm }) {
   )
 }
 
-const emptyUser = { name: '', username: '', password: '', role: 'employee', status: 'Active', mobile: '', email: '' }
+const emptyUser = { name: '', username: '', password: '', role: 'employee', status: 'Active', mobile: '', email: '', photo: '' }
 
 export default function UserManagement() {
   const { users, currentUser, addUser, updateUser, deleteUser } = useAuth()
@@ -326,9 +340,7 @@ export default function UserManagement() {
                       <div className={`${COLS} grid items-center gap-3`}>
                         {/* User */}
                         <div className="flex items-center gap-2.5">
-                          <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br ${roleBadge(u.role)} text-[13px] font-bold text-white shadow-sm`}>
-                            {u.name.charAt(0).toUpperCase()}
-                          </div>
+                          <UserAvatar user={u} size="md" className="!rounded-full" />
                           <div className="min-w-0">
                             <p className="truncate text-[13.5px] font-bold text-slate-800">{u.name} {isSelf && <span className="text-[10px] font-bold text-brand-500">(You)</span>}</p>
                             <p className="truncate text-[11px] font-medium text-slate-400">{u.email || u.mobile || '—'}</p>

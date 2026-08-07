@@ -1,3 +1,4 @@
+import { authHeaders } from './session'
 // ─────────────────────────────────────────────────────────────────────────────
 // profileApi.js — team-member "Website Profile" bridge to the main First Owner website
 // (/api/crm-profile), same server-backed pattern as blogApi.js.
@@ -15,7 +16,7 @@ const url = (path) => `${BASE}/api/crm-profile${path}`
 async function call(body) {
   const res = await fetch(url(''), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-crm-key': KEY },
+    headers: { 'Content-Type': 'application/json', 'x-crm-key': KEY, ...authHeaders() },
     body: JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
@@ -49,7 +50,7 @@ export async function listProfiles({ status, authorId } = {}) {
   if (status) qs.set('status', status)
   if (authorId !== undefined && authorId !== null && authorId !== '') qs.set('authorId', String(authorId))
   const res = await fetch(url(qs.toString() ? `?${qs}` : ''), {
-    headers: { 'x-crm-key': KEY },
+    headers: { 'x-crm-key': KEY, ...authHeaders() },
     cache: 'no-store',
   })
   const data = await res.json().catch(() => ({}))

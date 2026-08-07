@@ -2,8 +2,10 @@ import { createContext, useContext, useState, useCallback, useMemo, useEffect } 
 import { ROLES, roleCanAccess, roleCanAccessTab, filterTabsForRole } from '../data/roles'
 import { clearOnceFlags } from '../lib/oncePerLogin'
 import {
-  apiLogin, apiListUsers, apiSeedUsers, apiCreateUser, apiUpdateUser, apiDeleteUser,
+  apiLogin, apiLogout, apiListUsers, apiSeedUsers, apiCreateUser, apiUpdateUser, apiDeleteUser,
 } from '../lib/authApi'
+// [NEW] Face / Fingerprint login — asli verify device ke security chip me hota hai.
+import { loginWithPasskey } from '../lib/passkeyApi'
 // [NEW] Office Network Login Restriction — saved session bhi office network se
 // hi restore ho (warna employee ghar ja kar purani session use kar leta).
 import { apiOfficeNetCheck, OFFICE_NETWORK_DENIED_MESSAGE } from '../lib/officeNetworkApi'
@@ -97,9 +99,28 @@ export function AuthProvider({ children }) {
     }
   }, [refreshUsers])
 
+  /* [NEW] Face / Fingerprint se login — username-password kuch nahi.
+   * Device Windows Hello / Face ID se employee ko pehchanta hai aur server ka
+   * bheja challenge sign karta hai; server signature verify karke session deta
+   * hai. Office-network rule yahan bhi utna hi lagta hai. */
+  const loginPasskey = useCallback(async () => {
+    try {
+      const u = await loginWithPasskey()
+      setNetworkNotice('')
+      setCurrentUser(u)
+      try { localStorage.setItem(SESSION_KEY, String(u.id)) } catch { /* ignore */ }
+      refreshUsers()
+      return { ok: true }
+    } catch (e) {
+      return { ok: false, error: e.message || 'Face login nahi ho paya' }
+    }
+  }, [refreshUsers])
+
   const logout = useCallback(() => {
     setCurrentUser(null)
     try { localStorage.removeItem(SESSION_KEY) } catch { /* ignore */ }
+    // Server par bhi session khatam ho — warna chura hua token 12 ghante chalta.
+    apiLogout()
     // "Ek login me ek baar" wale popups agli login me phir dikh sakein
     clearOnceFlags()
   }, [])
@@ -194,6 +215,7 @@ export function AuthProvider({ children }) {
     networkNotice,          // [NEW] office-network block message (Login screen)
     clearNetworkNotice: () => setNetworkNotice(''),
     login,
+    loginPasskey,           // [NEW] Face / Fingerprint login
     logout,
     addUser,
     updateUser,
@@ -204,7 +226,7 @@ export function AuthProvider({ children }) {
     // step, Staff Management ke tab, Special Group ke tab).
     canAccessTab: (pageId, tabId) => roleCanAccessTab(roleId, pageId, tabId),
     filterTabs: (pageId, tabs) => filterTabsForRole(roleId, pageId, tabs),
-  }), [users, currentUser, roleId, ready, authError, networkNotice, login, logout, addUser, updateUser, deleteUser, refreshUsers])
+  }), [users, currentUser, roleId, ready, authError, networkNotice, login, loginPasskey, logout, addUser, updateUser, deleteUser, refreshUsers])
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }

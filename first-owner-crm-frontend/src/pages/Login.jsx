@@ -1,26 +1,51 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'motion/react'
 import {
-  User, Lock, ArrowRight, Eye, EyeOff, ShieldCheck, Wifi,
+  User, Lock, ArrowRight, Eye, EyeOff, ShieldCheck, Wifi, ScanFace,
   BarChart3, FileText, MessageSquare, ShieldAlert, Sparkles, CheckCircle2, Globe, HelpCircle
 } from 'lucide-react'
 import { useAuth } from '../context/Auth'
 import { LogoMark } from '../components/Logo'
 import RoleSelect from '../components/ui/RoleSelect'
 import { apiOfficeNetCheck, OFFICE_NETWORK_DENIED_MESSAGE } from '../lib/officeNetworkApi'
+import { supportsPasskey, anyPasskeysExist } from '../lib/passkeyApi'
 
 export default function Login() {
-  const { login, networkNotice, clearNetworkNotice } = useAuth()
+  const { login, loginPasskey, networkNotice, clearNetworkNotice } = useAuth()
   const [selectedRole, setSelectedRole] = useState('')
   const [creds, setCreds] = useState({ user: '', pass: '' })
   const [showPass, setShowPass] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [blockedIp, setBlockedIp] = useState('')
+  // [NEW] Face / Fingerprint login — button tabhi jab browser support kare AUR
+  // kisi ne apni passkey register ki ho (warna khali button confuse karta hai).
+  const [canPasskey, setCanPasskey] = useState(false)
+  const [pkLoading, setPkLoading] = useState(false)
 
   useEffect(() => {
     if (networkNotice) { setError(networkNotice); showMyIp() }
   }, [networkNotice])
+
+  useEffect(() => {
+    let dead = false
+    ;(async () => {
+      if (!supportsPasskey()) return
+      const any = await anyPasskeysExist()
+      if (!dead) setCanPasskey(any)
+    })()
+    return () => { dead = true }
+  }, [])
+
+  const passkeySignIn = async () => {
+    setError(''); setBlockedIp(''); setPkLoading(true)
+    const res = await loginPasskey()
+    if (!res.ok) {
+      setError(res.error || 'Face login nahi ho paya')
+      if (String(res.error || '').startsWith(OFFICE_NETWORK_DENIED_MESSAGE)) showMyIp()
+      setPkLoading(false)
+    }
+  }
 
   const showMyIp = async () => {
     try {
@@ -251,7 +276,7 @@ export default function Login() {
                       className="rounded-2xl bg-rose-500/10 p-3.5 text-[12.5px] font-bold text-rose-700 border border-rose-500/20 shadow-sm"
                     >
                       <p>{error}</p>
-                      {error === OFFICE_NETWORK_DENIED_MESSAGE && (
+                      {error.startsWith(OFFICE_NETWORK_DENIED_MESSAGE) && (
                         <p className="mt-1.5 flex items-center gap-1.5 text-[11.5px] font-semibold text-rose-600">
                           <Wifi size={13} />
                           Office Wi-Fi se connect karke dobara try karo
@@ -282,6 +307,42 @@ export default function Login() {
                       </>
                     )}
                   </motion.button>
+
+                  {/* [NEW] Face / Fingerprint login — password type kiye bina */}
+                  {canPasskey && (
+                    <div className="space-y-3 pt-1">
+                      <div className="flex items-center gap-3">
+                        <span className="h-px flex-1 bg-slate-300/60" />
+                        <span className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-slate-400">ya</span>
+                        <span className="h-px flex-1 bg-slate-300/60" />
+                      </div>
+
+                      <motion.button
+                        type="button"
+                        onClick={passkeySignIn}
+                        disabled={pkLoading || loading}
+                        whileHover={{ y: -2, scale: 1.01 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="flex w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-[#2D6795]/25 bg-white px-6 py-3.5 text-[14.5px] font-extrabold text-[#1C4364] shadow-sm transition-all hover:border-[#2D6795]/50 hover:bg-[#2D6795]/[0.04] disabled:opacity-50"
+                      >
+                        {pkLoading ? (
+                          <>
+                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#2D6795]/30 border-t-[#2D6795]" />
+                            Verify ho raha hai…
+                          </>
+                        ) : (
+                          <>
+                            <ScanFace size={19} />
+                            Face / Fingerprint se Login
+                          </>
+                        )}
+                      </motion.button>
+
+                      <p className="text-center text-[11px] font-medium text-slate-400">
+                        Pehle apne device par ye chalu karna hoga — My Profile → Face Login
+                      </p>
+                    </div>
+                  )}
                 </form>
 
                 {/* Security Helper Note */}

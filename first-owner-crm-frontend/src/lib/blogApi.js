@@ -1,3 +1,4 @@
+import { authHeaders } from './session'
 // blogApi.js — server-backed blog engine with resilient fallback
 const BASE = import.meta.env.VITE_API_BASE || ''
 const KEY = import.meta.env.VITE_CRM_API_KEY || 'first-owner-crm-secret-key-2026'
@@ -38,7 +39,7 @@ function saveLocalBlogs(list) {
 async function call(body) {
   const res = await fetch(url(''), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-crm-key': KEY },
+    headers: { 'Content-Type': 'application/json', 'x-crm-key': KEY, ...authHeaders() },
     body: JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
@@ -129,7 +130,7 @@ export async function listBlogs({ status, authorId } = {}) {
     if (status) qs.set('status', status)
     if (authorId !== undefined && authorId !== null && authorId !== '') qs.set('authorId', String(authorId))
     const res = await fetch(url(qs.toString() ? `?${qs}` : ''), {
-      headers: { 'x-crm-key': KEY },
+      headers: { 'x-crm-key': KEY, ...authHeaders() },
       cache: 'no-store',
     })
     const data = await res.json().catch(() => ({}))

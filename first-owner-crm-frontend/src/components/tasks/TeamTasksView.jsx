@@ -15,7 +15,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { motion } from 'motion/react'
 import {
   ListTodo, CheckCircle2, Clock, AlertTriangle, CalendarDays, Eye, Check,
-  Pencil, Trash2, Repeat, UserX, BadgeCheck, Users, Plus,
+  Pencil, Trash2, Repeat, UserX, BadgeCheck, Users, Plus, Award,
 } from 'lucide-react'
 import StatCards from '../staff/StatCards'
 import StaffTable from '../staff/StaffTable'
@@ -28,13 +28,14 @@ import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useCrmUI } from '../../context/CrmUI'
 import { useAuth } from '../../context/Auth'
 import { exportCSV } from '../../lib/exportCSV'
+import { mediaSrc } from '../../lib/mediaApi'
 import {
   decorateTask, taskStats, priorityTone, statusTone, reviewTone, isSubmitted,
-  assignableUsers, pendingDailyRepeats, repeatPayload,
+  assignableUsers, pendingDailyRepeats, repeatPayload, taskTypeTone,
   todayISO, timeLabel, TASK_DUE_DEFAULT,
 } from '../../lib/dailyTaskRules'
 
-const GRID = 'grid-cols-[1.2fr_1.4fr_0.7fr_0.8fr_0.8fr_0.8fr_1fr]'
+const GRID = 'grid-cols-[1.1fr_1.5fr_0.7fr_0.6fr_0.8fr_0.8fr_0.7fr_0.9fr]'
 
 /* Admin ka review form */
 const REVIEW_FIELDS = [
@@ -47,6 +48,8 @@ const EXPORT_COLS = [
   { key: 'assignedTo', label: 'Employee' },
   { key: 'date', label: 'Date' },
   { key: 'title', label: 'Kaam' },
+  { key: 'taskType', label: 'Kaam ka Type' },
+  { key: 'points', label: 'Point' },
   { key: 'priority', label: 'Priority' },
   { key: 'dueTime', label: 'Due Time' },
   { key: 'status', label: 'Status' },
@@ -64,7 +67,7 @@ const EXPORT_COLS = [
 export default function TeamTasksView() {
   const { toast, confirm, setExporter } = useCrmUI()
   const { rows: allRows, add, update, remove, loading } = useCrmCollection('daily_tasks')
-  const { users, currentUser, roleId } = useAuth()
+  const { users, currentUser, roleId, updateUser } = useAuth()
 
   const [date, setDate] = useState(todayISO())
   const [emp, setEmp] = useState('')          // employee filter
@@ -101,6 +104,8 @@ export default function TeamTasksView() {
       icon: Clock, grad: 'from-amber-500 to-orange-500', glow: 'rgba(179,154,99,0.32)' },
     { id: 'review',  label: 'Review Pending', value: stats.reviewPending,
       icon: AlertTriangle, grad: 'from-rose-500 to-pink-500', glow: 'rgba(244,63,94,0.32)' },
+    { id: 'points',  label: 'Point (mile / diye)', value: `${stats.pointsEarned}/${stats.points}`,
+      icon: Award, grad: 'from-amber-500 to-orange-500', glow: 'rgba(179,154,99,0.32)' },
   ]
 
   useEffect(() => {
@@ -112,10 +117,12 @@ export default function TeamTasksView() {
     const map = new Map()
     dayRows.forEach((r) => {
       const k = r.assignedTo || '—'
-      const rec = map.get(k) || { name: k, total: 0, done: 0, late: 0 }
+      const rec = map.get(k) || { name: k, total: 0, done: 0, late: 0, points: 0, earned: 0 }
       rec.total += 1
       if (isSubmitted(r)) rec.done += 1
       if (r.late) rec.late += 1
+      rec.points += Number(r.points) || 0
+      if (r.status === 'Approved') rec.earned += Number(r.points) || 0
       map.set(k, rec)
     })
     return [...map.values()].sort((a, b) => a.name.localeCompare(b.name))
@@ -130,17 +137,49 @@ export default function TeamTasksView() {
   /* Roz wale kaam jo is din ke liye abhi banaye nahi gaye */
   const repeats = useMemo(() => pendingDailyRepeats(data, date), [data, date])
 
+  /* Row ke employee ki photo — id se, na mile to naam se (purani rows ke liye). */
+  const photoOf = useMemo(() => {
+    const byId = new Map()
+    const byName = new Map()
+    ;(users || []).forEach((u) => {
+      if (!u?.photo) return
+      byId.set(String(u.id), u.photo)
+      byName.set(String(u.name || '').trim().toLowerCase(), u.photo)
+    })
+    return (row) => mediaSrc(
+      byId.get(String(row?.assignedToId || '')) ||
+      byName.get(String(row?.assignedTo || '').trim().toLowerCase()) || '',
+    )
+  }, [users])
+
+  /* Pichle 5 alag-alag kaam ke title — modal me ek-click chips ban jaate hain,
+   * taaki roz ka wahi kaam dobara type na karna pade. */
+  const recentTitles = useMemo(() => {
+    const seen = new Set()
+    const out = []
+    ;[...data]
+      .sort((a, b) => String(b.createdAt || b.date || '').localeCompare(String(a.createdAt || a.date || '')))
+      .forEach((r) => {
+        const t = String(r.title || '').trim()
+        const k = t.toLowerCase()
+        if (t && !seen.has(k)) { seen.add(k); out.push(t) }
+      })
+    return out.slice(0, 5)
+  }, [data])
+
   /* ---- assign / edit ---- */
   const saveAssign = async (v) => {
-    const title = String(v.title || '').trim()
-    if (!title) return toast('Kaam ka title likho', 'error')
+    const sharedTitle = String(v.title || '').trim()
 
     // Edit — sirf ek row badalti hai
     if (assign?.mode === 'edit') {
+      if (!sharedTitle) return toast('Kaam ka title likho', 'error')
       try {
         await update(assign.initial.id, {
-          title,
+          title: sharedTitle,
           details: String(v.details || '').trim(),
+          taskType: v.taskType || '',
+          points: Number(v.points) || 0,
           date: v.date || todayISO(),
           dueTime: v.dueTime || TASK_DUE_DEFAULT,
           priority: v.priority || 'Medium',
@@ -153,24 +192,32 @@ export default function TeamTasksView() {
       return
     }
 
-    const people = v.assignees || []
-    if (!people.length) return toast('Kam se kam ek banda chuno', 'error')
+    // "Har ek ko alag kaam" mode me har assignee apna title leke aata hai;
+    // "Sabko ek hi kaam" mode me sab par wahi shared title lagta hai.
+    const people = (v.assignees || [])
+      .map((u) => ({ ...u, taskTitle: String(u.title ?? sharedTitle).trim() }))
+      .filter((u) => u.taskTitle)
+    if (!people.length) return toast('Kaam likho aur kam se kam ek banda chuno', 'error')
 
     setBusy(true)
     try {
       for (const u of people) {
         await add({
-          title,
-          details: String(v.details || '').trim(),
+          title: u.taskTitle,
+          // Har field pehle assignee ki apni setting dekhta hai ("har ek ko alag
+          // kaam" wala page), na mile to shared setting.
+          details: String(u.details ?? v.details ?? '').trim(),
+          taskType: u.taskType || v.taskType || '',
+          points: Number(u.points ?? v.points) || 0,
           assignedTo: u.name,
           assignedToId: String(u.id),
           assignedToRole: u.role,
           assignedBy: currentUser?.name || '',
           assignedByRole: roleId || '',
           date: v.date || todayISO(),
-          dueTime: v.dueTime || TASK_DUE_DEFAULT,
-          priority: v.priority || 'Medium',
-          estHours: Number(v.estHours) || 0,
+          dueTime: u.dueTime || v.dueTime || TASK_DUE_DEFAULT,
+          priority: u.priority || v.priority || 'Medium',
+          estHours: Number(u.estHours ?? v.estHours) || 0,
           repeat: v.repeat || 'once',
           status: 'Pending',
           progress: 0,
@@ -183,8 +230,24 @@ export default function TeamTasksView() {
       }
       setAssign(null)
       setDate(v.date || todayISO())
-      toast(`${people.length} logon ko kaam assign ho gaya`, 'success')
+      toast(
+        people.length === 1
+          ? `${people[0].name} ko kaam assign ho gaya`
+          : `${people.length} logon ko kaam assign ho gaya`,
+        'success',
+      )
     } catch (e) { toast(e.message, 'error') } finally { setBusy(false) }
+  }
+
+  /* Assign modal ke hero se employee ki photo lagti hai — user row par save
+   * hoti hai, isliye poore CRM me turant dikhne lagti hai. */
+  const savePhoto = async (userId, url) => {
+    try {
+      await updateUser(userId, { photo: url })
+      toast('Photo lag gayi', 'success')
+    } catch (e) {
+      toast(e.message || 'Photo save nahi ho payi', 'error')
+    }
   }
 
   const saveReview = async (v) => {
@@ -231,6 +294,8 @@ export default function TeamTasksView() {
     name: r.assignedTo,
     items: [
       { label: 'Details', value: r.details || '—', full: true },
+      { label: 'Kaam ka Type', value: r.taskType || '—' },
+      { label: 'Point', value: r.points ? `${r.points} pt ${r.status === 'Approved' ? '(mil gaye)' : '(Approve hone par milenge)'}` : '—' },
       { label: 'Priority', value: r.priority },
       { label: 'Status', value: r.status },
       { label: 'Progress', value: `${r.progress}%` },
@@ -246,16 +311,32 @@ export default function TeamTasksView() {
   })
 
   const columns = [
-    { key: 'assignedTo', label: 'Employee', render: (r) => <Avatar name={r.assignedTo} sub={r.assignedToRole || 'employee'} /> },
+    { key: 'assignedTo', label: 'Employee', render: (r) => (
+        <Avatar name={r.assignedTo} sub={r.assignedToRole || 'employee'} photo={photoOf(r)} />
+      ) },
     { key: 'title', label: 'Kaam', render: (r) => (
         <div className="min-w-0">
           <p className="truncate text-[13px] font-bold text-slate-800" title={r.title}>{r.title}</p>
-          <span className="truncate text-[10.5px] font-semibold text-slate-400" title={r.workDone}>
-            {r.workDone ? `✓ ${r.workDone}` : r.details || '—'}
+          <span className="mt-0.5 flex items-center gap-1.5">
+            {r.taskType && <Pill tone={taskTypeTone(r.taskType)}>{r.taskType}</Pill>}
+            <span className="truncate text-[10.5px] font-semibold text-slate-400" title={r.workDone}>
+              {r.workDone ? `✓ ${r.workDone}` : r.details || '—'}
+            </span>
           </span>
         </div>
       ) },
     { key: 'priority', label: 'Priority', align: 'center', render: (r) => <Pill tone={priorityTone(r.priority)}>{r.priority}</Pill> },
+    { key: 'points', label: 'Point', align: 'center', render: (r) => (
+        r.points ? (
+          <span className={`tnum inline-flex items-center gap-0.5 rounded-lg px-2 py-0.5 text-[12px] font-extrabold ${
+            r.status === 'Approved'
+              ? 'bg-emerald-500/12 text-emerald-600'
+              : 'bg-amber-500/12 text-amber-600'
+          }`} title={r.status === 'Approved' ? 'Approve ho gaya — point mil gaye' : 'Approve hone par milenge'}>
+            {r.points}
+          </span>
+        ) : <span className="text-[12px] font-semibold text-slate-400">—</span>
+      ) },
     { key: 'status', label: 'Status', align: 'center', render: (r) => (
         <div className="flex flex-col items-center gap-1">
           <Pill tone={statusTone(r.status)}>{r.status}</Pill>
@@ -338,6 +419,11 @@ export default function TeamTasksView() {
                   all ? 'bg-emerald-500/10 text-emerald-600 ring-emerald-500/25'
                       : 'bg-amber-500/10 text-amber-600 ring-amber-500/25'}`}>
                 {p.name} <span className="tnum font-extrabold">{p.done}/{p.total}</span>
+                {p.points ? (
+                  <span className="tnum ml-1 font-medium opacity-80" title="Approve hue point / kul point">
+                    • {p.earned}/{p.points} pt
+                  </span>
+                ) : null}
                 {p.late ? <span className="ml-1 font-medium opacity-80">• {p.late} late</span> : null}
               </span>
             )
@@ -372,7 +458,7 @@ export default function TeamTasksView() {
         note={`Kaam assign karte hi us employee ko notification chali jaati hai aur uske "Mera Kaam" page pe dikhne lagta hai. Shaam ko submit karte hi wapas aapko (Admin + Super-Admin dono ko) poori detail mil jaati hai — kya kiya, kitne ghante lage, koi rukawat. Default deadline ${timeLabel(TASK_DUE_DEFAULT)} hai.`}
       />
 
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1280}
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1400}
         emptyText={loading ? 'Load ho raha hai…' : 'Is din ka koi kaam assign nahi hua'} />
 
       <AssignTaskModal
@@ -381,7 +467,10 @@ export default function TeamTasksView() {
         initial={assign?.initial}
         users={targets}
         defaultDate={date}
+        recentTitles={recentTitles}
         onSave={saveAssign}
+        onPhotoChange={savePhoto}
+        onPhotoError={(m) => toast(m, 'error')}
         onClose={() => setAssign(null)}
       />
 

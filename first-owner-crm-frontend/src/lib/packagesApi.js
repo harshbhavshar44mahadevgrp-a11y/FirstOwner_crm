@@ -1,3 +1,4 @@
+import { authHeaders } from './session'
 // ─────────────────────────────────────────────────────────────────────────────
 // packagesApi.js — website ke ASLI service packages (cms_packages) ka client.
 //
@@ -7,7 +8,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 const BASE = import.meta.env.VITE_API_BASE || ''
 const KEY = import.meta.env.VITE_CRM_API_KEY || ''
-const headers = { 'Content-Type': 'application/json', 'x-crm-key': KEY }
+// Har call pe banta hai taaki session token (login ke baad mila) hamesha saath jaye.
+const headers = () => ({ 'Content-Type': 'application/json', 'x-crm-key': KEY, ...authHeaders() })
 const url = `${BASE}/api/crm/packages`
 
 async function handle(res) {
@@ -17,21 +19,21 @@ async function handle(res) {
 }
 
 export async function listPackages() {
-  const d = await handle(await fetch(url, { headers, cache: 'no-store' }))
+  const d = await handle(await fetch(url, { headers: headers(), cache: 'no-store' }))
   return d.packages || []
 }
 
 export async function createPackage(data) {
-  const d = await handle(await fetch(url, { method: 'POST', headers, body: JSON.stringify({ data }) }))
+  const d = await handle(await fetch(url, { method: 'POST', headers: headers(), body: JSON.stringify({ data }) }))
   return d.package
 }
 
 export async function updatePackage(id, data) {
-  const d = await handle(await fetch(url, { method: 'PATCH', headers, body: JSON.stringify({ id, data }) }))
+  const d = await handle(await fetch(url, { method: 'PATCH', headers: headers(), body: JSON.stringify({ id, data }) }))
   return d.package
 }
 
 export async function deletePackage(id) {
-  await handle(await fetch(`${url}?id=${encodeURIComponent(id)}`, { method: 'DELETE', headers }))
+  await handle(await fetch(`${url}?id=${encodeURIComponent(id)}`, { method: 'DELETE', headers: headers() }))
   return true
 }

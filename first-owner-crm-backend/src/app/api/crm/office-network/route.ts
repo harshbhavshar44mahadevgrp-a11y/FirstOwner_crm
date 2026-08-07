@@ -15,7 +15,7 @@ import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
 import {
   addIp, updateIp, deleteIp, listIps, readConfig, writeConfig,
   checkOfficeNetwork, getClientIp, activeRules, envRules,
-  isPrivateIp, matchesRule, ENFORCEABLE_ROLES, OFFICE_NETWORK_DENIED_MESSAGE,
+  isPrivateIp, matchesRule, ENFORCEABLE_ROLES, deniedMessage,
 } from "@/lib/officeNetwork";
 
 export const runtime = "nodejs";
@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
         enforced: v.enforced,
         ip: v.ip,
         reason: v.reason,
-        message: v.ok ? "" : OFFICE_NETWORK_DENIED_MESSAGE,
+        message: v.ok ? "" : deniedMessage(v.ip),
       }));
     }
 

@@ -15,7 +15,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { motion } from 'motion/react'
 import {
   ListTodo, CheckCircle2, Clock, AlertTriangle, Send, RotateCcw, Play,
-  CalendarDays, Eye, MessageSquare, Flag, Timer,
+  CalendarDays, Eye, MessageSquare, Flag, Timer, Award, Tag,
 } from 'lucide-react'
 import StatCards from '../staff/StatCards'
 import StaffTable from '../staff/StaffTable'
@@ -28,10 +28,10 @@ import { useAuth } from '../../context/Auth'
 import { exportCSV } from '../../lib/exportCSV'
 import {
   decorateTask, taskStats, taskState, STATE_META, priorityTone, statusTone,
-  isSubmitted, todayISO, timeLabel, TASK_DUE_DEFAULT,
+  isSubmitted, taskTypeTone, todayISO, timeLabel, TASK_DUE_DEFAULT,
 } from '../../lib/dailyTaskRules'
 
-const GRID = 'grid-cols-[1.5fr_0.8fr_0.7fr_0.8fr_0.8fr_0.9fr_0.8fr]'
+const GRID = 'grid-cols-[1.5fr_0.8fr_0.7fr_0.5fr_0.8fr_0.8fr_0.9fr_0.8fr]'
 
 /* Submit form — kaam khatam hone par */
 const SUBMIT_FIELDS = [
@@ -44,6 +44,8 @@ const SUBMIT_FIELDS = [
 const EXPORT_COLS = [
   { key: 'date', label: 'Date' },
   { key: 'title', label: 'Kaam' },
+  { key: 'taskType', label: 'Kaam ka Type' },
+  { key: 'points', label: 'Point' },
   { key: 'priority', label: 'Priority' },
   { key: 'dueTime', label: 'Due Time' },
   { key: 'status', label: 'Status' },
@@ -122,6 +124,8 @@ export default function MyTasksView() {
       icon: Clock, grad: 'from-amber-500 to-orange-500', glow: 'rgba(179,154,99,0.32)' },
     { id: 'overdue', label: 'Overdue / Rework', value: stats.overdue + stats.rework + carryOver.length,
       icon: AlertTriangle, grad: 'from-rose-500 to-pink-500', glow: 'rgba(244,63,94,0.32)' },
+    { id: 'points', label: 'Mere Point (aaj)', value: `${stats.pointsEarned}/${stats.points}`,
+      icon: Award, grad: 'from-amber-500 to-orange-500', glow: 'rgba(179,154,99,0.32)' },
   ]
 
   useEffect(() => {
@@ -177,6 +181,8 @@ export default function MyTasksView() {
     subtitle: `${r.date} • ${timeLabel(r.dueTime)} tak • ${r.priority} priority`,
     items: [
       { label: 'Details', value: r.details || '—', full: true },
+      { label: 'Kaam ka Type', value: r.taskType || '—' },
+      { label: 'Point', value: r.points ? `${r.points} pt ${r.status === 'Approved' ? '(mil gaye)' : '(Approve hone par milenge)'}` : '—' },
       { label: 'Assign By', value: r.assignedBy || '—' },
       { label: 'Status', value: r.status },
       { label: 'Submitted At', value: r.submittedTime ? `${r.submittedTime} (${r.lateText})` : 'Abhi nahi' },
@@ -192,7 +198,10 @@ export default function MyTasksView() {
     { key: 'title', label: 'Kaam', render: (r) => (
         <div className="min-w-0">
           <p className="truncate text-[13px] font-bold text-slate-800" title={r.title}>{r.title}</p>
-          <span className="text-[10.5px] font-semibold text-slate-400">{r.assignedBy ? `by ${r.assignedBy}` : '—'}</span>
+          <span className="mt-0.5 flex items-center gap-1.5">
+            {r.taskType && <Pill tone={taskTypeTone(r.taskType)}>{r.taskType}</Pill>}
+            <span className="text-[10.5px] font-semibold text-slate-400">{r.assignedBy ? `by ${r.assignedBy}` : '—'}</span>
+          </span>
         </div>
       ) },
     { key: 'date', label: 'Date', render: (r) => (
@@ -202,6 +211,15 @@ export default function MyTasksView() {
         </span>
       ) },
     { key: 'priority', label: 'Priority', align: 'center', render: (r) => <Pill tone={priorityTone(r.priority)}>{r.priority}</Pill> },
+    { key: 'points', label: 'Point', align: 'center', render: (r) => (
+        r.points ? (
+          <span className={`tnum inline-flex rounded-lg px-2 py-0.5 text-[12px] font-extrabold ${
+            r.status === 'Approved' ? 'bg-emerald-500/12 text-emerald-600' : 'bg-amber-500/12 text-amber-600'
+          }`} title={r.status === 'Approved' ? 'Mil gaye' : 'Approve hone par milenge'}>
+            {r.points}
+          </span>
+        ) : <span className="text-[12px] font-semibold text-slate-400">—</span>
+      ) },
     { key: 'status', label: 'Status', align: 'center', render: (r) => <Pill tone={statusTone(r.status)}>{r.status}</Pill> },
     { key: 'submittedTime', label: 'Submitted', align: 'center', render: (r) => (
         <span className="tnum text-[12.5px] font-semibold text-slate-600">{r.submittedTime || '—'}</span>
@@ -245,9 +263,17 @@ export default function MyTasksView() {
                   <div className="min-w-0">
                     <p className="text-[14.5px] font-extrabold leading-tight tracking-tight text-slate-800">{r.title}</p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] font-semibold text-slate-500">
+                      {r.taskType ? <span className="flex items-center gap-1"><Tag size={11} />{r.taskType}</span> : null}
                       <span className="flex items-center gap-1"><Clock size={11} />{timeLabel(r.dueTime)} tak</span>
                       <span className="flex items-center gap-1"><Flag size={11} />{r.priority}</span>
                       {r.estHours ? <span className="flex items-center gap-1"><Timer size={11} />~{r.estHours} h</span> : null}
+                      {r.points ? (
+                        <span className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 font-bold ${
+                          r.status === 'Approved' ? 'bg-emerald-500/12 text-emerald-600' : 'bg-amber-500/12 text-amber-600'
+                        }`} title={r.status === 'Approved' ? 'Ye point mil gaye' : 'Approve hone par milenge'}>
+                          <Award size={11} />{r.points} pt
+                        </span>
+                      ) : null}
                       {r.assignedBy ? <span>• {r.assignedBy}</span> : null}
                     </p>
                   </div>
@@ -336,7 +362,7 @@ export default function MyTasksView() {
         note={`Har din ka kaam admin assign karta hai. Shaam ${timeLabel(TASK_DUE_DEFAULT)} tak (ya jo due time diya ho) submit karna hota hai — uske baad "Late" mark hota hai. Submit karte hi detail Admin aur Super-Admin dono ko chali jaati hai.`}
       />
 
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1150}
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1260}
         emptyText={loading ? 'Load ho raha hai…' : 'Abhi tak koi kaam assign nahi hua'} />
 
       <FormModal

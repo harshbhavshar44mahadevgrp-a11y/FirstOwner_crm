@@ -32,6 +32,20 @@ export const OFFICE_CONFIG_COL = "crm_office_network";    // single config row
 export const OFFICE_NETWORK_DENIED_MESSAGE =
   "Login is only allowed when connected to Airtel_FIRST Owner company Wi-Fi network.";
 
+/* Wahi message + jo IP server ne dekha.
+ *
+ * Bina IP ke ye message ek band darwaza tha: employee office Wi-Fi pe baitha
+ * hai, block ho raha hai, aur kisi ko nahi pata kyun. ISP ka public IP apne aap
+ * badalta rehta hai (Airtel ka IPv6 prefix bhi), isliye whitelist purani pad
+ * jaati hai. IP saath dene se employee wo Super Admin ko bhej deta hai aur
+ * User Management → Office Network me ek click me allow ho jaata hai. */
+export function deniedMessage(ip?: string): string {
+  const clean = String(ip || "").trim();
+  return clean
+    ? `${OFFICE_NETWORK_DENIED_MESSAGE} (Network ID: ${clean} — ye Super Admin ko bhejo, wo ek click me allow kar denge.)`
+    : OFFICE_NETWORK_DENIED_MESSAGE;
+}
+
 /* Sirf ye roles restrict kiye ja sakte hain. admin / super-admin jaan-bujh kar
  * bahar rakhe gaye hain taaki company kabhi apne hi CRM se lock out na ho. */
 export const ENFORCEABLE_ROLES = ["employee"] as const;
@@ -227,7 +241,10 @@ function sanitizeConfig(raw: any): OfficeNetConfig {
     enabled: raw?.enabled !== false,
     // admin / super-admin ko yahan add karna server-side hi block hai
     roles: roles.length ? Array.from(new Set(roles)) : [],
-    allowPrivate: raw?.allowPrivate !== false,
+    // DEFAULT_CONFIG.allowPrivate false (strict) hai, par yahan `!== false` tha —
+    // matlab field missing hote hi wo TRUE ban jaata aur strict mode chup-chaap
+    // band ho jaata. Ab default wahi hai jo DEFAULT_CONFIG kehta hai.
+    allowPrivate: raw?.allowPrivate === true,
   };
 }
 
@@ -314,6 +331,7 @@ export type OfficeNetVerdict = {
     | "role-exempt"          // admin / super-admin / config me nahi
     | "no-rules"             // koi active office IP set hi nahi
     | "private-network"      // LAN/localhost se request
+    | "ip-unknown"           // server ko caller ka IP mila hi nahi
     | "match"                // office IP se match hua
     | "no-match";            // bahar ke network se
   matched?: string;
@@ -328,34 +346,51 @@ export function activeRules(): string[] {
 export function checkOfficeNetwork(req: NextRequest, role?: string): OfficeNetVerdict {
   const ip = getClientIp(req);
   const cfg = readConfig();
-
-  // 1) admin / super-admin — never blocked (hard rule)
   const roleId = String(role || "").toLowerCase();
-  if (!(ENFORCEABLE_ROLES as readonly string[]).includes(roleId as EnforceableRole)) {
+
+  // 1) Sirf wahi role jo config me chuna gaya ho. admin / super-admin us list me
+  //    aa hi nahi sakte (sanitizeConfig unhe chhaan deta hai) — company kabhi
+  //    apne hi CRM se lock out na ho.
+  //    Pehle yahan seedha ENFORCEABLE_ROLES dekha jaata tha, isliye Super Admin
+  //    panel se "employee" hata dene par bhi enforcement chalta rehta tha.
+  const enforcedRoles = (cfg.roles || []).filter((r) =>
+    (ENFORCEABLE_ROLES as readonly string[]).includes(r));
+  if (!enforcedRoles.includes(roleId)) {
     return { ok: true, ip, enforced: false, reason: "role-exempt" };
   }
 
-  // 2) If feature is disabled -> allow
+  // 2) Feature OFF -> allow
   if (!cfg.enabled) {
     return { ok: true, ip, enforced: false, reason: "disabled" };
   }
 
-  // 3) LAN / localhost request in local development -> allow
+  // 3) Server ko caller ka IP mila hi nahi (reverse proxy ne header nahi bheja,
+  //    runtime ne socket expose nahi kiya). Ye network ki galti nahi, HOSTING ki
+  //    galti hai — iske liye poori team ko bahar kar dena galat hai. Allow karke
+  //    login history me nishaan chhod dete hain taaki pakda ja sake.
+  //    (Pehle khali IP kisi rule se match nahi karta tha, to har employee block
+  //    ho jaata tha — chahe wo office Wi-Fi par hi kyun na baitha ho.)
+  if (!ip) {
+    return { ok: true, ip, enforced: true, reason: "ip-unknown" };
+  }
+
+  // 4) LAN / localhost request (local development) -> allow
   if (isPrivateIp(ip) && (cfg.allowPrivate || process.env.NODE_ENV !== "production")) {
     return { ok: true, ip, enforced: true, reason: "private-network" };
   }
 
-  // 4) Check active office IP whitelist rules
+  // 5) Koi active rule set hi nahi -> allow (feature abhi setup nahi hua)
   const rules = activeRules();
-  if (rules.length > 0) {
-    const matched = rules.find((r) => matchesRule(ip, r));
-    if (matched) {
-      return { ok: true, ip, enforced: true, reason: "match", matched };
-    }
-    // Personal mobile networks / non-office IPs -> STRICTLY BLOCKED FOR EMPLOYEES
-    return { ok: false, ip, enforced: true, reason: "no-match" };
+  if (!rules.length) {
+    return { ok: true, ip, enforced: true, reason: "no-rules" };
   }
 
-  // Fallback if no rules configured: allow
-  return { ok: true, ip, enforced: true, reason: "no-rules" };
+  // 6) Whitelist se milao
+  const matched = rules.find((r) => matchesRule(ip, r));
+  if (matched) {
+    return { ok: true, ip, enforced: true, reason: "match", matched };
+  }
+
+  // Personal mobile / ghar ka network -> block
+  return { ok: false, ip, enforced: true, reason: "no-match" };
 }

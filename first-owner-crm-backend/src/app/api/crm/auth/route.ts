@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
 import { readAll, readAllAsync, writeAll, genId } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -24,6 +23,7 @@ type CrmUser = {
   status: "Active" | "Inactive";
   mobile?: string;
   email?: string;
+  photo?: string;      // /api/crm/media/file?f=<file> — Media Library me pada rehta hai
   pwd?: string;        // "<salt>:<hash>"
   createdAt: string;
 };
@@ -43,28 +43,10 @@ const DEFAULT_USERS = [
   { id: "user_ms33otclquny5q", name: "riddhi", username: "riddhi", password: "emp@123", role: "employee", status: "Active", mobile: "9879536747", email: "riddhisorathiya26@gmail.com" }
 ];
 
-const hash = (password: string, salt: string) =>
-  crypto.scryptSync(password, salt, 32).toString("hex");
-
-function makePwd(password: string): string {
-  const salt = crypto.randomBytes(12).toString("hex");
-  return `${salt}:${hash(password, salt)}`;
-}
-
-function verifyPwd(password: string, stored?: string): boolean {
-  if (!stored) return false;
-  if (stored === password) return true;
-  if (!stored.includes(":")) return false;
-  try {
-    const [salt, want] = stored.split(":");
-    const got = hash(password, salt);
-    const a = Buffer.from(got, "hex");
-    const b = Buffer.from(want, "hex");
-    return a.length === b.length && crypto.timingSafeEqual(a, b);
-  } catch {
-    return false;
-  }
-}
+// Hash / verify ab src/lib/password.ts me hai — passkey route ko bhi chahiye.
+import { makePwd, verifyPwd } from "@/lib/password";
+import { createSession, revokeSession, revokeAllForUser, tokenFromRequest } from "@/lib/sessions";
+import { deleteAllForUser as deleteAllPasskeysForUser } from "@/lib/passkeys";
 
 // Never send password material to the client.
 const safe = (u: CrmUser) => {
@@ -75,11 +57,13 @@ const safe = (u: CrmUser) => {
 import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
 // [NEW] Office Network Login Restriction — employee sirf office ke network se
 // login kar paaye. Poora logic src/lib/officeNetwork.ts me hai.
-import { checkOfficeNetwork, OFFICE_NETWORK_DENIED_MESSAGE } from "@/lib/officeNetwork";
+import { checkOfficeNetwork, deniedMessage } from "@/lib/officeNetwork";
 
 // Browser preflight (sent because of the custom x-crm-key header).
-export async function OPTIONS() {
-  return crmOptions();
+// crmOptions ko req chahiye (CORS origin usi se banta hai). Bina argument call
+// hone se ye preflight 500 de raha tha — tsc bhi isi par error de raha tha.
+export async function OPTIONS(req: NextRequest) {
+  return crmOptions(req);
 }
 
 const bad = (error: string, status = 400) => NextResponse.json({ ok: false, error }, { status });
@@ -154,10 +138,13 @@ export async function POST(req: NextRequest) {
             ip: net.ip,
             ua: (req.headers.get("user-agent") || "").slice(0, 200),
             blocked: "office-network",
+            netReason: net.reason,       // "no-match" — kis IP se koshish hui, upar `ip` me hai
           });
           writeAll("crm_login_history", hist.slice(0, 500));
         } catch {}
-        return withCors(req, bad(OFFICE_NETWORK_DENIED_MESSAGE, 403));
+        // Message me IP bhi jaata hai — warna employee ko pata hi nahi chalta ki
+        // Super Admin ko kya batana hai.
+        return withCors(req, bad(deniedMessage(net.ip), 403));
       }
 
       // Login history — security ke liye (kaun, kab, kis IP se). Last 500 records.
@@ -171,10 +158,29 @@ export async function POST(req: NextRequest) {
           at: new Date().toISOString(),
           ip: net.ip, // [NEW] office-network check se mila client IP
           ua: (req.headers.get("user-agent") || "").slice(0, 200),
+          // Kyun allow hua — "ip-unknown" dikhe to hosting/proxy ki setting
+          // theek karni hai (server ko client ka IP mil hi nahi raha).
+          netReason: net.reason,
+          how: "password",
         });
         writeAll("crm_login_history", hist.slice(0, 500));
       } catch {}
-      return withCors(req, NextResponse.json({ ok: true, user: safe(u) }));
+
+      // [NEW] Server-side session. Ab "kaun logged in hai" server decide karta
+      // hai — browser me sirf ye random token rehta hai, role/identity nahi.
+      const session = await createSession(u, { how: "password", ua: req.headers.get("user-agent") || "", ip: net.ip });
+      return withCors(req, NextResponse.json({
+        ok: true,
+        user: safe(u),
+        session: session.token,
+        expiresAt: session.expiresAt,
+      }));
+    }
+
+    // Logout — sirf isi device ki session khatam.
+    if (op === "logout") {
+      await revokeSession(tokenFromRequest(req));
+      return withCors(req, NextResponse.json({ ok: true }));
     }
 
     // User apna khud ka password badalta hai — purana password verify hota hai.
@@ -188,7 +194,13 @@ export async function POST(req: NextRequest) {
       if (!verifyPwd(oldPwd, users[i].pwd)) return withCors(req, bad("Purana password galat hai.", 401));
       users[i] = { ...users[i], pwd: makePwd(newPwd) };
       writeAll(COL, users);
-      return withCors(req, NextResponse.json({ ok: true }));
+      // Password badla to baaki sab device se logout — chori hui session wahin
+      // mar jaati hai. Isi device ki nayi session neeche wapas milti hai.
+      await revokeAllForUser(id);
+      const fresh = await createSession(users[i], {
+        how: "password", ua: req.headers.get("user-agent") || "",
+      });
+      return withCors(req, NextResponse.json({ ok: true, session: fresh.token, expiresAt: fresh.expiresAt }));
     }
 
     // Login history — apni (userId diya to us user ki), warna sabki (admin view).
@@ -232,6 +244,7 @@ export async function POST(req: NextRequest) {
         status: d.status === "Inactive" ? "Inactive" : "Active",
         mobile: d.mobile || "",
         email: d.email || "",
+        photo: d.photo || "",
         pwd: makePwd(String(d.password || "changeme")),
         createdAt: new Date().toISOString(),
       };
@@ -255,6 +268,7 @@ export async function POST(req: NextRequest) {
       if (d.status !== undefined) next.status = d.status === "Inactive" ? "Inactive" : "Active";
       if (d.mobile !== undefined) next.mobile = d.mobile;
       if (d.email !== undefined) next.email = d.email;
+      if (d.photo !== undefined) next.photo = String(d.photo || "");
       if (d.salary !== undefined) next.salary = Number(d.salary);
       if (d.salaryCut !== undefined) next.salaryCut = Number(d.salaryCut);
       if (d.netSalary !== undefined) next.netSalary = Number(d.netSalary);
@@ -275,6 +289,13 @@ export async function POST(req: NextRequest) {
       });
       if (next.length === users.length) return withCors(req, bad("User not found", 404));
       writeAll(COL, next);
+      // Account gaya to uski sessions aur passkeys bhi jaayein — warna delete
+      // ke baad bhi wo apne khule browser se kaam karta rehta.
+      const gone = users.filter((x) => !next.some((y) => String(y.id) === String(x.id)));
+      for (const g of gone) {
+        try { await revokeAllForUser(String(g.id)); } catch {}
+        try { await deleteAllPasskeysForUser(String(g.id)); } catch {}
+      }
       return withCors(req, NextResponse.json({ ok: true }));
     }
 

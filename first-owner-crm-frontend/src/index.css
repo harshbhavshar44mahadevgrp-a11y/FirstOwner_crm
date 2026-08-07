@@ -466,6 +466,47 @@ option {
   color: #122434 !important;
 }
 
+/* ── Dark-surface form fields ────────────────────────────────────────────────
+ * .field white surfaces ke liye bana hai. Dark glass modal (jaise Assign Task)
+ * ke andar wahi field safed dhabbe jaisa lagta tha aur `.field input` ka forced
+ * dark color har text utility ko override kar deta tha. Ye uska dark jodidar
+ * hai — wahi shape, wahi focus ring, bas ulti value.                          */
+.field-dark {
+  background: rgba(8, 15, 22, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #e6eef6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 2px 10px rgba(0, 0, 0, 0.28);
+  transition: box-shadow .25s ease, border-color .25s ease, background .25s ease;
+  /* Native date / time picker ka icon bhi light render ho */
+  color-scheme: dark;
+}
+.field-dark:hover { border-color: rgba(255, 255, 255, 0.16); }
+.field-dark:focus-within {
+  background: rgba(8, 15, 22, 0.72);
+  border-color: rgba(89, 147, 191, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 0 0 4px rgba(45, 103, 149, 0.30),
+    0 10px 26px rgba(0, 0, 0, 0.38);
+}
+.field-dark input,
+.field-dark select,
+.field-dark textarea {
+  color: #e6eef6;
+  color-scheme: dark;
+}
+.field-dark input::placeholder,
+.field-dark textarea::placeholder { color: #5f7d9a; }
+
+/* Andar ki halki uthi hui parat — section card / hero ke liye */
+.inset-card {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
 .tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
 
 .row-glow { position: relative; }
