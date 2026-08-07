@@ -29,7 +29,12 @@ const STEPS = [
   { id: 'up',    label: 'Thoda upar dekho',     hint: 'Chin halka uthao' },
 ]
 
-const MIN_CONFIDENCE = 0.6
+/* boxScore ke hisaab se — pehle 0.6 tha aur mesh score dekhta tha, isliye saaf
+ * chehre par bhi "paas aao" pe atak jaata tha. */
+const MIN_CONFIDENCE = 0.5
+/* Chehra frame ki chaudai ka kam se kam itna hissa ghere. Doori ka faisla score
+ * se nahi, size se hota hai. */
+const MIN_FACE_FILL = 0.20
 const MIN_ANTISPOOF = 0.5
 
 export default function FaceEnrollModal({ open, user, actorId, onDone, onClose }) {
@@ -98,7 +103,11 @@ export default function FaceEnrollModal({ open, user, actorId, onDone, onClose }
         return
       }
       if (r.confidence < MIN_CONFIDENCE) {
-        setErr('Chehra dhundhla hai — thoda paas aao.')
+        setErr('Chehra saaf nahi dikh raha — roshni me aao.')
+        return
+      }
+      if (r.faceFill < MIN_FACE_FILL) {
+        setErr('Thoda paas aao — chehra frame me bada dikhna chahiye.')
         return
       }
       if (r.antispoof !== null && r.antispoof < MIN_ANTISPOOF) {
@@ -140,7 +149,8 @@ export default function FaceEnrollModal({ open, user, actorId, onDone, onClose }
       }
     }
     if (live.antispoof !== null && live.antispoof < MIN_ANTISPOOF) return { text: 'Asli chehra nahi lag raha', tone: 'rose' }
-    if (live.confidence < MIN_CONFIDENCE) return { text: 'Thoda paas aao', tone: 'amber' }
+    if (live.confidence < MIN_CONFIDENCE) return { text: 'Chehra saaf nahi dikh raha', tone: 'amber' }
+    if (live.faceFill < MIN_FACE_FILL) return { text: 'Thoda paas aao', tone: 'amber' }
     return { text: 'Chehra saaf hai — capture karo', tone: 'emerald' }
   })()
 

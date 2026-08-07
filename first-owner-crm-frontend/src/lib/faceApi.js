@@ -116,14 +116,41 @@ export async function readFrame(videoEl) {
   const embedding = face.embedding || face.description
   if (!Array.isArray(embedding) || !embedding.length) return { ok: false, reason: 'no-embedding' }
 
+  /* human 3 alag score deta hai:
+   *   score      → overall
+   *   boxScore   → detector (blazeface) ka bharosa — "chehra hai ya nahi"
+   *   faceScore  → MESH ka score
+   * Pehle sirf faceScore dekha jaata tha, isliye bilkul saaf chehre par bhi
+   * confidence kam aa jaati thi aur screen "thoda paas aao" pe atak jaati thi.
+   * Ab jo sabse zyada bharosa de wahi lete hain. */
+  const confidence = Math.max(
+    Number(face.boxScore) || 0,
+    Number(face.score) || 0,
+    Number(face.faceScore) || 0,
+  )
+
+  /* "Paas aao" ka faisla score se nahi, chehre ke SIZE se hona chahiye —
+   * frame ki chaudai ka kitna hissa chehra ghera hai. Door khade bande ka
+   * chehra chhota dikhta hai, chahe detection ka score kitna bhi accha ho. */
+  const vw = videoEl.videoWidth || 640
+  const boxW = Array.isArray(face.box) ? Number(face.box[2]) || 0 : 0
+  const faceFill = vw ? Math.min(1, boxW / vw) : 0
+
   return {
     ok: true,
     embedding: Array.from(embedding),
     antispoof: typeof face.real === 'number' ? face.real : null,
     liveness: typeof face.live === 'number' ? face.live : null,
-    confidence: face.faceScore ?? face.score ?? 0,
+    confidence,
+    faceFill,
     box: face.box || null,
     eyesOpen: eyeOpenness(face),
+    // Tuning ke liye — kiosk chhote akshar me dikhata hai
+    scores: {
+      box: Number(face.boxScore) || 0,
+      mesh: Number(face.faceScore) || 0,
+      overall: Number(face.score) || 0,
+    },
   }
 }
 

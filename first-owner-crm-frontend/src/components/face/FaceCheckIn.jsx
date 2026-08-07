@@ -27,7 +27,12 @@ const NEEDED_BLINKS = 2
 const EYE_CLOSED = 0.18
 const EYE_OPEN = 0.25
 
-const MIN_CONFIDENCE = 0.6
+/* Detection ka bharosa — blazeface saaf chehre par 0.9+ deta hai, isliye 0.5
+ * kaafi hai. Isse zyada rakhne se halki roshni me asli log bhi atak jate hain. */
+const MIN_CONFIDENCE = 0.5
+/* Chehra frame ki chaudai ka kam se kam itna hissa ghere — isse "paas aao" tay
+ * hota hai. Score se nahi, kyunki door khada banda bhi high score de sakta hai. */
+const MIN_FACE_FILL = 0.20
 const MIN_ANTISPOOF = 0.5
 
 const RESET_AFTER_MS = 4500   // result dikha kar agle bande ke liye taiyaar
@@ -119,7 +124,7 @@ export default function FaceCheckIn() {
       const use = fresh.ok ? fresh : frame
 
       if (!use.ok || use.confidence < MIN_CONFIDENCE) {
-        throw new Error('Chehra saaf nahi mila — thoda paas aao.')
+        throw new Error('Chehra saaf nahi mila — roshni me aao aur dobara try karo.')
       }
       if (use.antispoof !== null && use.antispoof < MIN_ANTISPOOF) {
         throw new Error('Photo ya screen se attendance nahi lagti.')
@@ -155,7 +160,8 @@ export default function FaceCheckIn() {
         : { text: 'Camera ke saamne aao', tone: 'slate' }
     }
     if (live.antispoof !== null && live.antispoof < MIN_ANTISPOOF) return { text: 'Asli chehra nahi lag raha', tone: 'rose' }
-    if (live.confidence < MIN_CONFIDENCE) return { text: 'Thoda paas aao', tone: 'amber' }
+    if (live.confidence < MIN_CONFIDENCE) return { text: 'Chehra saaf nahi dikh raha', tone: 'amber' }
+    if (live.faceFill < MIN_FACE_FILL) return { text: 'Thoda paas aao', tone: 'amber' }
     return { text: `Ab ${NEEDED_BLINKS} baar aankh jhapko`, tone: 'brand' }
   })()
 
@@ -225,6 +231,16 @@ export default function FaceCheckIn() {
                 ))}
                 <span className="ml-1 tnum text-[11.5px] font-bold text-white/60">{blinks}/{NEEDED_BLINKS}</span>
               </div>
+
+              {/* Live numbers — setup ke waqt pata chalta hai kahan atak raha hai */}
+              {live?.ok && (
+                <p className="tnum mt-2 text-center text-[10px] font-semibold text-white/35">
+                  face {(live.confidence * 100).toFixed(0)}%
+                  {' · '}size {(live.faceFill * 100).toFixed(0)}%
+                  {live.antispoof !== null ? ` · real ${(live.antispoof * 100).toFixed(0)}%` : ''}
+                  {typeof live.eyesOpen === 'number' ? ` · eye ${live.eyesOpen.toFixed(2)}` : ''}
+                </p>
+              )}
             </div>
           </>
         )}
