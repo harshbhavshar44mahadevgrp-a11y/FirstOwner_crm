@@ -134,12 +134,14 @@ export default function PasskeySection() {
         </p>
       )}
 
-      {/* Support hai par device me Hello / Face ID set nahi */}
+      {/* Is laptop me Hello / Touch ID nahi hai — par phone se ho sakta hai */}
       {supported && !hasBuiltIn && (
         <p className="mt-4 flex items-start gap-2 rounded-2xl bg-amber-500/10 px-3.5 py-3 text-[12px] font-semibold text-amber-700">
-          <AlertTriangle size={15} className="mt-0.5 shrink-0" />
-          Is device par Windows Hello / Face ID / fingerprint set nahi hai. Pehle wo Settings me
-          chalu karo, phir yahan wapas aao. (Phone se QR scan karke bhi ho sakta hai.)
+          <Smartphone size={15} className="mt-0.5 shrink-0" />
+          Is laptop me Windows Hello / fingerprint set nahi hai — koi baat nahi,{' '}
+          <b className="font-extrabold">phone se ho jayega</b>. Neeche wala button dabao, screen par
+          QR aayega; use apne phone se scan karke Face ID / fingerprint lagao. Aage se laptop par
+          bhi wahi phone se login ho jayega.
         </p>
       )}
 
@@ -194,7 +196,8 @@ export default function PasskeySection() {
             <div className="rounded-2xl border border-slate-200/70 bg-white/60 p-4">
               <p className="text-[12.5px] font-bold text-slate-700">Pehchaan pakki karo</p>
               <p className="mt-0.5 text-[11.5px] font-medium text-slate-500">
-                Apna CRM password ek baar daalo, phir device Face / Fingerprint maangega.
+                Apna CRM password ek baar daalo. Phir browser poochega — is laptop ka
+                Windows Hello / fingerprint use karna hai, ya phone se QR scan karna hai.
               </p>
 
               <div className="relative mt-3">

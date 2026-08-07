@@ -16,15 +16,20 @@ export default function Login() {
   const [showPass, setShowPass] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  // [NEW] Face / Fingerprint login — button tabhi jab browser support kare AUR
-  // kisi ne apni passkey register ki ho (warna khali button confuse karta hai).
+  /* [NEW] Face / Fingerprint login.
+   *   canPasskey  → kisi ne passkey register ki hai, to asli button dikhao
+   *   pkSupported → browser support karta hai par abhi kisi ne chalu nahi kiya;
+   *                 aise me ek chhota sa hint dikhate hain, warna feature ka
+   *                 pata hi nahi chalta (button chhupa rehta tha). */
   const [canPasskey, setCanPasskey] = useState(false)
+  const [pkSupported, setPkSupported] = useState(false)
   const [pkLoading, setPkLoading] = useState(false)
 
   useEffect(() => {
     let dead = false
     ;(async () => {
       if (!supportsPasskey()) return
+      if (!dead) setPkSupported(true)
       const any = await anyPasskeysExist()
       if (!dead) setCanPasskey(any)
     })()
@@ -314,7 +319,20 @@ export default function Login() {
                       </motion.button>
 
                       <p className="text-center text-[11px] font-medium text-slate-400">
-                        Pehle apne device par ye chalu karna hoga — My Profile → Face Login
+                        Nayi device hai? Password se login karke My Profile → Face Login se chalu karo
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Browser support karta hai par abhi kisi ne chalu nahi kiya —
+                      feature ka pata to chale, warna ye chhupa hi reh jaata hai. */}
+                  {!canPasskey && pkSupported && (
+                    <div className="flex items-start gap-2.5 rounded-2xl border border-[#2D6795]/15 bg-[#2D6795]/[0.05] p-3.5">
+                      <ScanFace size={17} className="mt-0.5 shrink-0 text-[#2D6795]" />
+                      <p className="text-[11.5px] font-medium leading-relaxed text-slate-600">
+                        <b className="font-extrabold text-[#1C4364]">Face / Fingerprint login available hai.</b>{' '}
+                        Ek baar password se login karke <b className="font-bold">My Profile → Face / Fingerprint Login</b> se
+                        chalu kar lo — phir password type karne ki zarurat nahi padegi.
                       </p>
                     </div>
                   )}

@@ -96,11 +96,19 @@ export async function POST(req: NextRequest) {
           transports: p.transports as any,
         })),
         authenticatorSelection: {
-          // Laptop/phone ka apna Hello / Face ID / Touch ID — USB key nahi
-          authenticatorAttachment: "platform",
+          // `authenticatorAttachment` jaan-boojh kar NAHI diya.
+          //
+          // "platform" dene se sirf usi device ka built-in unlock chalta hai —
+          // agar office laptop me Windows Hello set na ho to passkey ban hi
+          // nahi sakti thi, aur phone se QR scan karke laptop pe login bhi
+          // block ho jaata tha. Khula rakhne se dono raste chalte hain:
+          //   • laptop ka apna Hello / Touch ID
+          //   • phone ka Face ID / fingerprint (laptop pe QR scan karke)
+          // Security kam nahi hoti — userVerification neeche waise bhi required hai.
+          //
           // Passkey device par save ho taaki username type karne ki zarurat na pade
           residentKey: "required",
-          // Face / fingerprint / PIN — sirf "device paas hai" kaafi nahi
+          // Face / fingerprint / PIN zaroori — sirf "device paas hai" kaafi nahi
           userVerification: "required",
         },
       });

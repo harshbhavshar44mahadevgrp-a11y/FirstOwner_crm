@@ -35,7 +35,6 @@ const getEmpFields = (values = {}) => {
     { key: 'mobile', label: 'Mobile', type: 'tel', icon: Phone },
     { key: 'email', label: 'Email', type: 'email', icon: Mail, full: true },
     { key: 'salary', label: 'Base Salary (₹)', type: 'number', icon: Wallet },
-    { key: 'targetMult', label: 'Target Multiplier', type: 'number' },
     { key: 'incentivePct', label: 'Incentive %', type: 'number' },
     { key: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS },
   ]
@@ -276,7 +275,7 @@ export default function EmployeeView({ onNavigate }) {
         salaryCut,
         netSalary,
         cutReason: v.cutReason || '',
-        targetMult: Number(v.targetMult) || 0,
+        targetMult: Number(v.targetMult ?? editRow.targetMult) || 0,
         incentivePct: Number(v.incentivePct) || 0,
       }
       
