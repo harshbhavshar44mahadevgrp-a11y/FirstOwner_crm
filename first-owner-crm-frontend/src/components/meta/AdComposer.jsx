@@ -63,6 +63,7 @@ export default function AdComposer({ audiences = [], connected = [], onLaunch })
 
   const [audMode, setAudMode] = useState('saved')
   const [location, setLocation] = useState('India (All Metro & Tier 1/2 Cities)')
+  const [customLocation, setCustomLocation] = useState('')
   const [minAge, setMinAge] = useState(24)
   const [maxAge, setMaxAge] = useState(55)
   const [gender, setGender] = useState('All')
@@ -254,15 +255,77 @@ export default function AdComposer({ audiences = [], connected = [], onLaunch })
               ) : (
                 <div className="space-y-3 rounded-2xl bg-slate-500/6 p-3.5 border border-slate-200/80">
                   <div>
-                    <label className="mb-1 block text-[10.5px] font-bold uppercase tracking-wide text-slate-500">📍 Location</label>
+                    <label className="mb-1 block text-[10.5px] font-bold uppercase tracking-wide text-slate-500">📍 Target Location (Meta Ads Options)</label>
                     <div className="field flex items-center rounded-xl px-3 py-2">
                       <Select value={location} onChange={(e) => setLocation(e.target.value)} className="w-full bg-transparent text-[12.5px] font-semibold text-slate-700 focus:outline-none">
-                        <option value="India (All Metro & Tier 1/2 Cities)">India (All Metro &amp; Tier 1/2 Cities)</option>
-                        <option value="Top Metro Cities (Mumbai, Delhi, Blr, Hyd, Ahem)">Top Metro Cities (Mumbai, Delhi, Blr, Hyd, Ahem)</option>
-                        <option value="Gujarat & Maharashtra Commercial Hubs">Gujarat &amp; Maharashtra Commercial Hubs</option>
-                        <option value="Delhi NCR & North India">Delhi NCR &amp; North India</option>
+                        <optgroup label="🌐 Global & Countrywide">
+                          <option value="India (All Metro & Tier 1/2 Cities)">India (All Metro &amp; Tier 1/2 Cities)</option>
+                          <option value="India (All India - Nationwide)">India (All India - Nationwide)</option>
+                          <option value="Worldwide / Global Target">Worldwide / Global Target</option>
+                          <option value="USA & Canada">USA &amp; Canada</option>
+                          <option value="UAE & Middle East (Dubai, Abu Dhabi, Saudi)">UAE &amp; Middle East (Dubai, Abu Dhabi, Saudi)</option>
+                          <option value="Southeast Asia (Singapore, Malaysia, Thailand)">Southeast Asia (Singapore, Malaysia, Thailand)</option>
+                          <option value="United Kingdom & Europe">United Kingdom &amp; Europe</option>
+                        </optgroup>
+                        <optgroup label="📌 Zones & Regions">
+                          <option value="Top Metro Cities (Mumbai, Delhi, Blr, Hyd, Ahem, Pune, Chennai, Kol)">Top Metro Cities (Mumbai, Delhi, Blr, Hyd, Ahem, Pune, Chennai, Kol)</option>
+                          <option value="West India (Gujarat, Maharashtra, Goa)">West India (Gujarat, Maharashtra, Goa)</option>
+                          <option value="North India (Delhi NCR, Punjab, Haryana, UP, Rajasthan)">North India (Delhi NCR, Punjab, Haryana, UP, Rajasthan)</option>
+                          <option value="South India (Bangalore, Hyderabad, Chennai, Kerala)">South India (Bangalore, Hyderabad, Chennai, Kerala)</option>
+                          <option value="East & North-East India (Kolkata, Assam, Odisha, Bihar)">East &amp; North-East India (Kolkata, Assam, Odisha, Bihar)</option>
+                          <option value="Central India (MP, Chhattisgarh)">Central India (MP, Chhattisgarh)</option>
+                        </optgroup>
+                        <optgroup label="🏢 States">
+                          <option value="Gujarat (All Major Hubs)">Gujarat (All Major Hubs)</option>
+                          <option value="Maharashtra (All Commercial Hubs)">Maharashtra (All Commercial Hubs)</option>
+                          <option value="Delhi NCR Region (Delhi, Gurgaon, Noida, Ghaziabad, Faridabad)">Delhi NCR Region (Delhi, Gurgaon, Noida, Ghaziabad, Faridabad)</option>
+                          <option value="Karnataka (Bangalore, Mysore, Hubli)">Karnataka (Bangalore, Mysore, Hubli)</option>
+                          <option value="Telangana & AP (Hyderabad, Vizag, Vijayawada)">Telangana &amp; AP (Hyderabad, Vizag, Vijayawada)</option>
+                          <option value="Tamil Nadu (Chennai, Coimbatore, Madurai)">Tamil Nadu (Chennai, Coimbatore, Madurai)</option>
+                          <option value="Uttar Pradesh (Lucknow, Kanpur, Noida, Varanasi)">Uttar Pradesh (Lucknow, Kanpur, Noida, Varanasi)</option>
+                          <option value="Rajasthan (Jaipur, Jodhpur, Udaipur, Kota)">Rajasthan (Jaipur, Jodhpur, Udaipur, Kota)</option>
+                          <option value="Punjab & Chandigarh (Ludhiana, Amritsar, Mohali)">Punjab &amp; Chandigarh (Ludhiana, Amritsar, Mohali)</option>
+                          <option value="West Bengal (Kolkata, Siliguri, Asansol)">West Bengal (Kolkata, Siliguri, Asansol)</option>
+                          <option value="Madhya Pradesh (Indore, Bhopal, Gwalior)">Madhya Pradesh (Indore, Bhopal, Gwalior)</option>
+                          <option value="Bihar & Jharkhand (Patna, Ranchi, Jamshedpur)">Bihar &amp; Jharkhand (Patna, Ranchi, Jamshedpur)</option>
+                          <option value="Kerala (Kochi, Thiruvananthapuram)">Kerala (Kochi, Thiruvananthapuram)</option>
+                        </optgroup>
+                        <optgroup label="🏙️ Specific Cities">
+                          <option value="Mumbai & Thane (MMR)">Mumbai &amp; Thane (MMR)</option>
+                          <option value="Delhi / New Delhi">Delhi / New Delhi</option>
+                          <option value="Bangalore (Bengaluru)">Bangalore (Bengaluru)</option>
+                          <option value="Hyderabad">Hyderabad</option>
+                          <option value="Ahmedabad & Gandhinagar">Ahmedabad &amp; Gandhinagar</option>
+                          <option value="Surat">Surat</option>
+                          <option value="Pune">Pune</option>
+                          <option value="Chennai">Chennai</option>
+                          <option value="Kolkata">Kolkata</option>
+                          <option value="Jaipur">Jaipur</option>
+                          <option value="Lucknow">Lucknow</option>
+                          <option value="Chandigarh">Chandigarh</option>
+                          <option value="Indore">Indore</option>
+                          <option value="Vadodara">Vadodara</option>
+                          <option value="Gurgaon (Gurugram)">Gurgaon (Gurugram)</option>
+                          <option value="Noida / Greater Noida">Noida / Greater Noida</option>
+                          <option value="Rajkot">Rajkot</option>
+                          <option value="Nagpur">Nagpur</option>
+                        </optgroup>
+                        <optgroup label="✍️ Custom / Specific">
+                          <option value="Custom Location / Pincode...">Custom Location / Pincode...</option>
+                        </optgroup>
                       </Select>
                     </div>
+                    {location === 'Custom Location / Pincode...' && (
+                      <div className="mt-2 field flex items-center rounded-xl px-3 py-2">
+                        <input
+                          type="text"
+                          value={customLocation}
+                          onChange={(e) => setCustomLocation(e.target.value)}
+                          placeholder="Type City, State, Country or Pincode (e.g. Surat, 395007)..."
+                          className="w-full bg-transparent text-[12.5px] font-semibold text-slate-700 focus:outline-none"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
