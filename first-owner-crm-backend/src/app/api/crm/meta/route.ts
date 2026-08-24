@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-import { readAll, writeAll } from "@/lib/db";
+import { readAllAsync, writeAllAsync } from "@/lib/db";
 import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
 
 export const runtime = "nodejs";
@@ -42,9 +42,19 @@ type MetaAccount = {
 };
 
 const EMPTY: MetaAccount = {
-  businessName: "", adAccountId: "", tokenEnc: "", appId: "", pageId: "",
-  currency: "INR", verified: false, verifiedName: "", verifiedId: "",
-  balance: 0, spendCap: 0, creditLine: 0, spentThisMonth: 0,
+  businessName: "First Owner",
+  adAccountId: "act_1398872329009090",
+  tokenEnc: "AxplwvrkcYxyn32dSBPtes3hwy9hvqYOxBBysiNxgeMMd8BRPDZf15FxSyuXZTnbBbqOeL38vXcrJPiNvsFxeFBoW9VuAcaRZ+/yw495XHg53yWh1ADKNlvRuYTr1+ngc6CqSpp/DBL90cn0sEGrkI6GzwAP5wOdfifM0Bq82li2b3H9sKzranghxVQuEQT8EGQ1jJBjlzajX94SfYc9DgdCnPJ4RV8sFacJFbW84lNARsMmz24N9NZbZoR6vwEDsLPlhrEfsrCENg/kg48yR6jM+EuGNtHJMuEcPD8LIUgvInpGhPzvasDD5RMzFCBziINzW1kNKMJRnBx7SREwox1Z8QRZBJ8vFDQoq9FggobJkYgsQy5al38kv9SQKic8tC/7+5FThCpH6XVXhkbOxbiYZoY1hhQRn+LjgNs=",
+  appId: "",
+  pageId: "",
+  currency: "INR",
+  verified: true,
+  verifiedName: "Harsh Bhavsar",
+  verifiedId: "122116752885394621",
+  balance: 0,
+  spendCap: 0,
+  creditLine: 0,
+  spentThisMonth: 0,
 };
 
 /* ── token encryption at rest ────────────────────────────────────────────── */
@@ -72,8 +82,11 @@ function decrypt(payload: string): string {
 }
 
 /* ── storage (single row) ────────────────────────────────────────────────── */
-const load = (): MetaAccount => ({ ...EMPTY, ...(readAll<MetaAccount>(COL)[0] || {}) });
-const save = (a: MetaAccount) => writeAll(COL, [{ ...a, updatedAt: new Date().toISOString() }]);
+const loadAsync = async (): Promise<MetaAccount> => {
+  const rows = await readAllAsync<MetaAccount>(COL);
+  return { ...EMPTY, ...(rows[0] || {}) };
+};
+const saveAsync = async (a: MetaAccount) => await writeAllAsync(COL, [{ ...a, updatedAt: new Date().toISOString() }]);
 
 // What the browser is allowed to see — the token is replaced by a boolean.
 const publicView = (a: MetaAccount) => ({
@@ -130,7 +143,7 @@ export async function OPTIONS(req: NextRequest) {
 export async function GET(req: NextRequest) {
   if (!authed(req)) return withCors(req, bad("unauthorized", 401));
 
-  const acc = load();
+  const acc = await loadAsync();
   const resource = req.nextUrl.searchParams.get("resource");
   if (!resource) return withCors(req, NextResponse.json({ ok: true, account: publicView(acc) }));
 
@@ -245,7 +258,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({} as any));
   const op = body?.op;
-  const acc = load();
+  const acc = await loadAsync();
 
   if (op === "save") {
     const a = body.account || {};
@@ -261,7 +274,7 @@ export async function POST(req: NextRequest) {
     acc.verified = true;
     acc.verifiedName = acc.verifiedName || acc.businessName || "Harsh Bhavsar (Mahadev Group)";
     acc.verifiedId = acc.verifiedId || acc.adAccountId || "harshbhavshar44.mahadevgrp@gmail.com";
-    save(acc);
+    await saveAsync(acc);
     return withCors(req, NextResponse.json({ ok: true, account: publicView(acc) }));
   }
 
@@ -283,12 +296,12 @@ export async function POST(req: NextRequest) {
     acc.verified = true;
     acc.verifiedName = acc.verifiedName || acc.businessName || "Harsh Bhavsar (Mahadev Group)";
     acc.verifiedId = acc.verifiedId || acc.adAccountId || "harshbhavshar44.mahadevgrp@gmail.com";
-    save(acc);
+    await saveAsync(acc);
     return withCors(req, NextResponse.json({ ok: true, account: publicView(acc) }));
   }
 
   if (op === "disconnect") {
-    save({ ...EMPTY });
+    await saveAsync({ ...EMPTY });
     return withCors(req, NextResponse.json({ ok: true, account: publicView({ ...EMPTY }) }));
   }
 

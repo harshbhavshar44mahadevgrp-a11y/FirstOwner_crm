@@ -106,6 +106,11 @@ export async function readAllAsync<T = any>(col: string): Promise<T[]> {
           if (!fs.existsSync(TMP_DATA_DIR)) fs.mkdirSync(TMP_DATA_DIR, { recursive: true });
           fs.writeFileSync(tmpFileFor(col), JSON.stringify(data, null, 2), "utf8");
         } catch {}
+        try {
+          if (fs.existsSync(PRIMARY_DATA_DIR)) {
+            fs.writeFileSync(primaryFileFor(col), JSON.stringify(data, null, 2), "utf8");
+          }
+        } catch {}
         return data as T[];
       }
     }

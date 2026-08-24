@@ -35,8 +35,19 @@ export default function MetaAds() {
   const { rows: dbCampaigns, update: updateCampaign, add: addCampaign, remove: removeCampaign } = useCrmCollection('meta_campaigns', CAMPAIGNS)
   const { rows: dbTransactions, add: addTransaction } = useCrmCollection('meta_spend', TRANSACTIONS)
 
-  const campaigns = Array.isArray(dbCampaigns) ? dbCampaigns : []
+  const [metaCampaigns, setMetaCampaigns] = useState([])
   const transactions = Array.isArray(dbTransactions) ? dbTransactions : []
+
+  const campaigns = useMemo(() => {
+    const list = [...metaCampaigns]
+    const dbRows = Array.isArray(dbCampaigns) ? dbCampaigns : []
+    for (const c of dbRows) {
+      if (!list.some(m => String(m.id) === String(c.id) || String(m.name).trim().toLowerCase() === String(c.name).trim().toLowerCase())) {
+        list.push(c)
+      }
+    }
+    return list
+  }, [metaCampaigns, dbCampaigns])
 
   const [audiences, setAudiences] = useState(AUDIENCES)
   const [posts, setPosts] = useState(POSTS)
@@ -63,14 +74,7 @@ export default function MetaAds() {
     ])
     if (ins) setStats(ins)
     if (camps?.length) {
-      // Assuming camps from meta have an ID, we might need to sync them
-      // For now, if we get live data, we just rely on the DB as cache or we don't overwrite DB entirely unless wanted.
-      // But we will add/update in DB for persistence.
-      camps.forEach(c => {
-         const exists = campaigns.find(x => x.id === c.id)
-         if (exists) updateCampaign(c.id, c)
-         else addCampaign(c)
-      })
+      setMetaCampaigns(camps)
     }
     if (pages?.length) setConnected(pages)
     if (auds?.length) setAudiences(auds)

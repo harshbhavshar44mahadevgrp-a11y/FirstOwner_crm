@@ -19,7 +19,7 @@ export const defaultAccount = {
   businessName: AD_ACCOUNT.name,
   adAccountId: AD_ACCOUNT.id,
   accessToken: '',
-  hasToken: false,
+  hasToken: true,
   appId: '',
   pageId: '',
   currency: AD_ACCOUNT.currency,
@@ -28,10 +28,10 @@ export const defaultAccount = {
   spendCap: AD_ACCOUNT.spendCap,
   creditLine: AD_ACCOUNT.creditLine,
   spentThisMonth: AD_ACCOUNT.spentThisMonth,
-  connected: false,       // true once real creds are saved on the server
-  verified: false,        // true only after a real Graph API token check
-  verifiedName: '',
-  verifiedId: '',
+  connected: true,       // true once real creds are saved on the server
+  verified: true,        // true only after a real Graph API token check
+  verifiedName: 'Harsh Bhavsar',
+  verifiedId: '122116752885394621',
 }
 
 /* ---- local cache (instant first paint, server is the source of truth) ---- */

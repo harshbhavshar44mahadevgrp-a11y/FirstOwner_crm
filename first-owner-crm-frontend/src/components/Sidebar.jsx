@@ -155,17 +155,6 @@ export default function Sidebar({ active, setActive, mobileMenuOpen, setMobileMe
           ))}
         </nav>
 
-        {/* Footer */}
-        <div className="mt-3 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-600 p-3.5 text-white shadow-lg">
-          <p className="text-[12px] font-bold">Need help?</p>
-          <p className="mt-0.5 text-[11px] text-white/80">Reach support anytime</p>
-          <button
-            onClick={() => openWhatsApp('919999999999', 'Hello First Owner Support 👋 — mujhe CRM me help chahiye.')}
-            className="mt-2.5 w-full rounded-lg bg-white/20 py-1.5 text-[11.5px] font-semibold backdrop-blur hover:bg-white/30 transition-colors"
-          >
-            Contact Support
-          </button>
-        </div>
 
         {/* Logout */}
         <button

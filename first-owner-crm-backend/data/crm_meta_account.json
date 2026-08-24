@@ -1,1 +1,18 @@
-[]
+[
+  {
+    "businessName": "First Owner",
+    "adAccountId": "act_1398872329009090",
+    "tokenEnc": "AxplwvrkcYxyn32dSBPtes3hwy9hvqYOxBBysiNxgeMMd8BRPDZf15FxSyuXZTnbBbqOeL38vXcrJPiNvsFxeFBoW9VuAcaRZ+/yw495XHg53yWh1ADKNlvRuYTr1+ngc6CqSpp/DBL90cn0sEGrkI6GzwAP5wOdfifM0Bq82li2b3H9sKzranghxVQuEQT8EGQ1jJBjlzajX94SfYc9DgdCnPJ4RV8sFacJFbW84lNARsMmz24N9NZbZoR6vwEDsLPlhrEfsrCENg/kg48yR6jM+EuGNtHJMuEcPD8LIUgvInpGhPzvasDD5RMzFCBziINzW1kNKMJRnBx7SREwox1Z8QRZBJ8vFDQoq9FggobJkYgsQy5al38kv9SQKic8tC/7+5FThCpH6XVXhkbOxbiYZoY1hhQRn+LjgNs=",
+    "appId": "",
+    "pageId": "",
+    "currency": "INR",
+    "verified": true,
+    "verifiedName": "Harsh Bhavsar",
+    "verifiedId": "122116752885394621",
+    "balance": 0,
+    "spendCap": 0,
+    "creditLine": 0,
+    "spentThisMonth": 0,
+    "updatedAt": "2026-08-24T07:16:51.919Z"
+  }
+]

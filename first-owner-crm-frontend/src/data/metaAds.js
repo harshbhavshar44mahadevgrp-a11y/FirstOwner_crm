@@ -5,8 +5,8 @@
 
 /* ----- Connected ad account ----- */
 export const AD_ACCOUNT = {
-  name: 'First Owner (Mahadev Group)',
-  id: 'act_harshbhavshar44',
+  name: 'First Owner',
+  id: 'act_1398872329009090',
   currency: 'INR',
   balance: 0,           // wallet balance (usable)
   creditLine: 0,
@@ -14,7 +14,7 @@ export const AD_ACCOUNT = {
   spendCap: 50000,
   status: 'Active',
   timezone: 'Asia/Kolkata (GMT+5:30)',
-  businessId: 'First Owner (Mahadev Group) - harshbhavshar44.mahadevgrp@gmail.com',
+  businessId: 'Harsh Bhavsar - harshbhavshar44.mahadevgrp@gmail.com',
 }
 
 /* ----- Connected Facebook Pages + Instagram accounts ----- */
