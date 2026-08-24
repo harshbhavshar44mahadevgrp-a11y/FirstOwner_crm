@@ -1,7 +1,9 @@
+import { authHeaders } from './session'
 const BASE = typeof window !== 'undefined' ? window.location.origin : ''
 const KEY = import.meta.env.VITE_CRM_API_KEY || 'first-owner-crm-secret-key-2026'
 
-const headers = { 'Content-Type': 'application/json', 'x-crm-key': KEY }
+// Har call pe banta hai taaki session token (login ke baad mila) hamesha saath jaye.
+const headers = () => ({ 'Content-Type': 'application/json', 'x-crm-key': KEY, ...authHeaders() })
 const url = (col, qs) => `${BASE}/api/crm/${col}${qs ? `?${qs}` : ''}`
 
 async function handle(res) {
@@ -16,7 +18,7 @@ export async function apiList(col, filter) {
     Object.entries(filter || {}).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') qs.set(k, String(v))
     })
-    const d = await handle(await fetch(url(col, qs.toString()), { headers, cache: 'no-store' }))
+    const d = await handle(await fetch(url(col, qs.toString()), { headers: headers(), cache: 'no-store' }))
     return d.rows || []
   } catch (err) {
     console.warn(`apiList failed for ${col}:`, err)
@@ -26,7 +28,7 @@ export async function apiList(col, filter) {
 
 export async function apiCreate(col, data) {
   try {
-    const d = await handle(await fetch(url(col), { method: 'POST', headers, body: JSON.stringify({ data }) }))
+    const d = await handle(await fetch(url(col), { method: 'POST', headers: headers(), body: JSON.stringify({ data }) }))
     return d.row
   } catch (err) {
     console.warn(`apiCreate failed for ${col}:`, err)
@@ -36,7 +38,7 @@ export async function apiCreate(col, data) {
 
 export async function apiUpdate(col, id, data) {
   try {
-    const d = await handle(await fetch(url(col), { method: 'PATCH', headers, body: JSON.stringify({ id, data }) }))
+    const d = await handle(await fetch(url(col), { method: 'PATCH', headers: headers(), body: JSON.stringify({ id, data }) }))
     return d.row
   } catch (err) {
     console.warn(`apiUpdate failed for ${col}:`, err)
@@ -46,7 +48,7 @@ export async function apiUpdate(col, id, data) {
 
 export async function apiDelete(col, id) {
   try {
-    await handle(await fetch(url(col, `id=${encodeURIComponent(id)}`), { method: 'DELETE', headers }))
+    await handle(await fetch(url(col, `id=${encodeURIComponent(id)}`), { method: 'DELETE', headers: headers() }))
   } catch (err) {
     console.warn(`apiDelete failed for ${col}:`, err)
   }
@@ -55,7 +57,7 @@ export async function apiDelete(col, id) {
 
 export async function apiSeed(col, rows) {
   try {
-    const d = await handle(await fetch(url(col), { method: 'POST', headers, body: JSON.stringify({ op: 'seed', rows }) }))
+    const d = await handle(await fetch(url(col), { method: 'POST', headers: headers(), body: JSON.stringify({ op: 'seed', rows }) }))
     return d.rows || []
   } catch (err) {
     console.warn(`apiSeed failed for ${col}:`, err)

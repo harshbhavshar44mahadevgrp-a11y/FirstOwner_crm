@@ -25,6 +25,33 @@ export const TASK_DUE_DEFAULT = '18:40'
 
 export const TASK_PRIORITIES = ['High', 'Medium', 'Low']
 export const TASK_REVIEWS = ['Pending', 'Approved', 'Rework']
+
+/* ── kaam ka type ─────────────────────────────────────────────────────────────
+ * Assign karte waqt admin chunta hai ki kis type ka kaam hai. Report me isi se
+ * pata chalta hai ki kis bande ne kis tarah ka kitna kaam kiya. */
+export const TASK_TYPES = [
+  'Calling', 'Follow-up', 'Site Visit', 'Meeting', 'Design',
+  'Social Media', 'Report', 'Documentation', 'Other',
+]
+
+export const taskTypeTone = (t) => ({
+  'Calling': 'sky',
+  'Follow-up': 'amber',
+  'Site Visit': 'violet',
+  'Meeting': 'indigo',
+  'Design': 'rose',
+  'Social Media': 'emerald',
+  'Report': 'brand',
+  'Documentation': 'slate',
+  'Other': 'slate',
+}[t] || 'slate')
+
+/* ── point system ─────────────────────────────────────────────────────────────
+ * Har kaam ka apna weight. Chhota kaam 5, bada kaam 50. Admin quick-pick se
+ * chun sakta hai ya khud ka number likh sakta hai. Approve hone par ye point
+ * employee ke naam par gine jaate hain. */
+export const TASK_POINT_PRESETS = [5, 10, 15, 20, 30, 50]
+export const TASK_POINTS_DEFAULT = 10
 export const TASK_REPEAT = [
   { value: 'once', label: 'Sirf is din ka' },
   { value: 'daily', label: 'Roz ka kaam (repeat)' },
@@ -121,6 +148,10 @@ export function decorateTask(row) {
     review: row.review || 'Pending',
     priority: row.priority || 'Medium',
     dueTime: row.dueTime || TASK_DUE_DEFAULT,
+    taskType: row.taskType || '',
+    points: Number(row.points) || 0,
+    // Point tabhi "mile" jab admin ne kaam Approve kiya ho.
+    pointsEarned: row.status === 'Approved' ? Number(row.points) || 0 : 0,
     progress: Number(row.progress) || (isSubmitted(row) ? 100 : 0),
     submittedTime: row.submittedTime || hmFromISO(row.submittedAt) || '',
   }
@@ -139,6 +170,9 @@ export function taskStats(rows) {
     rework: list.filter((r) => r.status === 'Rework').length,
     reviewPending: list.filter((r) => isSubmitted(r) && (r.review || 'Pending') === 'Pending').length,
     hours: list.reduce((sum, r) => sum + (Number(r.hoursSpent) || 0), 0),
+    // Kitne point ka kaam diya gaya, aur usme se kitne Approve hokar mile.
+    points: list.reduce((sum, r) => sum + (Number(r.points) || 0), 0),
+    pointsEarned: list.reduce((sum, r) => sum + (r.status === 'Approved' ? Number(r.points) || 0 : 0), 0),
   }
 }
 

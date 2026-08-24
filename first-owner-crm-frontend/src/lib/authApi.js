@@ -1,9 +1,10 @@
 // Server-backed CRM auth with management fallback.
-import { OFFICE_NETWORK_DENIED_MESSAGE } from './officeNetworkApi'
+import { authHeaders, setToken, clearToken } from './session'
 
 const BASE = typeof window !== 'undefined' ? window.location.origin : ''
 const KEY = import.meta.env.VITE_CRM_API_KEY || 'first-owner-crm-secret-key-2026'
-const headers = { 'Content-Type': 'application/json', 'x-crm-key': KEY }
+// Har call pe banta hai taaki session token (login ke baad mila) hamesha saath jaye.
+const headers = () => ({ 'Content-Type': 'application/json', 'x-crm-key': KEY, ...authHeaders() })
 const URL_ = `${BASE}/api/crm/auth`
 
 // Management-only fallback. Employee accounts are intentionally excluded
@@ -15,7 +16,7 @@ const MANAGEMENT_FALLBACK_USERS = [
 ]
 
 async function call(body) {
-  const res = await fetch(URL_, { method: 'POST', headers, body: JSON.stringify(body) })
+  const res = await fetch(URL_, { method: 'POST', headers: headers(), body: JSON.stringify(body) })
   const data = await res.json().catch(() => ({}))
   if (!res.ok || !data.ok) throw new Error(data.error || 'Server se baat nahi ho payi.')
   return data
@@ -24,13 +25,10 @@ async function call(body) {
 export async function apiLogin(username, password) {
   try {
     const d = await call({ op: 'login', username, password })
+    // Server ki di hui session token — aage har API call iske saath jayegi.
+    if (d?.session) setToken(d.session)
     if (d && d.user) return d.user
   } catch (err) {
-    // If office network denied (403), throw immediately so UI shows strict denial alert
-    if (err && (err.message === OFFICE_NETWORK_DENIED_MESSAGE || err.message?.includes('office network'))) {
-      throw err
-    }
-    
     // For Management (Super Admin & Admin), allow fallback if server is unreachable
     const u = String(username || '').trim().toLowerCase()
     const p = String(password || '')
@@ -53,14 +51,23 @@ export async function apiLogin(username, password) {
   throw new Error('Galat username ya password.')
 }
 
+/** Logout — server par session khatam, browser se token saaf. */
+export async function apiLogout() {
+  try { await call({ op: 'logout' }) } catch { /* offline ho to bhi token to hataana hi hai */ }
+  clearToken()
+  return true
+}
+
 export async function apiListUsers() {
   try {
-    const res = await fetch(URL_, { headers, cache: 'no-store' })
+    const res = await fetch(URL_, { headers: headers(), cache: 'no-store' })
     const data = await res.json().catch(() => ({}))
-    if (res.ok && data.ok && Array.isArray(data.users) && data.users.length) {
-      return data.users
-    }
-  } catch {}
+    // Server ne jawab de diya to WAHI sach hai — list khali ho to bhi.
+    // (Pehle yahan `.length` bhi check hota tha, jiski wajah se server ka
+    //  jawab aane ke baad bhi fallback chal jaata tha aur poori team ki jagah
+    //  sirf 3 management users dikhte the — ek bhi employee nahi.)
+    if (res.ok && data.ok && Array.isArray(data.users)) return data.users
+  } catch { /* server tak baat hi nahi hui — neeche fallback */ }
   return MANAGEMENT_FALLBACK_USERS.map(({ pass, ...u }) => u)
 }
 
@@ -72,21 +79,16 @@ export async function apiSeedUsers() {
   return MANAGEMENT_FALLBACK_USERS.map(({ pass, ...u }) => u)
 }
 
-export const apiCreateUser = async (user) => {
-  try {
-    return (await call({ op: 'create', user })).user
-  } catch {
-    return { id: 'user_' + Date.now(), name: user.name || 'User', username: user.username || 'user', role: user.role || 'employee', status: 'Active' }
-  }
-}
+/* Pehle ye dono fail hone par ek NAKLI user object return karte the. Us naqli
+ * row ko Auth.jsx seedha state me chipka deta tha — matlab save fail hone par
+ * bhi UI "ho gaya" dikhata, aur us bande ka naam "User" + role "employee" ban
+ * jaata (super-admin ho to wo apne hi UI se bahar ho jaata). Ab error saaf
+ * upar jaata hai; har caller ke paas pehle se try/catch hai jo toast dikhata. */
+export const apiCreateUser = async (user) =>
+  (await call({ op: 'create', user })).user
 
-export const apiUpdateUser = async (id, user) => {
-  try {
-    return (await call({ op: 'update', id, user })).user
-  } catch {
-    return { id, name: user.name || 'User', username: user.username || 'user', role: user.role || 'employee', status: 'Active' }
-  }
-}
+export const apiUpdateUser = async (id, user) =>
+  (await call({ op: 'update', id, user })).user
 
 export const apiDeleteUser = async (userOrId) => {
   try {

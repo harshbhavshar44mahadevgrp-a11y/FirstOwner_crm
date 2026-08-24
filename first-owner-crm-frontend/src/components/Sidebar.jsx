@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { ChevronDown, LogOut } from 'lucide-react'
 import { LogoMark } from './Logo'
+import UserAvatar from './ui/UserAvatar'
 import { navMain, navGroups } from '../data/mockData'
 import { openWhatsApp } from '../lib/exportCSV'
 import { useAuth } from '../context/Auth'
@@ -127,9 +128,7 @@ export default function Sidebar({ active, setActive, mobileMenuOpen, setMobileMe
           className="glass shine mx-1 mt-1 flex items-center gap-3 rounded-2xl p-3 border border-slate-200/50"
         >
           <div className="relative">
-            <div className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-accent-500 text-sm font-bold text-white shadow-md">
-              {currentUser?.name?.charAt(0)?.toUpperCase() || 'U'}
-            </div>
+            <UserAvatar user={currentUser} size="lg" className="!h-11 !w-11 !rounded-full shadow-md" />
             <span className="pulse-dot absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" />
           </div>
           <div className="min-w-0">

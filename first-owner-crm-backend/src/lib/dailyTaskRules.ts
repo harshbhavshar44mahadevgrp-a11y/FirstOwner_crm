@@ -13,6 +13,13 @@
 
 const DEFAULT_DUE = "18:40";
 
+/* Office ka timezone. Vercel ka server UTC pe chalta hai, isliye `getHours()`
+ * se IST ka 6:40 PM kabhi match hi nahi hota tha — 6:40 PM IST = 13:10 UTC,
+ * to har kaam hamesha "On Time" ban jaata tha. Ab time hamesha isi timezone me
+ * nikalta hai, chahe server duniya me kahin bhi ho.
+ * Zarurat pade to .env se badal sakte ho: CRM_TIMEZONE=Asia/Kolkata           */
+const TZ = process.env.CRM_TIMEZONE || "Asia/Kolkata";
+
 const hmToMin = (hm: unknown): number | null => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(hm ?? "").trim());
   if (!m) return null;
@@ -22,8 +29,22 @@ const hmToMin = (hm: unknown): number | null => {
   return h * 60 + min;
 };
 
-const localHM = (d: Date) =>
-  `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+const localHM = (d: Date): string => {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: TZ,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).formatToParts(d);
+    const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+    const hh = get("hour") === "24" ? "00" : get("hour");   // aadhi raat ka "24" → "00"
+    return `${hh}:${get("minute")}`;
+  } catch {
+    // Timezone naam galat ho to bhi feature band na ho.
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+};
 
 /**
  * PATCH ke data par server ka submit-stamp lagata hai.

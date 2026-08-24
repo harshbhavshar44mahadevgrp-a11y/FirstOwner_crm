@@ -2,11 +2,10 @@ import { createContext, useContext, useState, useCallback, useMemo, useEffect } 
 import { ROLES, roleCanAccess, roleCanAccessTab, filterTabsForRole } from '../data/roles'
 import { clearOnceFlags } from '../lib/oncePerLogin'
 import {
-  apiLogin, apiListUsers, apiSeedUsers, apiCreateUser, apiUpdateUser, apiDeleteUser,
+  apiLogin, apiLogout, apiListUsers, apiSeedUsers, apiCreateUser, apiUpdateUser, apiDeleteUser,
 } from '../lib/authApi'
-// [NEW] Office Network Login Restriction — saved session bhi office network se
-// hi restore ho (warna employee ghar ja kar purani session use kar leta).
-import { apiOfficeNetCheck, OFFICE_NETWORK_DENIED_MESSAGE } from '../lib/officeNetworkApi'
+// [NEW] Face / Fingerprint login — asli verify device ke security chip me hota hai.
+import { loginWithPasskey } from '../lib/passkeyApi'
 
 /*
  * Auth — SERVER-BACKED.
@@ -23,8 +22,6 @@ export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null)
   const [ready, setReady] = useState(false)
   const [authError, setAuthError] = useState('')
-  // [NEW] Office-network se block hone par Login screen pe dikhane wala message
-  const [networkNotice, setNetworkNotice] = useState('')
 
   // Load the user list from the server; first run seeds the built-in accounts.
   const refreshUsers = useCallback(async () => {
@@ -42,19 +39,6 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  /* [NEW] Office-network gate for a RESTORED session.
-   * Server se poochta hai ki ye role abhi allowed hai ya nahi.
-   * Fail-open: server tak baat na ho paye to session chhedta nahi (offline /
-   * dev me CRM band nahi hona chahiye). Asli block server pe login ke waqt hai. */
-  const sessionAllowedOnNetwork = useCallback(async (role) => {
-    try {
-      const r = await apiOfficeNetCheck(role)
-      return r?.allowed !== false
-    } catch {
-      return true
-    }
-  }, [])
-
   // Restore the previous session (id only — the server owns the role).
   useEffect(() => {
     let cancelled = false
@@ -65,29 +49,18 @@ export function AuthProvider({ children }) {
         const savedId = localStorage.getItem(SESSION_KEY)
         if (savedId) {
           const u = list.find((x) => String(x.id) === String(savedId))
-          if (u && u.status === 'Active') {
-            // [NEW] office network verify — baaki sab pehle jaisa
-            const allowed = await sessionAllowedOnNetwork(u.role)
-            if (cancelled) return
-            if (allowed) setCurrentUser(u)
-            else {
-              localStorage.removeItem(SESSION_KEY)
-              setNetworkNotice(OFFICE_NETWORK_DENIED_MESSAGE)
-            }
-          } else localStorage.removeItem(SESSION_KEY)
+          if (u && u.status === 'Active') setCurrentUser(u)
+          else localStorage.removeItem(SESSION_KEY)
         }
       } catch { /* ignore */ }
       setReady(true)
     })()
     return () => { cancelled = true }
-  }, [refreshUsers, sessionAllowedOnNetwork])
+  }, [refreshUsers])
 
   const login = useCallback(async (username, password) => {
     try {
-      // Office-network check SERVER pe hota hai (apiLogin ke andar) — galat
-      // network se 403 + exact message aata hai, jo neeche catch me chala jaata.
       const u = await apiLogin(username, password)
-      setNetworkNotice('')
       setCurrentUser(u)
       try { localStorage.setItem(SESSION_KEY, String(u.id)) } catch { /* ignore */ }
       refreshUsers()
@@ -97,9 +70,27 @@ export function AuthProvider({ children }) {
     }
   }, [refreshUsers])
 
+  /* [NEW] Face / Fingerprint se login — username-password kuch nahi.
+   * Device Windows Hello / Face ID se employee ko pehchanta hai aur server ka
+   * bheja challenge sign karta hai; server signature verify karke session deta
+   * hai. Kisi bhi network se chalta hai. */
+  const loginPasskey = useCallback(async () => {
+    try {
+      const u = await loginWithPasskey()
+      setCurrentUser(u)
+      try { localStorage.setItem(SESSION_KEY, String(u.id)) } catch { /* ignore */ }
+      refreshUsers()
+      return { ok: true }
+    } catch (e) {
+      return { ok: false, error: e.message || 'Face login nahi ho paya' }
+    }
+  }, [refreshUsers])
+
   const logout = useCallback(() => {
     setCurrentUser(null)
     try { localStorage.removeItem(SESSION_KEY) } catch { /* ignore */ }
+    // Server par bhi session khatam ho — warna chura hua token 12 ghante chalta.
+    apiLogout()
     // "Ek login me ek baar" wale popups agli login me phir dikh sakein
     clearOnceFlags()
   }, [])
@@ -191,9 +182,8 @@ export function AuthProvider({ children }) {
     isAuthed: !!currentUser,
     ready,
     authError,
-    networkNotice,          // [NEW] office-network block message (Login screen)
-    clearNetworkNotice: () => setNetworkNotice(''),
     login,
+    loginPasskey,           // [NEW] Face / Fingerprint login
     logout,
     addUser,
     updateUser,
@@ -204,7 +194,7 @@ export function AuthProvider({ children }) {
     // step, Staff Management ke tab, Special Group ke tab).
     canAccessTab: (pageId, tabId) => roleCanAccessTab(roleId, pageId, tabId),
     filterTabs: (pageId, tabs) => filterTabsForRole(roleId, pageId, tabs),
-  }), [users, currentUser, roleId, ready, authError, networkNotice, login, logout, addUser, updateUser, deleteUser, refreshUsers])
+  }), [users, currentUser, roleId, ready, authError, login, loginPasskey, logout, addUser, updateUser, deleteUser, refreshUsers])
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }

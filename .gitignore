@@ -23,3 +23,9 @@ Thumbs.db
 
 .vercel
 .env*
+
+# Runtime auth state — kabhi commit nahi honi chahiye.
+# crm_sessions.json me live session ke hash hote hain; commit ho gayi to wo
+# session production par bhi chal jayegi. Challenges waise bhi 5 min me mar jati hain.
+first-owner-crm-backend/data/crm_sessions.json
+first-owner-crm-backend/data/crm_passkey_challenges.json

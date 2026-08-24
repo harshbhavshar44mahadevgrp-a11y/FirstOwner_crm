@@ -1,3 +1,4 @@
+import { authHeaders } from './session'
 // ─────────────────────────────────────────────────────────────────────────────
 // mediaApi.js — CRM Media Library bridge (/api/crm/media).
 //
@@ -21,7 +22,7 @@ export async function listMedia({ kind, q } = {}) {
   if (kind) qs.set('kind', kind)
   if (q) qs.set('q', q)
   const d = await handle(await fetch(qs.toString() ? `${URL_}?${qs}` : URL_, {
-    headers: { 'x-crm-key': KEY },
+    headers: { 'x-crm-key': KEY, ...authHeaders() },
     cache: 'no-store',
   }))
   return d.media || []
@@ -46,6 +47,8 @@ export function uploadMedia(files, { uploadedBy = '', folder = '', onProgress } 
     const xhr = new XMLHttpRequest()
     xhr.open('POST', URL_)
     xhr.setRequestHeader('x-crm-key', KEY)
+    // Session token yahan bhi — XHR fetch ke headers use nahi karta.
+    Object.entries(authHeaders()).forEach(([k, v]) => xhr.setRequestHeader(k, v))
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100))
     }
@@ -64,7 +67,7 @@ export function uploadMedia(files, { uploadedBy = '', folder = '', onProgress } 
 export async function deleteMedia(id) {
   await handle(await fetch(`${URL_}?id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
-    headers: { 'x-crm-key': KEY },
+    headers: { 'x-crm-key': KEY, ...authHeaders() },
   }))
   return true
 }
@@ -72,7 +75,7 @@ export async function deleteMedia(id) {
 export async function renameMedia(id, name, folder) {
   const d = await handle(await fetch(URL_, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', 'x-crm-key': KEY },
+    headers: { 'Content-Type': 'application/json', 'x-crm-key': KEY, ...authHeaders() },
     body: JSON.stringify({ id, name, folder }),
   }))
   return d.item

@@ -13,11 +13,17 @@ const AVATAR_GRADS = [
 export const gradFor = (name = '?') =>
   AVATAR_GRADS[(name.charCodeAt(0) || 0) % AVATAR_GRADS.length]
 
-export function Avatar({ name, sub }) {
+// `photo` mile to asli photo, warna pehle jaisa gradient + pehla akshar.
+export function Avatar({ name, sub, photo }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br ${gradFor(name)} text-[13px] font-bold text-white shadow-sm`}>
-        {(name || '?').charAt(0).toUpperCase()}
+      <div className={`grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full text-[13px] font-bold text-white shadow-sm ${
+        photo ? 'bg-slate-200' : `bg-gradient-to-br ${gradFor(name)}`
+      }`}>
+        {photo
+          ? <img src={photo} alt={name || ''} loading="lazy" className="h-full w-full object-cover"
+              onError={(e) => { e.currentTarget.style.display = 'none' }} />
+          : (name || '?').charAt(0).toUpperCase()}
       </div>
       <div className="min-w-0">
         <p className="truncate text-[13px] font-bold text-slate-800" title={name}>{name}</p>
