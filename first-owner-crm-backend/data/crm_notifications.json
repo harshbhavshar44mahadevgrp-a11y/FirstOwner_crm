@@ -1,21 +1,21 @@
 [
   {
-    "id": "notif_mshfut3esggv0r",
-    "createdAt": "2026-08-06T11:34:32.138Z",
-    "updatedAt": "2026-08-06T11:34:32.138Z",
+    "id": "notif_mt72ud99fz0088",
+    "createdAt": "2026-08-24T10:12:17.181Z",
+    "updatedAt": "2026-08-24T10:12:17.181Z",
     "read": false,
     "type": "system",
-    "title": "Kal ka summary (05/08): 0 nayi leads",
+    "title": "Kal ka summary (23/08): 0 nayi leads",
     "desc": "koi collection nahi",
     "page": "dashboard",
     "forRole": "admin",
     "kind": "owner-digest",
-    "dateKey": "2026-08-06"
+    "dateKey": "2026-08-24"
   },
   {
-    "id": "notif_msheyv6jwbw4s8",
-    "createdAt": "2026-08-06T11:09:41.851Z",
-    "updatedAt": "2026-08-06T11:09:41.851Z",
+    "id": "notif_mt72ud970v4p75",
+    "createdAt": "2026-08-24T10:12:17.179Z",
+    "updatedAt": "2026-08-24T10:12:17.179Z",
     "read": false,
     "type": "lead",
     "title": "Follow-up summary: sab clear ✅",
@@ -23,7 +23,7 @@
     "page": "leads",
     "forRole": "admin",
     "kind": "followup-admin",
-    "dateKey": "2026-08-06"
+    "dateKey": "2026-08-24"
   },
   {
     "id": "notif_msdbjpsjz1hrha",

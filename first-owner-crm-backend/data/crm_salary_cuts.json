@@ -1,0 +1,76 @@
+[
+  {
+    "id": "salary_cuts_msilnnzbab7fis",
+    "emp": "Kirtan Vekariya",
+    "amount": 250,
+    "reason": "For Late Attendance",
+    "date": "2026-08-07",
+    "via": "face",
+    "createdAt": "2026-08-07T07:04:42.791Z",
+    "updatedAt": "2026-08-07T07:04:42.791Z"
+  },
+  {
+    "id": "salary_cuts_msil9nty3i9x9h",
+    "emp": "Riddhi Sorathiya",
+    "amount": 167,
+    "reason": "For Late Attendance",
+    "date": "2026-08-07",
+    "via": "face",
+    "createdAt": "2026-08-07T06:53:49.414Z",
+    "updatedAt": "2026-08-07T06:53:49.414Z"
+  },
+  {
+    "emp": "Bhavin padhiyara",
+    "amount": 250,
+    "reason": "For Late Attendance",
+    "date": "2026-08-07",
+    "id": "salary_cuts_msil1udlivh93b",
+    "createdAt": "2026-08-07T06:47:44.649Z",
+    "updatedAt": "2026-08-07T06:47:44.649Z"
+  },
+  {
+    "emp": "Kirtan Vekariya",
+    "amount": 200,
+    "reason": "8:10 ",
+    "date": "2026-08-04",
+    "id": "salary_cuts_mse1widxwdcp13",
+    "createdAt": "2026-08-04T02:40:38.421Z",
+    "updatedAt": "2026-08-04T02:40:38.421Z"
+  },
+  {
+    "emp": "Navnit Rathod",
+    "amount": 200,
+    "reason": "event ma 8 vage avanu hatu ",
+    "date": "2026-08-04",
+    "id": "salary_cuts_mse1vtf4wx21tz",
+    "createdAt": "2026-08-04T02:40:06.064Z",
+    "updatedAt": "2026-08-04T02:40:06.064Z"
+  },
+  {
+    "emp": "Bhavin padhiyara",
+    "amount": 200,
+    "reason": "Formal Cloths",
+    "date": "2026-08-03",
+    "id": "salary_cuts_msczxf73a1wiye",
+    "createdAt": "2026-08-03T08:57:35.535Z",
+    "updatedAt": "2026-08-03T08:57:35.535Z"
+  },
+  {
+    "emp": "Sneha Rank",
+    "amount": 200,
+    "reason": "Formal Cloths",
+    "date": "2026-08-03",
+    "id": "salary_cuts_msczwx7a019tjo",
+    "createdAt": "2026-08-03T08:57:12.214Z",
+    "updatedAt": "2026-08-03T08:57:12.214Z"
+  },
+  {
+    "emp": "Riddhi Sorathiya",
+    "amount": 200,
+    "reason": "For Formal Clothes ",
+    "date": "2026-08-03",
+    "id": "salary_cuts_mscxtn68ui5muy",
+    "createdAt": "2026-08-03T07:58:40.016Z",
+    "updatedAt": "2026-08-03T07:58:40.016Z"
+  }
+]

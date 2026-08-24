@@ -1,0 +1,31 @@
+[
+  {
+    "id": "120247975330760643",
+    "name": "hiringg",
+    "objective": "leads",
+    "status": "paused",
+    "budgetType": "daily",
+    "budget": 500,
+    "spend": 427.17,
+    "reach": 2033,
+    "impressions": 2839,
+    "clicks": 45,
+    "ctr": 1.585065,
+    "cpc": 9.492667,
+    "results": 2,
+    "resultType": "Leads",
+    "cpl": 214,
+    "roas": 0,
+    "platforms": [
+      "facebook",
+      "instagram"
+    ],
+    "page": "",
+    "start": "12/8/2026",
+    "end": "Ongoing",
+    "audience": "",
+    "delivery": "Paused",
+    "createdAt": "2026-08-24T07:42:09.796Z",
+    "updatedAt": "2026-08-24T07:42:09.796Z"
+  }
+]
