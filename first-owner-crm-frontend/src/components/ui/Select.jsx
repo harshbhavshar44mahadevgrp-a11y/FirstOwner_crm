@@ -40,18 +40,26 @@ const GAP = 6
  * deta hai, isliye nested list bhi chalti hai. */
 function optionsFromChildren(children) {
   const out = []
-  Children.toArray(children).forEach((c) => {
-    if (!isValidElement(c) || c.type !== 'option') return
-    const kids = c.props.children
-    const label = Array.isArray(kids)
-      ? kids.filter((k) => typeof k === 'string' || typeof k === 'number').join('')
-      : (typeof kids === 'string' || typeof kids === 'number') ? String(kids) : ''
-    out.push({
-      value: c.props.value !== undefined ? String(c.props.value) : label,
-      label: label || String(c.props.value ?? ''),
-      disabled: !!c.props.disabled,
+  const process = (items) => {
+    Children.toArray(items).forEach((c) => {
+      if (!isValidElement(c)) return
+      if (c.type === 'optgroup') {
+        if (c.props.children) process(c.props.children)
+        return
+      }
+      if (c.type !== 'option') return
+      const kids = c.props.children
+      const label = Array.isArray(kids)
+        ? kids.filter((k) => typeof k === 'string' || typeof k === 'number').join('')
+        : (typeof kids === 'string' || typeof kids === 'number') ? String(kids) : ''
+      out.push({
+        value: c.props.value !== undefined ? String(c.props.value) : label,
+        label: label || String(c.props.value ?? ''),
+        disabled: !!c.props.disabled,
+      })
     })
-  })
+  }
+  process(children)
   return out
 }
 

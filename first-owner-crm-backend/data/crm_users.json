@@ -2,12 +2,12 @@
   {
     "id": "user_msczutpsiv7wmt",
     "name": "Sneha Rank",
-    "username": "sneharank",
+    "username": "sneha",
     "role": "employee",
     "status": "Active",
     "mobile": "9313914917",
     "email": "",
-    "pwd": "1e1179909dfb9494cef5f643:3f63b6b5dbf554b7a6a62dcea2eb09a1dc51d977b642307507e1ae051f0271b4",
+    "pwd": "f4e276c28036fa75da6a42f1:0c8fb2afa21080b871ffb4025b578068ae1115800d6ff8205ecbdab344fa274c",
     "createdAt": "2026-08-03T08:55:34.447Z",
     "salary": 15000,
     "salaryCut": 200,
@@ -25,9 +25,10 @@
     "pwd": "e02c4d165895ae4c5b34ccad:0a8f49aa4e63133ac5c9197ef4639853ada9b5a8b5876621d525ba10ebf18ecf",
     "createdAt": "2026-08-03T07:57:16.812Z",
     "salary": 10000,
-    "salaryCut": 200,
-    "netSalary": 9800,
-    "cutReason": "For Formal Clothes "
+    "salaryCut": 367,
+    "netSalary": 9633,
+    "cutReason": "For Late Attendance",
+    "updatedAt": "2026-08-07T06:53:49.964Z"
   },
   {
     "id": "user_mscubemzuiqgys",
@@ -40,9 +41,9 @@
     "pwd": "51108b635ccb8bc783f94f90:e769cfceb9ce975ae54667d12d2f818fdd555da30388e33c9054979d6d2ebaae",
     "createdAt": "2026-08-03T06:20:30.365Z",
     "salary": 15000,
-    "salaryCut": 200,
-    "netSalary": 14800,
-    "cutReason": "Formal Cloths"
+    "salaryCut": 450,
+    "netSalary": 14550,
+    "cutReason": "For Late Attendance"
   },
   {
     "id": "user_super_harsh",
@@ -63,12 +64,13 @@
     "status": "Active",
     "mobile": "6356 363 199",
     "email": "kirtan@firstowner.com",
-    "pwd": "4908c2b97e9c0683aa69d4b3:573ce8ad5b3edeca393363197f367588c5661a57890d298f68c7bfdb792818b1",
+    "pwd": "7a75124f3210c4b5f68af5a4:fc4b5eefd3989aec2be9310fdad5578fa073ed0e5b48cff80e0b959e5a16fc47",
     "createdAt": "2026-07-27T10:44:29.482Z",
     "salary": 15000,
-    "salaryCut": 0,
-    "netSalary": 15000,
-    "cutReason": ""
+    "salaryCut": 450,
+    "netSalary": 14550,
+    "cutReason": "For Late Attendance",
+    "updatedAt": "2026-08-07T07:04:43.335Z"
   },
   {
     "id": "user_emp_vishwajit",
@@ -96,9 +98,9 @@
     "pwd": "d9f80386c0d541af21702e22:2c53b40f83f0bdad7a082fb27f08559884638014e81387e7530e81a0cf34a6a3",
     "createdAt": "2026-08-03T11:17:00.000Z",
     "salary": 5000,
-    "salaryCut": 0,
-    "netSalary": 5000,
-    "cutReason": ""
+    "salaryCut": 200,
+    "netSalary": 4800,
+    "cutReason": "event ma 8 vage avanu hatu "
   },
   {
     "id": "user_emp_darshana",
