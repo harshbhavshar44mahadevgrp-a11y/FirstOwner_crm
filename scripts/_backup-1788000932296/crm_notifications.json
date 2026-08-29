@@ -1,0 +1,15 @@
+[
+  {
+    "id": "notif_mte9keztipzqet",
+    "createdAt": "2026-08-29T10:54:53.417Z",
+    "updatedAt": "2026-08-29T10:54:53.417Z",
+    "read": false,
+    "type": "lead",
+    "title": "Follow-up summary: sab clear ✅",
+    "desc": "Koi follow-up due nahi",
+    "page": "leads",
+    "forRole": "admin",
+    "kind": "followup-admin",
+    "dateKey": "2026-08-29"
+  }
+]

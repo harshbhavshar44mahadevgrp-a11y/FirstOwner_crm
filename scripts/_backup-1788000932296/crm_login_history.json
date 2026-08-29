@@ -1,0 +1,111 @@
+[
+  {
+    "id": "login_mt70693vrzsnby",
+    "userId": "user_super_harsh",
+    "username": "Harsh",
+    "name": "Harsh Bhavshar",
+    "at": "2026-08-24T08:57:32.827Z",
+    "ip": "::1",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+  },
+  {
+    "id": "login_msdc6052re4trr",
+    "userId": "user_mscxrux5v8nz8p",
+    "username": "Riddhi",
+    "name": "Riddhi Sorathiya",
+    "at": "2026-08-03T14:40:11.318Z",
+    "ip": "::1",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+  },
+  {
+    "id": "login_msdb3v36nq52hd",
+    "userId": "user_super_harsh",
+    "username": "Harsh",
+    "name": "Harsh Bhavshar",
+    "at": "2026-08-03T14:10:31.842Z",
+    "ip": "::1",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+  },
+  {
+    "id": "login_msdaxmgopq0drv",
+    "userId": "user_super_harsh",
+    "username": "Harsh",
+    "name": "Harsh Bhavshar",
+    "at": "2026-08-03T14:05:40.728Z",
+    "ip": "::1",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+  },
+  {
+    "id": "login_msdax6zu5bgkb9",
+    "userId": "user_super_harsh",
+    "username": "Harsh",
+    "name": "Harsh Bhavshar",
+    "at": "2026-08-03T14:05:20.682Z",
+    "ip": "::1",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+  },
+  {
+    "id": "login_msdappqr1jt030",
+    "userId": "user_super_harsh",
+    "username": "Harsh",
+    "name": "Harsh Bhavshar",
+    "at": "2026-08-03T13:59:31.731Z",
+    "ip": "::1",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+  },
+  {
+    "id": "login_msdao52pqnob05",
+    "userId": "user_mscxrux5v8nz8p",
+    "username": "Riddhi",
+    "name": "Riddhi Sorathiya",
+    "at": "2026-08-03T13:58:18.289Z",
+    "ip": "::1",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+  },
+  {
+    "id": "login_msdamnfuxe10ty",
+    "userId": "user_super_harsh",
+    "username": "Harsh",
+    "name": "Harsh Bhavshar",
+    "at": "2026-08-03T13:57:08.778Z",
+    "ip": "::1",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+  },
+  {
+    "id": "login_msdakr9pae0jk5",
+    "userId": "user_super_harsh",
+    "username": "Harsh",
+    "name": "Harsh Bhavshar",
+    "at": "2026-08-03T13:55:40.429Z",
+    "ip": "::1",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+  },
+  {
+    "id": "login_msda6jjbbsxt0o",
+    "userId": "user_mscxrux5v8nz8p",
+    "username": "Riddhi",
+    "name": "Riddhi Sorathiya",
+    "at": "2026-08-03T13:44:37.223Z",
+    "ip": "::1",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+  },
+  {
+    "id": "login_msd9mwwgceoii9",
+    "userId": "user_mscxrux5v8nz8p",
+    "username": "Riddhi",
+    "name": "Riddhi Sorathiya",
+    "at": "2026-08-03T13:29:21.424Z",
+    "ip": "::1",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+    "blocked": "office-network"
+  },
+  {
+    "id": "login_msd6ghger3qncw",
+    "userId": "user_super_harsh",
+    "username": "Harsh",
+    "name": "Harsh Bhavshar",
+    "at": "2026-08-03T12:00:22.622Z",
+    "ip": "::1",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+  }
+]

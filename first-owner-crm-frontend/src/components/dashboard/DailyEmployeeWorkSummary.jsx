@@ -243,7 +243,7 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {['All', 'Sales Executive', 'Telecaller', 'Developer', 'HR', 'MetaAds', 'BD'].map((role) => (
+          {['All', 'Sales Executive', 'Telecaller', 'Developer', 'HR', 'MetaAds', 'BDE'].map((role) => (
             <button
               key={role}
               onClick={() => setRoleFilter(role)}

@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { motion } from 'motion/react'
-import { Users, UserCheck, Wallet, Percent, Eye, Pencil, IdCard, ArrowLeftRight, UserMinus, User, Phone, Mail, StickyNote, Filter } from 'lucide-react'
+import { Users, UserCheck, Wallet, Percent, Eye, Pencil, IdCard, KeyRound, ArrowLeftRight, UserMinus, User, Phone, Mail, StickyNote, Filter } from 'lucide-react'
 import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import DetailModal from './DetailModal'
@@ -21,7 +21,7 @@ import { useCrmUI } from '../../context/CrmUI'
 
 const GRID = 'grid-cols-[1.4fr_1fr_0.95fr_1.7fr_0.85fr_0.9fr_0.75fr_0.7fr_0.95fr_2.9fr]'
 
-const SUB_ROLE_OPTIONS = ['Telecaller', 'HR', 'Sales Executive', 'MetaAds', 'BD', 'Developer']
+const SUB_ROLE_OPTIONS = ['Telecaller', 'HR', 'Sales Executive', 'MetaAds', 'BDE', 'Developer']
 const STATUS_OPTIONS = ['Active', 'Inactive']
 
 const getEmpFields = (values = {}) => {
@@ -35,8 +35,9 @@ const getEmpFields = (values = {}) => {
     { key: 'mobile', label: 'Mobile', type: 'tel', icon: Phone },
     { key: 'email', label: 'Email', type: 'email', icon: Mail, full: true },
     { key: 'salary', label: 'Base Salary (₹)', type: 'number', icon: Wallet },
-    { key: 'incentivePct', label: 'Incentive %', type: 'number' },
     { key: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS },
+    { key: 'username', label: 'Login Username', icon: IdCard },
+    { key: 'password', label: 'Login Password', type: 'password', icon: KeyRound },
   ]
 }
 
@@ -223,9 +224,14 @@ export default function EmployeeView({ onNavigate }) {
       const salaryCut = Number(v.salaryCut) || 0
       const netSalary = Math.max(0, salary - salaryCut)
       const finalRole = v.mainRole === 'Admin' ? 'Admin' : (v.subRole || 'Employee')
+      const username = (v.username || v.name || '').trim().toLowerCase().replace(/\s+/g, '')
+      const password = v.password || 'emp@123'
+      // Plain password kabhi staff row me nahi jaata — sirf auth API ko.
+      const { password: _pw, ...staffValues } = v
       const payload = {
         approval: 'Approved',
-        ...v,
+        ...staffValues,
+        username,
         role: finalRole,
         salary,
         salaryCut,
@@ -238,13 +244,12 @@ export default function EmployeeView({ onNavigate }) {
       await add(payload)
 
       if (v.name) {
-        const username = v.name.toLowerCase().replace(/\s+/g, '')
         try {
           await addUser({
             name: v.name,
-            username: username,
-            password: 'emp@123',
-            role: 'employee',
+            username,
+            password,
+            role: v.mainRole === 'Admin' ? 'admin' : 'employee',
             mobile: v.mobile || '',
             email: v.email || '',
             status: v.status || 'Active',
@@ -253,11 +258,16 @@ export default function EmployeeView({ onNavigate }) {
             netSalary,
             cutReason: v.cutReason || '',
           })
-        } catch {}
+        } catch (e) {
+          // Staff row ban gaya par login nahi — chupana nahi, batana hai.
+          toast(`Employee add hua, login nahi bana: ${e.message}`, 'error')
+          setAddOpen(false)
+          return
+        }
       }
 
       setAddOpen(false)
-      toast('Naya employee add ho gaya ✅', 'success')
+      toast(`Employee add ho gaya ✅ Login: ${username} / ${password}`, 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -268,8 +278,10 @@ export default function EmployeeView({ onNavigate }) {
       const netSalary = Math.max(0, salary - salaryCut)
       const finalRole = v.mainRole === 'Admin' ? 'Admin' : (v.subRole || 'Employee')
 
+      // Plain password kabhi staff row me nahi jaata — sirf auth API ko.
+      const { password: newPassword, ...staffValues } = v
       const updatedFields = {
-        ...v,
+        ...staffValues,
         role: finalRole,
         salary,
         salaryCut,
@@ -298,6 +310,8 @@ export default function EmployeeView({ onNavigate }) {
       if (matchingUser && updateUser) {
         await updateUser(matchingUser.id, {
           name: v.name || matchingUser.name,
+          username: v.username || matchingUser.username,
+          ...(newPassword ? { password: newPassword } : {}),
           email: v.email || matchingUser.email,
           mobile: v.mobile || matchingUser.mobile,
           status: v.status || matchingUser.status,
@@ -452,7 +466,7 @@ export default function EmployeeView({ onNavigate }) {
             <option value="HR">HR</option>
             <option value="Sales Executive">Sales Executive</option>
             <option value="MetaAds">MetaAds</option>
-            <option value="BD">BD</option>
+            <option value="BDE">BDE</option>
             <option value="Developer">Developer</option>
             <option value="Admin">Admin</option>
           </Select>

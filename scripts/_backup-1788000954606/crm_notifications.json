@@ -1,0 +1,28 @@
+[
+  {
+    "id": "notif_mte9ldot1ki08a",
+    "createdAt": "2026-08-29T10:55:38.381Z",
+    "updatedAt": "2026-08-29T10:55:38.381Z",
+    "read": false,
+    "type": "system",
+    "title": "Kal ka summary (28/08): 0 nayi leads",
+    "desc": "koi collection nahi",
+    "page": "dashboard",
+    "forRole": "admin",
+    "kind": "owner-digest",
+    "dateKey": "2026-08-29"
+  },
+  {
+    "id": "notif_mte9ldok37pe14",
+    "createdAt": "2026-08-29T10:55:38.372Z",
+    "updatedAt": "2026-08-29T10:55:38.372Z",
+    "read": false,
+    "type": "lead",
+    "title": "Follow-up summary: sab clear ✅",
+    "desc": "Koi follow-up due nahi",
+    "page": "leads",
+    "forRole": "admin",
+    "kind": "followup-admin",
+    "dateKey": "2026-08-29"
+  }
+]

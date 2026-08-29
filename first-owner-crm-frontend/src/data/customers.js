@@ -13,7 +13,7 @@ export const CUSTOMER_TYPES = [
   'HR',
   'Sales',
   'Meta',
-  'BD',
+  'BDE',
   'Coordinator',
   'Closer',
   'Lead Hunter',
