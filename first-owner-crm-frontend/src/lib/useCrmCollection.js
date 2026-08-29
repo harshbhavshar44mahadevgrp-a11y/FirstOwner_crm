@@ -14,7 +14,14 @@ import { apiList, apiCreate, apiUpdate, apiDelete, apiSeed } from './crmApi'
  */
 const SEED_DEMO_DATA = false
 
-export function useCrmCollection(collection, seed = [], filter) {
+/*
+ * `opts.seedIfEmpty` alag cheez hai. Kuch collections business data nahi,
+ * CRM ka DHAANCHA hoti hain — jaise Master Data ki dropdown lists. Wo khaali
+ * hon to page hi kaam nahi karta. Aise collection ke liye seed hamesha
+ * chalta hai (SEED_DEMO_DATA se bilkul alag). Business data pe kabhi mat
+ * lagana.
+ */
+export function useCrmCollection(collection, seed = [], filter, opts = {}) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -27,8 +34,9 @@ export function useCrmCollection(collection, seed = [], filter) {
     try {
       let list = await apiList(collection, filter)
       // Demo seeding is disabled — real data only. (Flip SEED_DEMO_DATA to
-      // re-enable sample rows for a fresh demo environment.)
-      if (SEED_DEMO_DATA && !list.length && seed.length && !seededRef.current) {
+      // re-enable sample rows for a fresh demo environment.) seedIfEmpty
+      // wale structural collections isse alag hain — upar wala note dekho.
+      if ((SEED_DEMO_DATA || opts.seedIfEmpty) && !list.length && seed.length && !seededRef.current) {
         seededRef.current = true
         list = await apiSeed(collection, seed)
       }

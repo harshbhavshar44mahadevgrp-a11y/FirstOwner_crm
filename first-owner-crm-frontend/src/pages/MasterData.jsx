@@ -93,7 +93,7 @@ function MasterCard({ list, index, query, onAdd, onRemove, onRename }) {
 export default function MasterData() {
   const { toast } = useCrmUI()
   // Server-backed: har master list ek row hai, uska `items` array hi edit hota hai.
-  const { rows: lists, update, reload } = useCrmCollection('master_data', MASTER_LISTS)
+  const { rows: lists, update, reload } = useCrmCollection('master_data', MASTER_LISTS, undefined, { seedIfEmpty: true })
   const [search, setSearch] = useState('')
 
   // Ek list ka items array server par likhne ka common helper

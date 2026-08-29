@@ -21,7 +21,7 @@ export default function WhatsAppAgent() {
   const [agentOn, setAgentOn] = useState(true)
   const [tab, setTab] = useState('flow')
   
-  const { rows: journeyData, update: updateJourney } = useCrmCollection('whatsapp_journeys', JOURNEY)
+  const { rows: journeyData, update: updateJourney } = useCrmCollection('whatsapp_journeys', JOURNEY, undefined, { seedIfEmpty: true })
   const { rows: chatsData, update: updateChat, add: addChat, remove: removeChat } = useCrmCollection('whatsapp_chats', CONVERSATIONS)
   const { rows: rulesData, update: updateRule, add: addRule, remove: removeRule } = useCrmCollection('whatsapp_rules', KEYWORD_RULES)
 

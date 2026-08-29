@@ -87,7 +87,7 @@ function FilterChip({ label, count, active, color, onClick }) {
 export default function ExpenseCategories() {
   const { toast, setExporter } = useCrmUI()
   // Server-backed: expense category master saare CRM users me ek jaisa rehta hai.
-  const { rows: list, add, update, remove, reload } = useCrmCollection('expense_categories', seed)
+  const { rows: list, add, update, remove, reload } = useCrmCollection('expense_categories', seed, undefined, { seedIfEmpty: true })
   const [search, setSearch] = useState('')
   const [mainFilter, setMainFilter] = useState('all')
   const [refreshing, setRefreshing] = useState(false)
