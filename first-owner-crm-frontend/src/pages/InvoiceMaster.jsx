@@ -26,7 +26,6 @@ const COMPANY_DEFAULT = {
   phone: '',
   email: '',
   website: '',
-  paymentQr: '',
 }
 
 const blankItem = () => ({ description: '', qty: 1, rate: '' })
@@ -101,51 +100,6 @@ function Field({ label, value, onChange, type = 'text', full, placeholder, rows 
         )}
       </div>
     </label>
-  )
-}
-
-/* UPI QR — image file ko data-URI banakar company ke saath save karte hain,
-   taaki print window bina internet ke bhi QR dikhaye. */
-function QrField({ value, onChange, onError }) {
-  const pick = (file) => {
-    if (!file) return
-    if (!file.type.startsWith('image/')) return onError('QR ek image file honi chahiye (PNG / JPG).')
-    if (file.size > 400 * 1024) return onError('QR image 400 KB se chhoti rakho.')
-    const r = new FileReader()
-    r.onload = () => onChange(String(r.result))
-    r.onerror = () => onError('Image padhi nahi ja saki.')
-    r.readAsDataURL(file)
-  }
-  return (
-    <div className="sm:col-span-2">
-      <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-        Payment QR (UPI)
-      </span>
-      <div className="flex items-center gap-3">
-        {value ? (
-          <img src={value} alt="Payment QR" className="h-20 w-20 rounded-xl border border-slate-200 bg-white object-contain p-1" />
-        ) : (
-          <div className="grid h-20 w-20 place-items-center rounded-xl border border-dashed border-slate-300 text-[10px] font-bold text-slate-400">
-            No QR
-          </div>
-        )}
-        <div className="flex flex-col gap-1.5">
-          <label className="cursor-pointer rounded-xl bg-brand-500/10 px-3 py-1.5 text-center text-[12px] font-bold text-brand-700 transition hover:bg-brand-500/20">
-            {value ? 'Change QR' : 'Upload QR'}
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
-          </label>
-          {value && (
-            <button
-              onClick={() => onChange('')}
-              className="rounded-xl px-3 py-1.5 text-[12px] font-bold text-rose-500 transition hover:bg-rose-500/10"
-            >
-              Remove
-            </button>
-          )}
-          <span className="text-[11px] font-medium text-slate-400">Sirf QR ka square crop lo — poora poster nahi.</span>
-        </div>
-      </div>
-    </div>
   )
 }
 
@@ -402,11 +356,6 @@ export default function InvoiceMaster() {
           <Field label="Phone" value={company.phone} onChange={setCompanyField('phone')} />
           <Field label="Email" value={company.email} onChange={setCompanyField('email')} />
           <Field label="Website" full value={company.website} onChange={setCompanyField('website')} />
-          <QrField
-            value={company.paymentQr}
-            onChange={setCompanyField('paymentQr')}
-            onError={(m) => toast(m, 'error')}
-          />
         </Card>
       </div>
 

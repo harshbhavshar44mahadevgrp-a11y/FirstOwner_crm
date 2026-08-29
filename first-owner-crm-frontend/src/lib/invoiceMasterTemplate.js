@@ -8,6 +8,8 @@
  * internet ke bhi logo dikhata hai.
  * ------------------------------------------------------------------------- */
 import { logoDataUri } from './brand.js'
+// First Owner Media LLP ka UPI "Scan & Pay" QR (data-URI) — har invoice pe.
+import PAYMENT_QR from '../assets/paymentQr.js'
 
 /* Logo ka muted teal — accent yahin se aata hai, kahin aur hardcode mat karo */
 export const TEAL = '#279B77'
@@ -177,9 +179,10 @@ export function invoiceHTML(inv = {}) {
   const cl = inv.client || {}
   const t = invoiceTotals(inv)
   const logo = logoDataUri({ f: INK, o: TEAL, padding: 0.04 })
-  // UPI QR — company ke saath save hota hai, image data-URI hai to print
-  // window bina internet ke bhi dikhata hai.
-  const qr = String(inv.paymentQr || c.paymentQr || '').startsWith('data:image') ? (inv.paymentQr || c.paymentQr) : ''
+  // Har invoice pe company ka apna QR. Koi doosra QR chahiye to invoice/company
+  // me paymentQr (data-URI) rakh do, warna built-in wala chhapta hai.
+  const override = String(inv.paymentQr || c.paymentQr || '')
+  const qr = override.startsWith('data:image') ? override : PAYMENT_QR
 
   const rows = t.items.length
     ? t.items.map((it) => `<tr>
