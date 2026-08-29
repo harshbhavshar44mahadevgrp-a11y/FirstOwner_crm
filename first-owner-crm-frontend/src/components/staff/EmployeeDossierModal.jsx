@@ -95,7 +95,7 @@ export default function EmployeeDossierModal({ open, employee, onClose }) {
 
   // Calculate salary cut ONLY from this employee's cuts log
   const totalCutAmount = filteredCuts.reduce((s, c) => s + Number(c.amount || 0), 0)
-  const baseSalary = Number(employee.salary || 25000)
+  const baseSalary = Number(employee.salary) || 0
   const netSalary = Math.max(0, baseSalary - totalCutAmount)
 
   return (

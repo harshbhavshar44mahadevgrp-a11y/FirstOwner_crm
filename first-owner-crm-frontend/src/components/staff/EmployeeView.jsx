@@ -87,7 +87,7 @@ export default function EmployeeView({ onNavigate }) {
       if (matchUser) {
         const sal = matchUser.salary !== undefined && matchUser.salary !== null && matchUser.salary !== ''
           ? Number(matchUser.salary)
-          : Number(s.salary ?? 25000)
+          : Number(s.salary) || 0
         const cut = matchUser.salaryCut !== undefined && matchUser.salaryCut !== null && matchUser.salaryCut !== ''
           ? Number(matchUser.salaryCut)
           : Number(s.salaryCut ?? 0)
@@ -125,9 +125,9 @@ export default function EmployeeView({ onNavigate }) {
           role: u.designation || (u.role === 'admin' ? 'Admin' : 'Employee'),
           mobile: u.mobile || '—',
           email: u.email || '—',
-          salary: Number(u.salary || (u.role === 'admin' ? 35000 : 25000)),
+          salary: Number(u.salary) || 0,
           salaryCut: Number(u.salaryCut || 0),
-          netSalary: Number(u.netSalary || (u.role === 'admin' ? 35000 : 25000)),
+          netSalary: Number(u.netSalary) || 0,
           cutReason: u.cutReason || '',
           targetMult: Number(u.targetMult || 1.5),
           incentivePct: Number(u.incentivePct || 5),

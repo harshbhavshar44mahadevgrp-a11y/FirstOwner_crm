@@ -104,7 +104,7 @@ export default function MyProfile() {
     )
   }, [staffList, me])
 
-  const baseSalary = Number(myStaff?.salary || 25000)
+  const baseSalary = Number(myStaff?.salary) || 0
   const salaryCut = Number(myStaff?.salaryCut || 0)
   const netSalary = Math.max(0, baseSalary - salaryCut)
 

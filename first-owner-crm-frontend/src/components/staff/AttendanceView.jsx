@@ -177,7 +177,7 @@ export default function AttendanceView() {
       const target = String(empName).toLowerCase()
       return sName === target || sName.includes(target) || target.includes(sName)
     })
-    const baseSalary = Number(targetUser?.salary || targetStaff?.salary) || 25000
+    const baseSalary = Number(targetUser?.salary ?? targetStaff?.salary) || 0
 
     const rule = evaluateCheckInRule(currentHM, baseSalary)
     const nowIso = new Date().toISOString()

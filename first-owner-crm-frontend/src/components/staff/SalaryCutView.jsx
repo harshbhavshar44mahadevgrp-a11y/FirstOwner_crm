@@ -184,7 +184,7 @@ export default function SalaryCutView() {
       const targetUser = (userRows || []).find((u) => u?.name?.toLowerCase() === c.emp?.toLowerCase() || u?.username?.toLowerCase() === c.emp?.toLowerCase())
       const targetStaff = (staffRows || []).find((s) => s?.name?.toLowerCase() === c.emp?.toLowerCase() || s?.username?.toLowerCase() === c.emp?.toLowerCase())
 
-      const baseSalary = targetUser?.salary || targetStaff?.salary || 25000
+      const baseSalary = Number(targetUser?.salary ?? targetStaff?.salary) || 0
       const empRemainingCuts = (cutsData || []).filter((cut) => {
         if (String(cut.id) === String(c.id)) return false
         const cutEmp = String(cut.emp || '').toLowerCase()
@@ -224,7 +224,7 @@ export default function SalaryCutView() {
       render: (r) => {
         const matching = (userRows || []).find((u) => u?.name?.toLowerCase() === r.emp?.toLowerCase() || u?.username?.toLowerCase() === r.emp?.toLowerCase()) ||
                          (staffRows || []).find((s) => s?.name?.toLowerCase() === r.emp?.toLowerCase() || s?.username?.toLowerCase() === r.emp?.toLowerCase())
-        return <span className="tnum text-[12.5px] font-bold text-slate-700">₹{formatINR(matching?.salary || 25000)}</span>
+        return <span className="tnum text-[12.5px] font-bold text-slate-700">₹{formatINR(Number(matching?.salary) || 0)}</span>
       }
     },
     {
@@ -242,7 +242,7 @@ export default function SalaryCutView() {
       render: (r) => {
         const matching = (userRows || []).find((u) => u?.name?.toLowerCase() === r.emp?.toLowerCase() || u?.username?.toLowerCase() === r.emp?.toLowerCase()) ||
                          (staffRows || []).find((s) => s?.name?.toLowerCase() === r.emp?.toLowerCase() || s?.username?.toLowerCase() === r.emp?.toLowerCase())
-        const base = Number(matching?.salary || 25000)
+        const base = Number(matching?.salary) || 0
         const empCuts = (cutsData || []).filter((c) => {
           const emp = String(c.emp || '').trim().toLowerCase()
           const target = String(r.emp || '').trim().toLowerCase()
