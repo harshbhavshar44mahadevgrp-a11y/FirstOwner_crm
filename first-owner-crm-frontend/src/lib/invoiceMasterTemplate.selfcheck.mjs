@@ -64,6 +64,10 @@ assert.ok(html.includes('Terms &amp; Conditions'))
 assert.ok(html.includes('<li>'), 'multi-line terms numbered list banni chahiye')
 // IGST 0 hai to invoice pe nahi aani chahiye
 assert.ok(!html.includes('IGST'), 'IGST 0 hone par bhi chhap rahi hai')
+// QR: sirf asli image data-URI chhape, koi random string nahi
+assert.ok(!invoiceHTML(sample).includes('class="qr"'), 'QR na hone par bhi block aa raha hai')
+assert.ok(invoiceHTML({ ...sample, paymentQr: 'data:image/png;base64,iVBORw0KGgo=' }).includes('class="qr"'))
+assert.ok(!invoiceHTML({ ...sample, paymentQr: 'javascript:alert(1)' }).includes('class="qr"'), 'non-image URI reject honi chahiye')
 // XSS: client ka naam markup ban kar na nikle
 assert.ok(invoiceHTML({ ...sample, client: { name: '<script>x</script>' } }).includes('&lt;script&gt;'))
 

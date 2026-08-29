@@ -152,6 +152,9 @@ const STYLE = `
   .cols section{flex:1;min-width:0}
   .cols p{font-size:10px;line-height:1.7;color:#4B5563;word-wrap:break-word}
   .cols .thanks{font-size:12.5px;font-weight:700;color:${TEAL}}
+  .qr{margin-top:10px;display:flex;align-items:center;gap:9px}
+  .qr img{width:74px;height:74px;display:block;border:1px solid ${LINE};border-radius:3px;padding:3px;background:#fff}
+  .qr span{font-size:8.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${MUTED}}
   .terms{margin-top:18px;padding-top:16px;border-top:1px solid ${LINE}}
   .terms ol{margin:0;padding-left:15px}
   .terms li{font-size:9.5px;line-height:1.75;color:#4B5563}
@@ -174,6 +177,9 @@ export function invoiceHTML(inv = {}) {
   const cl = inv.client || {}
   const t = invoiceTotals(inv)
   const logo = logoDataUri({ f: INK, o: TEAL, padding: 0.04 })
+  // UPI QR — company ke saath save hota hai, image data-URI hai to print
+  // window bina internet ke bhi dikhata hai.
+  const qr = String(inv.paymentQr || c.paymentQr || '').startsWith('data:image') ? (inv.paymentQr || c.paymentQr) : ''
 
   const rows = t.items.length
     ? t.items.map((it) => `<tr>
@@ -279,6 +285,7 @@ export function invoiceHTML(inv = {}) {
       <section>
         <h4>Payment Options</h4>
         <p>${lines(inv.paymentOptions).join('<br>') || '&mdash;'}</p>
+        ${qr ? `<div class="qr"><img src="${qr}" alt="Scan &amp; pay"><span>Scan &amp; Pay</span></div>` : ''}
       </section>
       <section>
         <h4>Thank You!</h4>

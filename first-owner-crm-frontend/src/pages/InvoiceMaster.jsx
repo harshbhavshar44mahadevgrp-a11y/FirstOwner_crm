@@ -26,6 +26,7 @@ const COMPANY_DEFAULT = {
   phone: '',
   email: '',
   website: '',
+  paymentQr: '',
 }
 
 const blankItem = () => ({ description: '', qty: 1, rate: '' })
@@ -103,12 +104,57 @@ function Field({ label, value, onChange, type = 'text', full, placeholder, rows 
   )
 }
 
+/* UPI QR — image file ko data-URI banakar company ke saath save karte hain,
+   taaki print window bina internet ke bhi QR dikhaye. */
+function QrField({ value, onChange, onError }) {
+  const pick = (file) => {
+    if (!file) return
+    if (!file.type.startsWith('image/')) return onError('QR ek image file honi chahiye (PNG / JPG).')
+    if (file.size > 400 * 1024) return onError('QR image 400 KB se chhoti rakho.')
+    const r = new FileReader()
+    r.onload = () => onChange(String(r.result))
+    r.onerror = () => onError('Image padhi nahi ja saki.')
+    r.readAsDataURL(file)
+  }
+  return (
+    <div className="sm:col-span-2">
+      <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+        Payment QR (UPI)
+      </span>
+      <div className="flex items-center gap-3">
+        {value ? (
+          <img src={value} alt="Payment QR" className="h-20 w-20 rounded-xl border border-slate-200 bg-white object-contain p-1" />
+        ) : (
+          <div className="grid h-20 w-20 place-items-center rounded-xl border border-dashed border-slate-300 text-[10px] font-bold text-slate-400">
+            No QR
+          </div>
+        )}
+        <div className="flex flex-col gap-1.5">
+          <label className="cursor-pointer rounded-xl bg-brand-500/10 px-3 py-1.5 text-center text-[12px] font-bold text-brand-700 transition hover:bg-brand-500/20">
+            {value ? 'Change QR' : 'Upload QR'}
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+          </label>
+          {value && (
+            <button
+              onClick={() => onChange('')}
+              className="rounded-xl px-3 py-1.5 text-[12px] font-bold text-rose-500 transition hover:bg-rose-500/10"
+            >
+              Remove
+            </button>
+          )}
+          <span className="text-[11px] font-medium text-slate-400">Sirf QR ka square crop lo — poora poster nahi.</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Card({ title, note, children, cols = 2 }) {
   return (
     <section className="glass-strong glass-sheen rounded-3xl p-5">
       <h3 className="text-[14px] font-extrabold text-slate-800">{title}</h3>
       {note && <p className="mt-0.5 text-[12px] font-medium text-slate-500">{note}</p>}
-      <div className={`mt-4 grid gap-3.5 ${cols === 2 ? 'sm:grid-cols-2' : ''}`}>{children}</div>
+      <div className={`mt-4 grid gap-3.5 ${{ 1: '', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' }[cols] ?? 'sm:grid-cols-2'}`}>{children}</div>
     </section>
   )
 }
@@ -201,7 +247,7 @@ export default function InvoiceMaster() {
   /* ---------- LIST VIEW ---------- */
   if (!draft) {
     return (
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5 px-6 pb-8">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mx-auto max-w-[1180px] space-y-5 px-6 pb-8">
         <div className="glass-strong glass-sheen flex flex-col gap-4 rounded-3xl p-5 md:flex-row md:items-center md:justify-between">
           <div className="flex items-start gap-3.5">
             <div className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-accent-500 text-white shadow-lg">
@@ -290,7 +336,7 @@ export default function InvoiceMaster() {
 
   /* ---------- EDITOR ---------- */
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5 px-6 pb-8">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mx-auto max-w-[1180px] space-y-5 px-6 pb-8">
       <div className="glass-strong glass-sheen flex flex-col gap-4 rounded-3xl p-5 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           <button
@@ -323,11 +369,26 @@ export default function InvoiceMaster() {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Invoice Details">
-          <Field label="Invoice No." value={draft.invoiceNo} onChange={setField('invoiceNo')} placeholder="FO/2026-27/001" />
-          <Field label="Invoice Date" type="date" value={draft.invoiceDate} onChange={setField('invoiceDate')} />
-        </Card>
+      {/* Left column me invoice + client, right me apni company — dono taraf
+          lagbhag barabar height, isliye koi khaali dabba nahi bachta. */}
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="space-y-5">
+          <Card title="Invoice Details">
+            <Field label="Invoice No." value={draft.invoiceNo} onChange={setField('invoiceNo')} placeholder="FO/2026-27/001" />
+            <Field label="Invoice Date" type="date" value={draft.invoiceDate} onChange={setField('invoiceDate')} />
+          </Card>
+
+          <Card title="Bill To">
+            <Field label="Client Name" full value={draft.client.name} onChange={setNested('client', 'name')} />
+            <Field label="Address Line 1" full value={draft.client.address1} onChange={setNested('client', 'address1')} />
+            <Field label="Address Line 2" full value={draft.client.address2} onChange={setNested('client', 'address2')} />
+            <Field label="City" value={draft.client.city} onChange={setNested('client', 'city')} />
+            <Field label="Pincode" value={draft.client.pincode} onChange={setNested('client', 'pincode')} />
+            <Field label="State" value={draft.client.state} onChange={setNested('client', 'state')} />
+            <Field label="Country" value={draft.client.country} onChange={setNested('client', 'country')} />
+            <Field label="GSTIN" full value={draft.client.gstin} onChange={setNested('client', 'gstin')} />
+          </Card>
+        </div>
 
         <Card title="From" note="Ye details save rehti hain — har baar bharni nahi padti.">
           <Field label="Company Name" full value={company.name} onChange={setCompanyField('name')} />
@@ -341,19 +402,13 @@ export default function InvoiceMaster() {
           <Field label="Phone" value={company.phone} onChange={setCompanyField('phone')} />
           <Field label="Email" value={company.email} onChange={setCompanyField('email')} />
           <Field label="Website" full value={company.website} onChange={setCompanyField('website')} />
+          <QrField
+            value={company.paymentQr}
+            onChange={setCompanyField('paymentQr')}
+            onError={(m) => toast(m, 'error')}
+          />
         </Card>
       </div>
-
-      <Card title="Bill To">
-        <Field label="Client Name" full value={draft.client.name} onChange={setNested('client', 'name')} />
-        <Field label="Address Line 1" full value={draft.client.address1} onChange={setNested('client', 'address1')} />
-        <Field label="Address Line 2" full value={draft.client.address2} onChange={setNested('client', 'address2')} />
-        <Field label="City" value={draft.client.city} onChange={setNested('client', 'city')} />
-        <Field label="Pincode" value={draft.client.pincode} onChange={setNested('client', 'pincode')} />
-        <Field label="State" value={draft.client.state} onChange={setNested('client', 'state')} />
-        <Field label="Country" value={draft.client.country} onChange={setNested('client', 'country')} />
-        <Field label="GSTIN" full value={draft.client.gstin} onChange={setNested('client', 'gstin')} />
-      </Card>
 
       {/* ---- items ---- */}
       <section className="glass-strong glass-sheen rounded-3xl p-5">
@@ -417,8 +472,8 @@ export default function InvoiceMaster() {
         </div>
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Tax" note="Same state pe CGST + SGST, doosre state pe IGST. Jo 0 hai wo invoice pe nahi chhapta.">
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <Card title="Tax" cols={3} note="Same state pe CGST + SGST, doosre state pe IGST. Jo 0 hai wo invoice pe nahi chhapta.">
           <Field label="CGST %" type="number" value={draft.cgstRate} onChange={setField('cgstRate')} />
           <Field label="SGST %" type="number" value={draft.sgstRate} onChange={setField('sgstRate')} />
           <Field label="IGST %" type="number" value={draft.igstRate} onChange={setField('igstRate')} />
