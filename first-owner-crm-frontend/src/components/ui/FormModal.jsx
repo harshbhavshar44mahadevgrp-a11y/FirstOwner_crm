@@ -109,6 +109,10 @@ export default function FormModal({ open, title, subtitle, fields = [], initial 
                             value={values[f.key] ?? ''}
                             onChange={set(f.key)}
                             placeholder={f.placeholder}
+                            name={`fm_${f.key}`}
+                            autoComplete={f.type === 'password' ? 'new-password' : 'off'}
+                            data-lpignore="true"
+                            data-1p-ignore="true"
                             readOnly={f.readOnly}
                             disabled={f.disabled}
                             className={`w-full bg-transparent text-[13.5px] font-semibold text-slate-100 placeholder:text-slate-500 focus:outline-none ${f.readOnly || f.disabled ? 'cursor-not-allowed' : ''}`}
