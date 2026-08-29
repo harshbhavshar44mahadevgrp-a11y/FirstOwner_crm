@@ -300,6 +300,9 @@ export default function AttendanceView() {
           hideAddButton={true}
           note={`⏰ Attendance Rules: 10:10 AM ke baad Check-In karne par ₹200 Salary Cut (Reason: For Late Attendance) automatic deduct hota hai. 10:20 AM ke baad Check-In karne par Half Day mark hoti hai aur ₹200 Salary Cut hota hai.`}
         />
+        {/* Employee aur admin ab Face Attendance se hi mark karte hain —
+            manual Check In/Out sirf super-admin ke paas. */}
+        {currentUser?.role === 'super-admin' && (
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -316,6 +319,7 @@ export default function AttendanceView() {
             <LogOut size={16} /> Check Out
           </button>
         </div>
+        )}
       </div>
 
       <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={700} emptyText="No attendance records found" />

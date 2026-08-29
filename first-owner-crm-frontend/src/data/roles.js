@@ -24,7 +24,7 @@ export const ROLES = {
     desc: 'Manage leads, customers, staff, approvals and reports. No critical system settings.',
     nav: [
       'dashboard', 'daily-tasks', 'leads', 'special-group',
-      'approval', 'customer', 'blog-studio', 'team-profile', 'staff', 'reports',
+      'approval', 'customer', 'bde-desk', 'blog-studio', 'team-profile', 'staff', 'reports',
       'expense-categories', 'meta-ads', 'whatsapp-agent', 'master-data', 'activity-log', 'appearance', 'my-profile',
       'internal-chat',
       // Account module (owner-partner stays super-admin only — capital & drawings)
@@ -42,6 +42,7 @@ export const ROLES = {
       'dashboard',
       'daily-tasks',    // → sirf "Mera Kaam" tab (assign / report admin ke liye)
       'leads', 'customer',
+      'bde-desk',      // → sirf BDE sub-role wale isme entry daal sakte hain (page khud check karta hai)
       'brochure',       // → client ko service brochure bana ke WhatsApp pe bhejna (sirf employee role me)
       'staff',          // → sirf Daily Reporting / Attendance / Leave / Advance tabs
       'special-group',  // → sirf Invoice Master tab

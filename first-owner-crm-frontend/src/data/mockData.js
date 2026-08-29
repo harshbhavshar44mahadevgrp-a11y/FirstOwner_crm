@@ -4,7 +4,7 @@ import {
   Settings, Building2, Palette, MessageSquareText, Activity, HeartPulse, CircleUser,
   UsersRound, Bot, Megaphone, Facebook, MessagesSquare,
   Inbox, Send, Landmark, Handshake, Truck, ClipboardList, PiggyBank, PenLine, IdCard,
-  Code2, Briefcase, Laptop, ListTodo, ScanFace,
+  Code2, Briefcase, Laptop, ListTodo, ScanFace, Headset,
 } from 'lucide-react'
 
 /* ----- Current user ----- */
@@ -27,6 +27,8 @@ export const navMain = [
   { id: 'blog-studio', label: 'Blog & Case Studies', icon: PenLine },
   { id: 'team-profile', label: 'Company & Tech Profile', icon: IdCard },
   { id: 'staff', label: 'Staff & Developers', icon: UserCog },
+  // BDE team remote kaam karti hai — apni lead entries yahan bhejti hai
+  { id: 'bde-desk', label: 'BDE Desk', icon: Headset },
   // Camera se attendance — enroll, kiosk aur roz ka photo record ek hi jagah
   { id: 'face-attendance', label: 'Face Attendance', icon: ScanFace },
 ]

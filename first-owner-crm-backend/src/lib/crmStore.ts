@@ -17,6 +17,8 @@ export const CRM_COLLECTIONS = {
   leads: "crm_leads",
   customers: "crm_customers",
   staff: "crm_staff",
+  // BDE Desk — BDE remote se jitni leads se baat karte hain unki entries
+  bde_leads: "crm_bde_leads",
   // Staff Management ke baaki tabs — pehle ye CRM ke file-seed se aate the,
   // ab server-backed taaki purana data live dikhe.
   staff_reports: "crm_staff_reports",
