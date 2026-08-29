@@ -1,5 +1,6 @@
+import { useRef, useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { Inbox } from 'lucide-react'
+import { Inbox, ChevronLeft, ChevronRight } from 'lucide-react'
 
 /* Alignment helpers for header + cell */
 const headAlign = (a) => (a === 'right' ? 'text-right' : a === 'center' ? 'text-center' : '')
@@ -57,14 +58,49 @@ export default function StaffTable({
   emptyText = 'No records found',
   onRowClick,
 }) {
+  const scrollRef = useRef(null)
+  const [edge, setEdge] = useState({ left: false, right: false })
+
+  const sync = useCallback(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const max = el.scrollWidth - el.clientWidth
+    setEdge({ left: el.scrollLeft > 4, right: el.scrollLeft < max - 4 })
+  }, [])
+
+  useEffect(() => {
+    sync()
+    const el = scrollRef.current
+    if (!el) return
+    const ro = new ResizeObserver(sync)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [sync, rows.length])
+
+  const nudge = (dir) => scrollRef.current?.scrollBy({ left: dir * 320, behavior: 'smooth' })
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.55, delay: 0.12 }}
-      className="glass-strong glass-sheen depth-2 overflow-hidden rounded-3xl"
+      className="glass-strong glass-sheen depth-2 relative overflow-hidden rounded-3xl"
     >
-      <div className="scroll-area overflow-x-auto">
+      {['left', 'right'].map((side) => (
+        edge[side] ? (
+          <button
+            key={side}
+            type="button"
+            aria-label={`Scroll ${side}`}
+            onClick={() => nudge(side === 'left' ? -1 : 1)}
+            className={`absolute top-1/2 z-20 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-white/70 bg-white/90 text-slate-600 shadow-lg backdrop-blur transition hover:bg-white hover:text-brand-600 ${side === 'left' ? 'left-2' : 'right-2'}`}
+          >
+            {side === 'left' ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
+          </button>
+        ) : null
+      ))}
+
+      <div ref={scrollRef} onScroll={sync} className="scroll-area overflow-x-auto">
         <div style={{ minWidth }}>
           <div className={`${gridCols} sticky top-0 z-10 grid items-center gap-3 border-b border-white/50 bg-white/50 px-4 py-3.5 text-[10.5px] font-bold uppercase tracking-wide text-slate-500 backdrop-blur`}>
             {columns.map((col) => (
