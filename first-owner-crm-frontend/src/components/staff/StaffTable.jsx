@@ -79,6 +79,33 @@ export default function StaffTable({
 
   const nudge = (dir) => scrollRef.current?.scrollBy({ left: dir * 320, behavior: 'smooth' })
 
+  // Drag-to-pan: khaali jagah pakad ke side me kheencho. Button/link pe drag
+  // start nahi hota, aur 4px se kam ghisakne par row ka click bacha rehta hai.
+  const drag = useRef(null)
+  const onPointerDown = (e) => {
+    if (e.button !== 0 || e.target.closest('button, input, select, a, [role="button"]')) return
+    const el = scrollRef.current
+    if (!el || el.scrollWidth <= el.clientWidth) return
+    drag.current = { x: e.clientX, left: el.scrollLeft, moved: false }
+    el.setPointerCapture(e.pointerId)
+    // Sirf drag ke dauraan text select band — warna email copy nahi hoga.
+    el.style.userSelect = 'none'
+  }
+  const onPointerMove = (e) => {
+    const d = drag.current
+    if (!d) return
+    const dx = e.clientX - d.x
+    if (Math.abs(dx) > 4) d.moved = true
+    scrollRef.current.scrollLeft = d.left - dx
+  }
+  const justDragged = useRef(false)
+  const onPointerUp = (e) => {
+    justDragged.current = !!drag.current?.moved
+    drag.current = null
+    scrollRef.current?.releasePointerCapture?.(e.pointerId)
+    if (scrollRef.current) scrollRef.current.style.userSelect = ''
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 24 }}
@@ -100,7 +127,18 @@ export default function StaffTable({
         ) : null
       ))}
 
-      <div ref={scrollRef} onScroll={sync} className="scroll-area overflow-x-auto">
+      <div
+        ref={scrollRef}
+        onScroll={sync}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onClickCapture={(e) => {
+          if (justDragged.current) { justDragged.current = false; e.stopPropagation(); e.preventDefault() }
+        }}
+        className={`scroll-area overflow-x-auto ${edge.left || edge.right ? 'cursor-grab active:cursor-grabbing' : ''}`}
+      >
         <div style={{ minWidth }}>
           <div className={`${gridCols} sticky top-0 z-10 grid items-center gap-3 border-b border-white/50 bg-white/50 px-4 py-3.5 text-[10.5px] font-bold uppercase tracking-wide text-slate-500 backdrop-blur`}>
             {columns.map((col) => (

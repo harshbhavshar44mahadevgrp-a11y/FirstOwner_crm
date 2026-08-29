@@ -19,7 +19,7 @@ import { formatINR } from '../../lib/format'
 import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 
-const GRID = 'grid-cols-[1.4fr_1fr_0.95fr_1.7fr_0.85fr_0.9fr_0.75fr_0.7fr_0.95fr_2.9fr]'
+const GRID = 'grid-cols-[1.4fr_1fr_0.95fr_1.7fr_0.95fr_0.75fr_1fr_2.9fr]'
 
 const SUB_ROLE_OPTIONS = ['Telecaller', 'HR', 'Sales Executive', 'MetaAds', 'BDE', 'Developer']
 const STATUS_OPTIONS = ['Active', 'Inactive']
@@ -47,8 +47,6 @@ const EXPORT_COLS = [
   { key: 'mobile', label: 'Mobile' },
   { key: 'email', label: 'Email' },
   { key: 'salary', label: 'Salary' },
-  { key: 'targetMult', label: 'Target Multiplier' },
-  { key: 'incentivePct', label: 'Incentive %' },
   { key: 'status', label: 'Status' },
   { key: 'branch', label: 'Branch' },
 ]
@@ -180,12 +178,10 @@ export default function EmployeeView({ onNavigate }) {
   const cards = useMemo(() => {
     const active = effectiveData.filter((e) => e.status === 'Active').length
     const totalSalary = effectiveData.reduce((s, e) => s + (Number(e.salary) || 0), 0)
-    const avgInc = effectiveData.reduce((s, e) => s + (Number(e.incentivePct) || 0), 0) / (effectiveData.length || 1)
     return [
       { id: 'total',  label: 'Total Employees', value: effectiveData.length, icon: Users,     grad: 'from-sky-500 to-blue-500',      glow: 'rgba(141,151,84,0.32)' },
       { id: 'active', label: 'Active',          value: active,               icon: UserCheck, grad: 'from-emerald-500 to-teal-500',  glow: 'rgba(53,148,99,0.32)' },
       { id: 'salary', label: 'Total Salary',    value: totalSalary, prefix: '₹', icon: Wallet, grad: 'from-indigo-500 to-violet-500', glow: 'rgba(61,128,85,0.32)' },
-      { id: 'inc',    label: 'Avg Incentive',   value: avgInc, decimals: 2, suffix: '%', icon: Percent, grad: 'from-amber-500 to-orange-500', glow: 'rgba(245,158,11,0.32)' },
     ]
   }, [effectiveData])
 
@@ -207,8 +203,6 @@ export default function EmployeeView({ onNavigate }) {
         { label: 'Net Payable Salary', value: `₹${formatINR(net)}` },
         ...(r.cutReason ? [{ label: 'Deduction Reason', value: r.cutReason }] : []),
       ] : []),
-      { label: 'Target Multiplier', value: Number(r.targetMult).toFixed(2) },
-      { label: 'Incentive %', value: `${Number(r.incentivePct).toFixed(2)}%` },
       { label: 'Status', value: r.status },
       { label: 'Approval', value: r.approval },
       ...(r.branch ? [{ label: 'Branch', value: r.branch }] : []),
@@ -424,8 +418,6 @@ export default function EmployeeView({ onNavigate }) {
         )
       }
     },
-    { key: 'targetMult', label: 'Target Multiplier', align: 'center', render: (r) => <span className="tnum text-[12.5px] font-bold text-slate-600">{Number(r.targetMult).toFixed(2)}</span> },
-    { key: 'incentivePct', label: 'Incentive %', align: 'center', render: (r) => <span className="tnum text-[12.5px] font-bold text-slate-600">{Number(r.incentivePct).toFixed(2)}</span> },
     { key: 'status', label: 'Status', render: (r) => <Pill tone={activeTone(r.status)}>{r.status}</Pill> },
     { key: 'approval', label: 'Approval Action', render: (r) => <Pill tone="emerald">{r.approval}</Pill> },
     {
@@ -480,7 +472,7 @@ export default function EmployeeView({ onNavigate }) {
       {dataError && (
         <div className="rounded-2xl bg-rose-500/8 px-4 py-3 text-[13px] font-medium text-rose-600">{dataError}</div>
       )}
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1880} emptyText="No employees found" onRowClick={(r) => setDossierEmp(r)} />
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1450} emptyText="No employees found" onRowClick={(r) => setDossierEmp(r)} />
 
       <FormModal
         open={addOpen}
