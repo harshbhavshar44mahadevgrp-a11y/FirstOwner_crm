@@ -52,9 +52,9 @@ export function applyToApp(colors, modeParam) {
     s.setProperty('--text-muted', '#cbd5e1')
   } else {
     document.documentElement.classList.remove('dark')
-    s.setProperty('--bg-1', bg || '#f2f6fa')
-    s.setProperty('--bg-2', '#eaf0f6')
-    s.setProperty('--bg-3', '#e1ebf4')
+    s.setProperty('--bg-1', bg || '#d4e6f7')
+    s.setProperty('--bg-2', '#b2d4f2')
+    s.setProperty('--bg-3', '#90c2ed')
     s.setProperty('--glass-bg', 'rgba(255, 255, 255, 0.90)')
     s.setProperty('--glass-bg-strong', 'rgba(255, 255, 255, 0.97)')
     s.setProperty('--glass-border', 'rgba(45, 103, 149, 0.16)')
@@ -69,6 +69,11 @@ export function applyStoredTheme() {
     if (raw) {
       const data = JSON.parse(raw)
       if (data && data.colors) {
+        const bgVal = String(data.colors.bg || '').toLowerCase()
+        if (bgVal === '#f2f6fa' || bgVal === '#f8fafc' || bgVal === '#f5f3ff' || bgVal === '#e0ebf5' || bgVal === '') {
+          data.colors.bg = '#d4e6f7';
+          try { localStorage.setItem('first-owner-crm-appearance', JSON.stringify(data)) } catch {}
+        }
         applyToApp(data.colors, data.mode)
       }
     }

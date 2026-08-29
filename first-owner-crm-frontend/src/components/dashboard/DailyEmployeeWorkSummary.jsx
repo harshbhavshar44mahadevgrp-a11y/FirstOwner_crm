@@ -186,13 +186,13 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
 
         {/* Date Filter & Refresh */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 rounded-2xl bg-slate-100 dark:bg-slate-800/80 px-3.5 py-2 text-[13px] font-semibold text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
-            <Calendar size={16} className="text-amber-500" />
+          <div className="glass flex items-center gap-2 rounded-2xl px-3.5 py-2 text-[13px] font-semibold text-slate-700 dark:text-slate-200">
+            <Calendar size={16} className="text-brand-500" />
             <input
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="bg-transparent font-bold outline-none cursor-pointer"
+              className="bg-transparent font-bold outline-none cursor-pointer text-slate-700 dark:text-slate-250"
             />
           </div>
 
@@ -200,8 +200,8 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
             onClick={() => setSelectedDate(todayISO())}
             className={`rounded-2xl px-3.5 py-2 text-[12.5px] font-bold transition-all ${
               selectedDate === todayISO()
-                ? 'bg-amber-500 text-white shadow-md shadow-amber-500/20'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                ? 'bg-brand-500 text-white shadow-md shadow-brand-500/20'
+                : 'glass text-slate-600 dark:text-slate-300 hover:bg-slate-500/10'
             }`}
           >
             Today
@@ -211,19 +211,19 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
 
       {/* Stats Summary Bar */}
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl bg-gradient-to-br from-indigo-50 to-slate-50 dark:from-slate-800/50 dark:to-slate-900/50 p-3.5 border border-indigo-100/60 dark:border-slate-800">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Total Staff</p>
+        <div className="glass rounded-2xl p-3.5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Total Staff</p>
           <p className="mt-1 text-[20px] font-black text-slate-800 dark:text-white">{totalEmployeesCount} Members</p>
         </div>
-        <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-slate-800/50 dark:to-slate-900/50 p-3.5 border border-emerald-100/60 dark:border-slate-800">
+        <div className="glass rounded-2xl p-3.5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Work Logged</p>
           <p className="mt-1 text-[20px] font-black text-emerald-700 dark:text-emerald-400">{activeWorkCount} Active Today</p>
         </div>
-        <div className="rounded-2xl bg-gradient-to-br from-sky-50 to-blue-50 dark:from-slate-800/50 dark:to-slate-900/50 p-3.5 border border-sky-100/60 dark:border-slate-800">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">Date Selected</p>
+        <div className="glass rounded-2xl p-3.5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-accent-600 dark:text-accent-400">Date Selected</p>
           <p className="mt-1 text-[15px] font-extrabold text-slate-800 dark:text-white">{selectedDate}</p>
         </div>
-        <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-slate-800/50 dark:to-slate-900/50 p-3.5 border border-amber-100/60 dark:border-slate-800">
+        <div className="glass rounded-2xl p-3.5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Status</p>
           <p className="mt-1 text-[15px] font-extrabold text-amber-700 dark:text-amber-400">Verified Employee Wise</p>
         </div>
@@ -237,9 +237,9 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
             placeholder="Search employee by name..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-2xl bg-slate-100 dark:bg-slate-800/80 px-4 py-2 pl-9 text-[13px] font-semibold text-slate-800 dark:text-white outline-none border border-slate-200/80 dark:border-slate-700 focus:border-amber-500"
+            className="glass w-full rounded-2xl px-4 py-2.5 pl-9 text-[13px] font-semibold text-slate-800 dark:text-white outline-none focus:border-brand-500/50"
           />
-          <Filter size={15} className="absolute left-3 top-3 text-slate-400" />
+          <Filter size={15} className="absolute left-3 top-3.5 text-slate-400" />
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -249,8 +249,8 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
               onClick={() => setRoleFilter(role)}
               className={`rounded-xl px-3 py-1.5 text-[12px] font-bold transition-all ${
                 roleFilter === role
-                  ? 'bg-slate-800 text-white dark:bg-amber-500 dark:text-slate-950 shadow-sm'
-                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200'
+                  ? 'bg-brand-500 text-white shadow-sm'
+                  : 'glass text-slate-600 dark:text-slate-300 hover:bg-slate-500/10'
               }`}
             >
               {role}
@@ -278,26 +278,26 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
             return (
               <div
                 key={emp.id}
-                className="overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 transition-all hover:border-amber-500/50 shadow-sm"
+                className="glass overflow-hidden rounded-2xl border border-transparent transition-all hover:border-brand-500/50 shadow-sm"
               >
                 {/* Employee Header Row */}
                 <div
                   onClick={() => setExpandedEmployee(isExpanded ? null : emp.id)}
-                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between cursor-pointer hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
+                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between cursor-pointer hover:bg-slate-500/10 transition-colors"
                 >
                   <div className="flex items-center gap-3.5">
-                    <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-slate-700 to-slate-900 text-white font-extrabold text-[15px] shadow-sm">
+                    <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-accent-500 text-white font-extrabold text-[15px] shadow-sm animate-pulse-slow">
                       {emp.name.slice(0, 2).toUpperCase()}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
                         <h4 className="text-[15px] font-extrabold text-slate-800 dark:text-white">{emp.name}</h4>
-                        <Pill>{emp.role}</Pill>
-                        <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400">
+                        <Pill tone="brand">{emp.role}</Pill>
+                        <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400">
                           {work.attendance || 'Present'}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-[12px] font-medium text-slate-500 dark:text-slate-400">
+                      <p className="mt-1.5 text-[12px] font-medium text-slate-600 dark:text-slate-400">
                         📞 {emp.mobile} · ✉️ {emp.email}
                       </p>
                     </div>
@@ -305,18 +305,18 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
 
                   {/* Summary Badges */}
                   <div className="flex items-center gap-2 flex-wrap">
-                    <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-[12px] font-bold text-slate-700 dark:text-slate-200">
+                    <div className="flex items-center gap-1.5 rounded-xl glass px-3 py-1.5 text-[12px] font-bold text-slate-700 dark:text-slate-200">
                       <CheckCircle2 size={14} className="text-emerald-500" />
                       <span>Tasks: {completedCount}/{taskCount}</span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-[12px] font-bold text-slate-700 dark:text-slate-200">
-                      <PhoneCall size={14} className="text-sky-500" />
+                    <div className="flex items-center gap-1.5 rounded-xl glass px-3 py-1.5 text-[12px] font-bold text-slate-700 dark:text-slate-200">
+                      <PhoneCall size={14} className="text-accent-500" />
                       <span>Leads: {leadCount}</span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-[12px] font-bold text-slate-700 dark:text-slate-200">
-                      <FileText size={14} className="text-amber-500" />
+                    <div className="flex items-center gap-1.5 rounded-xl glass px-3 py-1.5 text-[12px] font-bold text-slate-700 dark:text-slate-200">
+                      <FileText size={14} className="text-brand-500" />
                       <span>Reports: {updateCount}</span>
                     </div>
 
@@ -333,7 +333,7 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      className="border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 p-5 space-y-4"
+                      className="border-t border-slate-200/40 dark:border-slate-800 bg-white/35 dark:bg-black/15 p-5 space-y-4"
                     >
                       {/* 1. Daily Work Updates Submitted */}
                       <div>
@@ -343,7 +343,7 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
                         {work.updates?.length > 0 ? (
                           <div className="mt-2 space-y-2">
                             {work.updates.map((u, idx) => (
-                              <div key={u.id || idx} className="rounded-xl bg-white dark:bg-slate-800 p-3 border border-slate-200/70 dark:border-slate-700 text-[13px]">
+                              <div key={u.id || idx} className="rounded-xl bg-white/60 dark:bg-slate-800/60 p-3 border border-slate-200/30 dark:border-slate-750 text-[13px]">
                                 <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
                                   <span>Update #{idx + 1}</span>
                                   <span>{u.createdAt?.slice(11, 16) || 'Submitted'}</span>
@@ -363,18 +363,18 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
 
                       {/* 2. Tasks Assigned & Done */}
                       <div>
-                        <h5 className="flex items-center gap-2 text-[13px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
+                        <h5 className="flex items-center gap-2 text-[13px] font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-400">
                           <CheckCircle2 size={15} /> Tasks Breakdown ({taskCount} Total):
                         </h5>
                         {taskCount > 0 ? (
                           <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
                             {work.tasks.map((t) => (
-                              <div key={t.id} className="rounded-xl bg-white dark:bg-slate-800 p-3 border border-slate-200/70 dark:border-slate-700 flex items-start gap-2.5">
+                              <div key={t.id} className="rounded-xl bg-white/60 dark:bg-slate-800/60 p-3 border border-slate-200/30 dark:border-slate-750 flex items-start gap-2.5">
                                 <div className={`mt-0.5 h-3 w-3 rounded-full flex-none ${t.status === 'Completed' || t.submitted ? 'bg-emerald-500' : 'bg-amber-500'}`} />
                                 <div className="flex-1">
                                   <p className="text-[13px] font-bold text-slate-800 dark:text-slate-100">{t.title || t.task}</p>
                                   {t.desc && <p className="text-[12px] font-medium text-slate-500 mt-0.5">{t.desc}</p>}
-                                  <div className="mt-1.5 flex items-center justify-between text-[11px] font-semibold text-slate-400">
+                                  <div className="mt-1.5 flex items-center justify-between text-[11px] font-semibold text-slate-450">
                                     <span>Due: {t.dueTime || 'EOD'}</span>
                                     <span className={`font-bold ${t.status === 'Completed' ? 'text-emerald-600' : 'text-amber-600'}`}>
                                       {t.status || (t.submitted ? 'Submitted' : 'Pending')}
@@ -393,15 +393,15 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
 
                       {/* 3. Leads Handled / Processed */}
                       <div>
-                        <h5 className="flex items-center gap-2 text-[13px] font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-400">
+                        <h5 className="flex items-center gap-2 text-[13px] font-extrabold uppercase tracking-wider text-accent-700 dark:text-accent-400">
                           <PhoneCall size={15} /> Leads Processed ({leadCount}):
                         </h5>
                         {leadCount > 0 ? (
                           <div className="mt-2 space-y-1.5">
                             {work.leads.map((l) => (
-                              <div key={l.id} className="flex items-center justify-between rounded-xl bg-white dark:bg-slate-800 px-3.5 py-2 border border-slate-200/70 dark:border-slate-700 text-[12.5px]">
+                              <div key={l.id} className="flex items-center justify-between rounded-xl bg-white/60 dark:bg-slate-800/60 px-3.5 py-2 border border-slate-200/30 dark:border-slate-750 text-[12.5px]">
                                 <span className="font-bold text-slate-800 dark:text-slate-200">{l.name || l.customerName} (📱 {l.phone || l.mobile})</span>
-                                <span className="rounded-md bg-slate-100 dark:bg-slate-700 px-2 py-0.5 font-extrabold text-slate-600 dark:text-slate-300 text-[11px]">{l.status || 'New Lead'}</span>
+                                <span className="rounded-md bg-white/80 dark:bg-slate-700 px-2 py-0.5 font-extrabold text-slate-600 dark:text-slate-350 text-[11px]">{l.status || 'New Lead'}</span>
                               </div>
                             ))}
                           </div>

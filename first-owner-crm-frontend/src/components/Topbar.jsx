@@ -173,6 +173,12 @@ export default function Topbar({ onRefresh, refreshing, onNavigate, onPlayIntro,
           <Search size={17} className="text-slate-400" />
           <input
             ref={inputRef}
+            type="search"
+            name="q"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck="false"
             value={q}
             onChange={(e) => { setQ(e.target.value); setOpen(true) }}
             onFocus={() => setOpen(true)}

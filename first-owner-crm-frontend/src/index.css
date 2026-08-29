@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================
    First Owner CRM — Steel Ocean Blue (#2D6795) & Pure White Theme
@@ -157,9 +158,9 @@
 
 :root {
   /* Steel Ocean Blue (#2D6795) & Pure White Surface Tokens */
-  --bg-1: #f2f6fa;
-  --bg-2: #eaf0f6;
-  --bg-3: #e1ebf4;
+  --bg-1: #d4e6f7;
+  --bg-2: #b2d4f2;
+  --bg-3: #90c2ed;
 
   --glass-bg: rgba(255, 255, 255, 0.90);
   --glass-bg-strong: rgba(255, 255, 255, 0.97);
@@ -275,6 +276,14 @@ html.dark .text-slate-600 {
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-lg);
+}
+
+/* Nested glass: stacked backdrop-filters sample an empty backdrop in Chrome and
+   render grey. Inner cards keep the translucent surface, drop the blur. */
+.glass .glass,
+.glass-strong .glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* Sheen highlight along the top edge of glass cards */
