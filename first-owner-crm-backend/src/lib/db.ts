@@ -6,8 +6,12 @@ import { after } from "next/server";
 const PRIMARY_DATA_DIR = path.join(process.cwd(), "data");
 const TMP_DATA_DIR = path.join(os.tmpdir(), "first_owner_crm_data");
 
-const SUPABASE_URL = "https://uhfycmfxrlheyjqwjpxh.supabase.co";
-const SUPABASE_KEY = "sb_secret_BV9alMe95p0755aB7n7ebQ_OcdUZToz";
+// Key env se aani chahiye (Vercel → Settings → Environment Variables).
+// Neeche wali fallback purani, repo me leak ho chuki key hai — env set karke
+// Supabase se ise rotate kar do, phir ye line hata dena. faceStore.ts bhi
+// inhi do env vars ko padhta hai.
+const SUPABASE_URL = process.env.SUPABASE_URL || "https://uhfycmfxrlheyjqwjpxh.supabase.co";
+const SUPABASE_KEY = process.env.SUPABASE_KEY || "sb_secret_BV9alMe95p0755aB7n7ebQ_OcdUZToz";
 const BUCKET = "crm-data";
 
 // In-memory fallback cache for Vercel serverless execution
