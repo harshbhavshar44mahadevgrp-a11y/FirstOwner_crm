@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import os from "os";
+import { after } from "next/server";
 
 const PRIMARY_DATA_DIR = path.join(process.cwd(), "data");
 const TMP_DATA_DIR = path.join(os.tmpdir(), "first_owner_crm_data");
@@ -147,7 +148,15 @@ export async function writeAllAsync(col: string, rows: any[]): Promise<void> {
 }
 
 export function writeAll(col: string, rows: any[]): void {
-  writeAllAsync(col, rows).catch(() => {});
+  const done = writeAllAsync(col, rows).catch(() => {});
+  // Vercel pe lambda response ke saath hi freeze ho jaata hai — bina iske
+  // Supabase upload beech me mar jaata hai aur row chupchaap gayab. after()
+  // lambda ko upload poora hone tak zinda rakhta hai.
+  try {
+    after(done);
+  } catch {
+    /* request context ke bahar (script/dev) — fire-and-forget hi theek hai */
+  }
 }
 
 export function genId(prefix = ""): string {

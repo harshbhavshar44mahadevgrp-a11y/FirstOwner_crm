@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readAll, readAllAsync, writeAll, genId } from "@/lib/db";
+import { readAll, readAllAsync, writeAllAsync, genId } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
         pwd: makePwd(String(u.password || "changeme")),
         createdAt: new Date().toISOString(),
       }));
-      writeAll(COL, rows);
+      await writeAllAsync(COL, rows);
       users = rows;
     }
 
@@ -137,7 +137,7 @@ export async function POST(req: NextRequest) {
           ua: (req.headers.get("user-agent") || "").slice(0, 200),
           how: "password",
         });
-        writeAll("crm_login_history", hist.slice(0, 500));
+        await writeAllAsync("crm_login_history", hist.slice(0, 500));
       } catch {}
 
       // [NEW] Server-side session. Ab "kaun logged in hai" server decide karta
@@ -167,7 +167,7 @@ export async function POST(req: NextRequest) {
       if (i === -1) return withCors(req, bad("not found", 404));
       if (!verifyPwd(oldPwd, users[i].pwd)) return withCors(req, bad("Purana password galat hai.", 401));
       users[i] = { ...users[i], pwd: makePwd(newPwd) };
-      writeAll(COL, users);
+      await writeAllAsync(COL, users);
       // Password badla to baaki sab device se logout — chori hui session wahin
       // mar jaati hai. Isi device ki nayi session neeche wapas milti hai.
       await revokeAllForUser(id);
@@ -201,7 +201,7 @@ export async function POST(req: NextRequest) {
         pwd: makePwd(String(u.password || "changeme")),
         createdAt: new Date(Date.now() - i * 1000).toISOString(),
       }));
-      writeAll(COL, rows);
+      await writeAllAsync(COL, rows);
       return withCors(req, NextResponse.json({ ok: true, seeded: true, users: rows.map(safe) }));
     }
 
@@ -222,7 +222,7 @@ export async function POST(req: NextRequest) {
         pwd: makePwd(String(d.password || "changeme")),
         createdAt: new Date().toISOString(),
       };
-      writeAll(COL, [row, ...users]);
+      await writeAllAsync(COL, [row, ...users]);
       return withCors(req, NextResponse.json({ ok: true, user: safe(row) }));
     }
 
@@ -249,7 +249,7 @@ export async function POST(req: NextRequest) {
       if (d.cutReason !== undefined) next.cutReason = String(d.cutReason);
       if (d.password) next.pwd = makePwd(String(d.password));
       users[i] = next;
-      writeAll(COL, users);
+      await writeAllAsync(COL, users);
       return withCors(req, NextResponse.json({ ok: true, user: safe(next) }));
     }
 
@@ -262,7 +262,7 @@ export async function POST(req: NextRequest) {
         return !matchId && !matchUser;
       });
       if (next.length === users.length) return withCors(req, bad("User not found", 404));
-      writeAll(COL, next);
+      await writeAllAsync(COL, next);
       // Account gaya to uski sessions aur passkeys bhi jaayein — warna delete
       // ke baad bhi wo apne khule browser se kaam karta rehta.
       const gone = users.filter((x) => !next.some((y) => String(y.id) === String(x.id)));
