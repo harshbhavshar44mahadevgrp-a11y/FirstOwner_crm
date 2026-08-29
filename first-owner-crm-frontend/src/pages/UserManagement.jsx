@@ -243,7 +243,7 @@ export default function UserManagement() {
               role: 'Employee',
               mobile: data.mobile || '—',
               email: data.email || '—',
-              salary: 25000,
+              salary: Number(data.salary) || 0,
               targetMult: 1.5,
               incentivePct: 5,
               status: data.status || 'Active',

@@ -25,7 +25,8 @@ const USERS = "crm_users";
 const STAFF = "crm_staff";
 
 export const LATE_CUT_REASON = "For Late Attendance";
-export const DEFAULT_SALARY = 25000;
+// Salary set nahi hai to kuch maan kar mat chalo — 0 hi sach hai.
+export const DEFAULT_SALARY = 0;
 
 const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
 
