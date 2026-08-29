@@ -12,7 +12,7 @@ import Select from './Select'
  * initial: object of starting values (Edit) or {} (Add)
  * onSave(values) — called with collected values
  */
-export default function FormModal({ open, title, subtitle, fields = [], initial = {}, saveLabel = 'Save', onSave, onClose }) {
+export default function FormModal({ open, title, subtitle, fields = [], initial = {}, saveLabel = 'Save', onSave, onDelete, onClose }) {
   const [values, setValues] = useState(initial)
 
   useEffect(() => { if (open) setValues(initial || {}) }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -126,7 +126,16 @@ export default function FormModal({ open, title, subtitle, fields = [], initial 
             </div>
 
             {/* Footer */}
-            <div className="flex shrink-0 justify-end gap-3 border-t border-brand-500/20 bg-slate-900/80 px-6 py-3.5 backdrop-blur">
+            <div className="flex shrink-0 items-center justify-end gap-3 border-t border-brand-500/20 bg-slate-900/80 px-6 py-3.5 backdrop-blur">
+              {onDelete && (
+                <button
+                  type="button"
+                  onClick={onDelete}
+                  className="mr-auto rounded-2xl px-4 py-2.5 text-[13px] font-bold text-rose-300 hover:bg-rose-500/15 transition-colors"
+                >
+                  Delete
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onClose}

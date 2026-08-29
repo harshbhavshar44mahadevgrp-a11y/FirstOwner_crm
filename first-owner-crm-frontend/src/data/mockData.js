@@ -4,7 +4,7 @@ import {
   Settings, Building2, Palette, MessageSquareText, Activity, HeartPulse, CircleUser,
   UsersRound, Bot, Megaphone, Facebook, MessagesSquare,
   Inbox, Send, Landmark, Handshake, Truck, ClipboardList, PiggyBank, PenLine, IdCard,
-  Code2, Briefcase, Laptop, ListTodo, ScanFace, Headset,
+  Code2, Briefcase, Laptop, ListTodo, ScanFace, Headset, FileText,
 } from 'lucide-react'
 
 /* ----- Current user ----- */
@@ -39,6 +39,7 @@ export const navGroups = [
     label: 'Finance & Billing',
     icon: Wallet,
     items: [
+      { id: 'invoice-master',     label: 'Invoice Master',           icon: FileText },
       { id: 'receive-master',     label: 'Client Invoices (Receive)', icon: Inbox },
       { id: 'payment-master',     label: 'Payment Master',           icon: Send },
       { id: 'banking-master',     label: 'Company Bank Accounts',     icon: Landmark },

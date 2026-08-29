@@ -52,7 +52,18 @@ const EXPORT_COLS = [
   { key: 'notes', label: 'Notes' },
 ]
 
-const GRID = 'grid-cols-[1.4fr_1fr_1.3fr_0.9fr_0.9fr_0.9fr]'
+/* Admin / Super-Admin lead ko handle karta hai — status badalna, BDE ko
+ * instruction dena, kisi aur ko assign karna aur lead ka result likhna. */
+const ADMIN_ACTIONS = ['Pending', 'Reviewed', 'BDE ko wapas bheja', 'Team ko assign kiya', 'Closed']
+
+const adminFields = (staffNames) => [
+  ...FIELDS,
+  { key: 'adminAction', label: 'Admin Action', type: 'select', options: ADMIN_ACTIONS },
+  { key: 'assignedTo', label: 'Assign to', type: 'select', options: ['— koi nahi —', ...staffNames] },
+  { key: 'adminRemark', label: 'Admin remark / instruction (BDE ko dikhega)', type: 'textarea', full: true, icon: StickyNote },
+]
+
+const GRID = 'grid-cols-[1.4fr_1fr_1.3fr_0.9fr_1.1fr_0.9fr]'
 const today = () => new Date().toISOString().slice(0, 10)
 
 /* Login user aur staff row ka match — 'BDE' role staff row me hi rakha hota hai */
@@ -98,44 +109,17 @@ function EntryTable({ rows, showBde, onOpen }) {
               <p className="truncate text-[11.5px] font-medium text-slate-500">{r.requirement || '—'}</p>
             </div>
             <span className="truncate">{r.source || '—'}</span>
-            <span><Pill tone={statusTone(r.status)}>{r.status || 'Interested'}</Pill></span>
-            <span className="truncate">{r.nextFollowUp || '—'}</span>
+            <span className="flex flex-wrap items-center gap-1.5">
+              <Pill tone={statusTone(r.status)}>{r.status || 'Interested'}</Pill>
+              {r.adminAction && r.adminAction !== 'Pending' && <Pill tone="violet">{r.adminAction}</Pill>}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate">{r.nextFollowUp || '—'}</p>
+              {r.assignedTo && <p className="truncate text-[11.5px] font-medium text-slate-500">→ {r.assignedTo}</p>}
+            </div>
           </button>
         ))}
       </div>
-    </div>
-  )
-}
-
-function DetailCard({ row, onClose }) {
-  if (!row) return null
-  const items = [
-    ['BDE', row.bdeName], ['Lead', row.clientName], ['Mobile', row.mobile], ['Email', row.email],
-    ['Company', row.company], ['City', row.city], ['Source', row.source],
-    ['Requirement', row.requirement], ['Status', row.status],
-    ['Baat hui', row.talkedOn], ['Next Follow-up', row.nextFollowUp], ['Summary', row.notes],
-  ]
-  return (
-    <div className="fixed inset-0 z-[90] grid place-items-center p-4">
-      <div className="absolute inset-0 bg-slate-900/45 backdrop-blur-sm" onClick={onClose} />
-      <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-        className="glass-strong depth-3 relative z-10 max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-3xl p-6"
-      >
-        <h3 className="text-[17px] font-extrabold tracking-tight text-slate-800">{row.clientName || 'Lead'}</h3>
-        <p className="mb-4 text-[12.5px] font-medium text-slate-500">{row.bdeName} ne bheji hui details</p>
-        <div className="space-y-2">
-          {items.map(([k, v]) => (
-            <div key={k} className="flex gap-3 border-b border-white/30 pb-2 text-[13px] last:border-0">
-              <span className="w-36 shrink-0 font-bold text-slate-500">{k}</span>
-              <span className="font-semibold text-slate-800">{v || '—'}</span>
-            </div>
-          ))}
-        </div>
-        <button onClick={onClose} className="mt-5 w-full rounded-2xl bg-slate-800 py-2.5 text-[13.5px] font-bold text-white">
-          Close
-        </button>
-      </motion.div>
     </div>
   )
 }
@@ -144,11 +128,15 @@ export default function BdeDesk() {
   const { toast } = useCrmUI()
   const { currentUser } = useAuth()
   const { rows: staff } = useCrmCollection('staff')
-  const { rows, loading, add } = useCrmCollection('bde_leads')
+  const { rows, loading, add, update, remove } = useCrmCollection('bde_leads')
   const [search, setSearch] = useState('')
   const [addOpen, setAddOpen] = useState(false)
   const [openBde, setOpenBde] = useState(null)
   const [detail, setDetail] = useState(null)
+  const staffNames = useMemo(
+    () => [...new Set((staff || []).map((s) => s.name).filter(Boolean))],
+    [staff]
+  )
 
   const role = String(currentUser?.role || '').toLowerCase()
   const isBoss = role === 'admin' || role === 'super-admin'
@@ -198,6 +186,31 @@ export default function BdeDesk() {
       })
       setAddOpen(false)
       toast('Lead entry save ho gayi ✅', 'success')
+    } catch (e) { toast(e.message, 'error') }
+  }
+
+  /* Boss lead handle karta hai; BDE apni hi entry sudhaar sakta hai. */
+  const handleSave = async (v) => {
+    try {
+      const patch = isBoss
+        ? {
+            ...v,
+            assignedTo: v.assignedTo === '— koi nahi —' ? '' : v.assignedTo,
+            handledBy: currentUser?.name || currentUser?.username || 'Admin',
+            handledAt: new Date().toISOString(),
+          }
+        : v
+      await update(detail.id, patch)
+      setDetail(null)
+      toast(isBoss ? 'Lead handle ho gayi ✅' : 'Entry update ho gayi ✅', 'success')
+    } catch (e) { toast(e.message, 'error') }
+  }
+
+  const handleDelete = async () => {
+    try {
+      await remove(detail.id)
+      setDetail(null)
+      toast('Entry delete ho gayi', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -274,7 +287,22 @@ export default function BdeDesk() {
         </>
       )}
 
-      <DetailCard row={detail} onClose={() => setDetail(null)} />
+      {/* Row pe click → boss ke liye "handle" panel, BDE ke liye apni entry ka edit */}
+      <FormModal
+        open={!!detail}
+        title={detail?.clientName || 'Lead'}
+        subtitle={
+          isBoss
+            ? `${detail?.bdeName || 'BDE'} ne bheji — status, assign aur remark yahin se handle kijiye`
+            : (detail?.adminRemark ? `Admin ka remark: ${detail.adminRemark}` : 'Apni entry update kijiye')
+        }
+        fields={isBoss ? adminFields(staffNames) : FIELDS}
+        initial={detail || {}}
+        saveLabel={isBoss ? 'Handle & Save' : 'Update'}
+        onSave={handleSave}
+        onDelete={isBoss ? handleDelete : undefined}
+        onClose={() => setDetail(null)}
+      />
 
       <FormModal
         open={addOpen}
