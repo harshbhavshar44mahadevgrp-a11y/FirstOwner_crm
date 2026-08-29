@@ -29,3 +29,6 @@ Thumbs.db
 # session production par bhi chal jayegi. Challenges waise bhi 5 min me mar jati hain.
 first-owner-crm-backend/data/crm_sessions.json
 first-owner-crm-backend/data/crm_passkey_challenges.json
+
+# local-only: live data backups + secret-bearing maintenance scripts
+scripts/
