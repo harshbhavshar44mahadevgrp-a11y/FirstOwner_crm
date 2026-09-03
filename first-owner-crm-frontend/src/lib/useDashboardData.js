@@ -176,11 +176,27 @@ function computeAll(data, audience, period, currentUser) {
   const refundPending = customers.filter((r) => num(r.refund) > 0)
   const vendorPending = data.vendors.filter((v) => num(v.pending || v.balance) > 0)
 
+  /* — Customer ka baaki payment (Client Invoices / Receive Master) —
+     Ek hi order ke kai receipt ho sakte hain (pehle advance, phir baaki), aur
+     har row apna apna balance rakhti hai. Sabko jod dete to ek hi order ki
+     pending do-teen baar gin jaati. Isliye har order ka SABSE NAYA receipt hi
+     asli baaki batata hai — date se sort karke last wala rakh lete hain. */
+  const latestReceiptPerOrder = new Map()
+  ;[...receipts]
+    .sort((a, b) => String(dateOf(a, MONEY_DATE)).localeCompare(String(dateOf(b, MONEY_DATE))))
+    .forEach((r) => {
+      const key = String(r.regNo || r.customer || '').trim().toLowerCase()
+      if (key) latestReceiptPerOrder.set(key, r)   // last likha = sabse naya
+    })
+  const customerPending = [...latestReceiptPerOrder.values()].filter((r) => num(r.balance) > 0)
+  const customerPendingAmt = sum(customerPending, 'balance')
+
   const pendingWork = [
     { work: 'Follow-up Calls Due',   count: followUpDue.length,      amount: 0 },
     { work: 'Approval Requests',     count: pendingApproval,         amount: sum(paymentApprovals, 'amount') + sum(expenseApprovals, 'amount') },
     { work: 'Document Verification', count: docPending.length,       amount: 0 },
     { work: 'Refund Processing',     count: refundPending.length,    amount: sum(refundPending, 'refund') },
+    { work: 'Customer Payment Baaki', count: customerPending.length, amount: customerPendingAmt },
     { work: 'Vendor Settlements',    count: vendorPending.length,    amount: vendorPending.reduce((s, v) => s + num(v.pending || v.balance), 0) },
   ]
   const pendingWorkTotal = pendingWork.reduce((s, r) => s + r.count, 0)
@@ -206,6 +222,7 @@ function computeAll(data, audience, period, currentUser) {
     { id: 'approval',   label: 'Pending Approval',   value: pendingApproval, accent: 'violet' },
     { id: 'balance',    label: 'Total Balance',      value: ledger, decimals: 2, prefix: '₹', accent: 'teal' },
     { id: 'leads',      label: 'Team Today Leads',   value: todayLeads.length, accent: 'fuchsia' },
+    { id: 'custpending', label: 'Customer Baaki',    value: customerPendingAmt, prefix: '₹', accent: 'rose' },
     { id: 'clients',    label: 'Total Clients',      value: clientCount, accent: 'orange' },
     { id: 'employees',  label: 'Employees',          value: staff.filter(isActive).length, accent: 'blue' },
   ]
@@ -218,6 +235,7 @@ function computeAll(data, audience, period, currentUser) {
     { id: 'c-work',       label: 'Pending Work',       value: pendingWorkTotal, accent: 'fuchsia', sub: 'All pending work queues' },
     { id: 'c-approval',   label: 'Pending Approval',   value: pendingApproval,  accent: 'orange',  sub: 'Approval-only queues' },
     { id: 'c-balance',    label: 'Total Balance',      value: ledger, decimals: 2, prefix: '₹', accent: 'teal', sub: 'Bank + cash closing' },
+    { id: 'c-custpending', label: 'Customer Baaki',  value: customerPendingAmt, prefix: '₹', accent: 'rose', sub: customerPending.length + ' order me payment baaki' },
   ]
 
   /* — Account Summary table — */
@@ -226,6 +244,7 @@ function computeAll(data, audience, period, currentUser) {
     { metric: 'Total Expense',      amount: expense },
     { metric: 'Net Cash', amount: netCash, highlight: true },
     { metric: 'Total Balance',      amount: ledger },
+    { metric: 'Customer Baaki',     amount: customerPendingAmt },
   ]
 
   /* — Chart + sparkline: pichhle 7/9 din — */
