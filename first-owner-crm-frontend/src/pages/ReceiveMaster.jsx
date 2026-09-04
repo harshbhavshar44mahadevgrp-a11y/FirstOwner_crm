@@ -243,19 +243,19 @@ export default function ReceiveMaster() {
         <div className="flex items-center justify-center gap-1">
           {r.balance > 0 && (
             <button
-              onClick={() => handleNextInstallment(r)}
-              title="Add Next Installment Payment"
-              className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-extrabold bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 transition-all border border-amber-500/20"
+              onClick={() => setAskRow(r)}
+              title="Client ko payment request bhejo (WhatsApp)"
+              className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-extrabold bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 transition-all border border-emerald-500/20"
             >
-              <PlusCircle size={13} /> + Installment
+              <Send size={13} /> Payment Ask
             </button>
           )}
           {r.balance > 0 && (
             <button
-              onClick={() => setAskRow(r)}
-              title="Payment request bhejo (WhatsApp)"
-              className="grid h-8 w-8 place-items-center rounded-lg text-emerald-600 hover:bg-emerald-500/12 transition-colors"
-            ><Send size={15} /></button>
+              onClick={() => handleNextInstallment(r)}
+              title="Next installment entry karo"
+              className="grid h-8 w-8 place-items-center rounded-lg text-amber-600 hover:bg-amber-500/12 transition-colors"
+            ><PlusCircle size={15} /></button>
           )}
           <button onClick={() => setViewRow(r)} className="grid h-8 w-8 place-items-center rounded-lg text-sky-600 hover:bg-sky-500/12 transition-colors" title="View Receipt Details"><Eye size={15} /></button>
           <button onClick={() => setModal({ open: true, row: r })} className="grid h-8 w-8 place-items-center rounded-lg text-brand-600 hover:bg-brand-500/12 transition-colors" title="Edit"><Pencil size={15} /></button>
