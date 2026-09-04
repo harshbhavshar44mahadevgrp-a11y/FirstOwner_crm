@@ -244,18 +244,11 @@ export default function ReceiveMaster() {
           {r.balance > 0 && (
             <button
               onClick={() => setAskRow(r)}
-              title="Client ko payment request bhejo (WhatsApp)"
+              title="Client ko invoice / payment request bhejo (WhatsApp)"
               className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-extrabold bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 transition-all border border-emerald-500/20"
             >
-              <Send size={13} /> Payment Ask
+              <Send size={13} /> Invoice
             </button>
-          )}
-          {r.balance > 0 && (
-            <button
-              onClick={() => handleNextInstallment(r)}
-              title="Next installment entry karo"
-              className="grid h-8 w-8 place-items-center rounded-lg text-amber-600 hover:bg-amber-500/12 transition-colors"
-            ><PlusCircle size={15} /></button>
           )}
           <button onClick={() => setViewRow(r)} className="grid h-8 w-8 place-items-center rounded-lg text-sky-600 hover:bg-sky-500/12 transition-colors" title="View Receipt Details"><Eye size={15} /></button>
           <button onClick={() => setModal({ open: true, row: r })} className="grid h-8 w-8 place-items-center rounded-lg text-brand-600 hover:bg-brand-500/12 transition-colors" title="Edit"><Pencil size={15} /></button>
