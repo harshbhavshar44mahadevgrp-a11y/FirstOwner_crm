@@ -2,11 +2,12 @@ import { useState, useMemo, useEffect } from 'react'
 import { motion } from 'motion/react'
 import {
   Inbox, HandCoins, Banknote, Receipt, Wallet2, Eye, Pencil, Trash2, PlusCircle,
-  User, Hash, MapPin, CalendarPlus, CreditCard, Landmark, StickyNote, IndianRupee, UserRound, AlertCircle, CheckCircle2, Clock
+  User, Hash, MapPin, CalendarPlus, CreditCard, Landmark, StickyNote, IndianRupee, UserRound, AlertCircle, CheckCircle2, Clock, Send
 } from 'lucide-react'
 import { PageHead, StatStrip, Toolbar, DataTable, Chips, Pill, Avatar } from '../components/account/ui'
 import FormModal from '../components/ui/FormModal'
 import DetailModal from '../components/staff/DetailModal'
+import PaymentRequestModal from '../components/account/PaymentRequestModal'
 import { receipts as seed, PAY_MODES, accountOptions, CASH_ACCOUNT } from '../data/accounts'
 import { useCrmCollection } from '../lib/useCrmCollection'
 import { SERVICE_OPTIONS } from '../data/services'
@@ -54,6 +55,7 @@ export default function ReceiveMaster() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [modal, setModal] = useState({ open: false, row: null })
   const [viewRow, setViewRow] = useState(null)
+  const [askRow, setAskRow] = useState(null)   // payment request bhejne wala client
 
   const enrichedList = useMemo(() => {
     return list.map((r) => {
@@ -248,6 +250,13 @@ export default function ReceiveMaster() {
               <PlusCircle size={13} /> + Installment
             </button>
           )}
+          {r.balance > 0 && (
+            <button
+              onClick={() => setAskRow(r)}
+              title="Payment request bhejo (WhatsApp)"
+              className="grid h-8 w-8 place-items-center rounded-lg text-emerald-600 hover:bg-emerald-500/12 transition-colors"
+            ><Send size={15} /></button>
+          )}
           <button onClick={() => setViewRow(r)} className="grid h-8 w-8 place-items-center rounded-lg text-sky-600 hover:bg-sky-500/12 transition-colors" title="View Receipt Details"><Eye size={15} /></button>
           <button onClick={() => setModal({ open: true, row: r })} className="grid h-8 w-8 place-items-center rounded-lg text-brand-600 hover:bg-brand-500/12 transition-colors" title="Edit"><Pencil size={15} /></button>
           <button onClick={() => del(r)} className="grid h-8 w-8 place-items-center rounded-lg text-rose-500 hover:bg-rose-500/12 transition-colors" title="Delete"><Trash2 size={15} /></button>
@@ -300,6 +309,8 @@ export default function ReceiveMaster() {
       </div>
 
       <DataTable columns={columns} rows={filtered} empty="Koi client invoice/receipt nahi mili" onRowClick={(r) => setViewRow(r)} />
+
+      <PaymentRequestModal open={Boolean(askRow)} row={askRow} onClose={() => setAskRow(null)} />
 
       <DetailModal
         open={Boolean(viewRow)}
