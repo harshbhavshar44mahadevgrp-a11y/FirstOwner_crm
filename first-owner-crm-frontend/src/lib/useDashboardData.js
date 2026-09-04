@@ -212,10 +212,21 @@ function computeAll(data, audience, period, currentUser) {
         mode: last.mode || '',
         receivedBy: last.receivedBy || '',
         remarks: last.remarks || '',
+        nextDate: toISO(last.nextDate || last.dueDate),   // client ne kab ka waada kiya
+        history: rows.map((h) => ({
+          id: h.id, receiptNo: h.receiptNo || '', date: dateOf(h, MONEY_DATE),
+          amount: num(h.amount), balance: num(h.balance), mode: h.mode || '', remarks: h.remarks || '',
+        })),
       }
     })
     .filter((r) => r.pending > 0)
     .sort((a, b) => b.pending - a.pending)        // sabse bada baaki upar
+
+  /* Agle teen waade — client ne jis date ka bola hai, wahi pehle dikhta hai. */
+  const upcomingDues = customerDues
+    .filter((r) => r.nextDate)
+    .sort((a, b) => a.nextDate.localeCompare(b.nextDate))
+    .slice(0, 3)
 
   const customerPending = customerDues
   const customerPendingAmt = sum(customerDues, 'pending')
@@ -246,12 +257,12 @@ function computeAll(data, audience, period, currentUser) {
   /* — Primary KPI cards (upar wali grid) — */
   const primaryKpis = [
     { id: 'collection', label: 'Month Collection',   value: collection,   prefix: '₹', accent: 'cyan',    trend: pct(collection, prevCollection) },
+    { id: 'custpending', label: 'Customer Baaki',    value: customerPendingAmt, prefix: '₹', accent: 'rose' },
     { id: 'expense',    label: 'Monthly Expense',    value: expense,      prefix: '₹', accent: 'amber',   trend: pct(expense, prevExpense) },
     { id: 'netcash',    label: 'Net Cash',           value: netCash,      prefix: '₹', accent: 'emerald', trend: pct(netCash, prevNetCash) },
     { id: 'approval',   label: 'Pending Approval',   value: pendingApproval, accent: 'violet' },
     { id: 'balance',    label: 'Total Balance',      value: ledger, decimals: 2, prefix: '₹', accent: 'teal' },
     { id: 'leads',      label: 'Team Today Leads',   value: todayLeads.length, accent: 'fuchsia' },
-    { id: 'custpending', label: 'Customer Baaki',    value: customerPendingAmt, prefix: '₹', accent: 'rose' },
     { id: 'clients',    label: 'Total Clients',      value: clientCount, accent: 'orange' },
     { id: 'employees',  label: 'Employees',          value: staff.filter(isActive).length, accent: 'blue' },
   ]
@@ -290,7 +301,7 @@ function computeAll(data, audience, period, currentUser) {
   }
 
   return {
-    primaryKpis, commandKpis, accountSummary, pendingWork, pendingApprovalRows, customerDues,
+    primaryKpis, commandKpis, accountSummary, pendingWork, pendingApprovalRows, customerDues, upcomingDues,
     revenueSeries, sparkTrends, rangeLabel: R.label,
   }
 }

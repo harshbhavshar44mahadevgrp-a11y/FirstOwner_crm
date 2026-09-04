@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   UserPlus, BookMarked, Users, ShieldCheck, Route, FileBarChart, CalendarCheck, Wallet2,
 } from 'lucide-react'
@@ -7,6 +8,8 @@ import CommandCenter from '../../components/CommandCenter'
 import BottomTables from '../../components/BottomTables'
 import PendingApprovalSummary from '../../components/PendingApprovalSummary'
 import CustomerDuesPanel from '../../components/dashboard/CustomerDuesPanel'
+import CustomerDuesModal from '../../components/dashboard/CustomerDuesModal'
+import UpcomingDues from '../../components/dashboard/UpcomingDues'
 import TeamPerformance from '../../components/dashboard/TeamPerformance'
 import TeamAttendance from '../../components/dashboard/TeamAttendance'
 import QuickActions from '../../components/dashboard/QuickActions'
@@ -34,6 +37,7 @@ const ACTIONS = [
 ]
 
 export default function AdminDashboard({ audience, setAudience, period, setPeriod, onNavigate }) {
+  const [duesOpen, setDuesOpen] = useState(false)
   const { currentUser, canAccess } = useAuth()
   const d = useDashboardData(audience, period, currentUser)
   const t = useMyDashboardData(currentUser)
@@ -60,7 +64,8 @@ export default function AdminDashboard({ audience, setAudience, period, setPerio
 
       <div className="mx-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {kpis.map((kpi, i) => (
-          <KpiCard key={kpi.id} kpi={kpi} index={i} spark={d.sparkTrends?.[kpi.id]} />
+          <KpiCard key={kpi.id} kpi={kpi} index={i} spark={d.sparkTrends?.[kpi.id]}
+            onClick={kpi.id === 'custpending' ? () => setDuesOpen(true) : undefined} />
         ))}
       </div>
 
@@ -85,6 +90,16 @@ export default function AdminDashboard({ audience, setAudience, period, setPerio
         onNavigate={onNavigate}
         title="Admin Quick Actions"
         subtitle="Approvals aur team ka roz ka kaam."
+      />
+
+      <UpcomingDues rows={d.upcomingDues} onOpen={() => setDuesOpen(true)} />
+
+      <CustomerDuesModal
+        open={duesOpen}
+        rows={d.customerDues}
+        onClose={() => setDuesOpen(false)}
+        onNavigate={onNavigate}
+        onSaved={d.reload}
       />
 
       <CustomerDuesPanel rows={d.customerDues} onNavigate={onNavigate} onSaved={d.reload} />
