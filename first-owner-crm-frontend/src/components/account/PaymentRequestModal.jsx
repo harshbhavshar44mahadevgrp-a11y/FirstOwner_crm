@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { X, Send, Copy, Download, Landmark, MessageCircle, FileText } from 'lucide-react'
 import PAYMENT_QR from '../../assets/paymentQr.js'
-import { openInvoicePrint } from '../../lib/invoiceMasterTemplate'
+import { openReminderPrint } from '../../lib/paymentReminderTemplate'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { formatINR } from '../../lib/format'
 import { useCrmUI } from '../../context/CrmUI'
@@ -101,38 +101,30 @@ export default function PaymentRequestModal({ open, row, onClose }) {
     const to = m.length === 10 ? `91${m}` : m
     window.open(`https://wa.me/${to}?text=${encodeURIComponent(text)}`, '_blank')
   }
-  /* Reminder ka A4 PDF — wahi layout jo Invoice Master chhapta hai, isliye
-     company header, QR aur Payment Options sab pehle se set hain. Company
-     profile Invoice Master localStorage me rakhta hai, wahin se uthate hain. */
+  /* Reminder ka apna A4 design (invoice se alag) — due amount bada, kitna
+     chuka wo progress bar, hisaab, bank + QR. Company profile Invoice Master
+     localStorage me rakhta hai; bank wahi jo upar chuna hai. */
   const makePdf = () => {
     let company = {}
     try { company = JSON.parse(localStorage.getItem('first-owner-invoice-company') || '{}') }
     catch { /* private mode */ }
 
-    const ok = openInvoicePrint({
-      company,
-      client: { name: row.customer },
-      invoiceNo: `REMINDER / ${row.receiptNo || ''}`,
-      invoiceDate: new Date().toISOString().slice(0, 10),
-      items: [{
-        description: [
-          `${row.service || 'Service'} — Payment Reminder`,
-          `Total deal: ${money(Number(row.totalAmount) || 0)}`,
-          `Ab tak mila: ${money(Number(row.amount) || 0)}`,
-          `Baaki: ${money(pending)}`,
-        ].join('\n'),
-        qty: 1,
-        rate: ask,
-      }],
-      paymentTerms: dueDate ? `Payment last date: ${dueDate}` : 'Payment turant apekshit hai.',
-      paymentOptions: [
-        bank?.bankName ? `Bank: ${bank.bankName}${bank.branch ? ` (${bank.branch})` : ''}` : '',
-        bank?.holder ? `Name: ${bank.holder}` : '',
-        bank?.accountNo ? `A/c No: ${bank.accountNo}` : '',
-        bank?.ifsc ? `IFSC: ${bank.ifsc}` : '',
-        'UPI: neeche QR scan karke pay kar sakte hain',
-      ].filter(Boolean).join('\n'),
-      terms: note || 'Payment ke baad screenshot bhej dijiye — receipt turant bhej denge.',
+    const ok = openReminderPrint({
+      company: {
+        ...company,
+        bankName: bank?.bankName, branch: bank?.branch,
+        holder: bank?.holder || company.name, accountNo: bank?.accountNo, ifsc: bank?.ifsc,
+      },
+      client: row.customer,
+      regNo: row.regNo,
+      service: row.service,
+      ref: row.receiptNo ? `Ref: ${row.receiptNo}` : '',
+      issueDate: new Date().toISOString().slice(0, 10),
+      dueDate,
+      total: Number(row.totalAmount) || 0,
+      received: Number(row.amount) || 0,
+      due: ask,
+      note,
     })
     if (!ok) toast('Popup block ho gaya — is site ke liye popup allow karo', 'error')
   }
