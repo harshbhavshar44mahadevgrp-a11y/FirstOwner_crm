@@ -156,6 +156,7 @@ export function reminderHTML(d = {}) {
     ['Account', c.holder],
     ['A/c No.', c.accountNo],
     ['IFSC', c.ifsc],
+    ['UPI ID', c.upiId],
   ].filter(([, v]) => String(v || '').trim())
     .map(([k, v]) => `<div class="row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`)
     .join('')
