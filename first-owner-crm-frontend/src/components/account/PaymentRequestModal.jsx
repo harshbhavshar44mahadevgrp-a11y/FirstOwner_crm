@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { X, Send, Copy, Download, Landmark, MessageCircle } from 'lucide-react'
+import { X, Send, Copy, Download, Landmark, MessageCircle, FileText } from 'lucide-react'
 import PAYMENT_QR from '../../assets/paymentQr.js'
+import { openInvoicePrint } from '../../lib/invoiceMasterTemplate'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { formatINR } from '../../lib/format'
 import { useCrmUI } from '../../context/CrmUI'
@@ -100,6 +101,42 @@ export default function PaymentRequestModal({ open, row, onClose }) {
     const to = m.length === 10 ? `91${m}` : m
     window.open(`https://wa.me/${to}?text=${encodeURIComponent(text)}`, '_blank')
   }
+  /* Reminder ka A4 PDF — wahi layout jo Invoice Master chhapta hai, isliye
+     company header, QR aur Payment Options sab pehle se set hain. Company
+     profile Invoice Master localStorage me rakhta hai, wahin se uthate hain. */
+  const makePdf = () => {
+    let company = {}
+    try { company = JSON.parse(localStorage.getItem('first-owner-invoice-company') || '{}') }
+    catch { /* private mode */ }
+
+    const ok = openInvoicePrint({
+      company,
+      client: { name: row.customer },
+      invoiceNo: `REMINDER / ${row.receiptNo || ''}`,
+      invoiceDate: new Date().toISOString().slice(0, 10),
+      items: [{
+        description: [
+          `${row.service || 'Service'} — Payment Reminder`,
+          `Total deal: ${money(Number(row.totalAmount) || 0)}`,
+          `Ab tak mila: ${money(Number(row.amount) || 0)}`,
+          `Baaki: ${money(pending)}`,
+        ].join('\n'),
+        qty: 1,
+        rate: ask,
+      }],
+      paymentTerms: dueDate ? `Payment last date: ${dueDate}` : 'Payment turant apekshit hai.',
+      paymentOptions: [
+        bank?.bankName ? `Bank: ${bank.bankName}${bank.branch ? ` (${bank.branch})` : ''}` : '',
+        bank?.holder ? `Name: ${bank.holder}` : '',
+        bank?.accountNo ? `A/c No: ${bank.accountNo}` : '',
+        bank?.ifsc ? `IFSC: ${bank.ifsc}` : '',
+        'UPI: neeche QR scan karke pay kar sakte hain',
+      ].filter(Boolean).join('\n'),
+      terms: note || 'Payment ke baad screenshot bhej dijiye — receipt turant bhej denge.',
+    })
+    if (!ok) toast('Popup block ho gaya — is site ke liye popup allow karo', 'error')
+  }
+
   const copy = async () => {
     try { await navigator.clipboard.writeText(text); toast('Message copy ho gaya', 'success') }
     catch { toast('Copy nahi hua, message select karke copy karo', 'warn') }
@@ -234,6 +271,9 @@ export default function PaymentRequestModal({ open, row, onClose }) {
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/50 px-5 py-4">
+              <button onClick={makePdf} className="inline-flex items-center gap-1.5 rounded-xl bg-white/80 px-4 py-2 text-[12.5px] font-bold text-slate-600 shadow-sm transition hover:bg-white">
+                <FileText size={14} /> PDF Banao
+              </button>
               <button onClick={copy} className="inline-flex items-center gap-1.5 rounded-xl bg-white/80 px-4 py-2 text-[12.5px] font-bold text-slate-600 shadow-sm transition hover:bg-white">
                 <Copy size={14} /> Copy
               </button>
