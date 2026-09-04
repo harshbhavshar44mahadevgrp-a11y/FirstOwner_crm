@@ -5,6 +5,7 @@ import CommandCenter from '../../components/CommandCenter'
 import BottomTables from '../../components/BottomTables'
 import NetCashModal from '../../components/dashboard/NetCashModal'
 import PendingApprovalSummary from '../../components/PendingApprovalSummary'
+import CustomerDuesPanel from '../../components/dashboard/CustomerDuesPanel'
 import ApprovalMaster from '../../components/ApprovalMaster'
 import TeamPerformance from '../../components/dashboard/TeamPerformance'
 import TeamAttendance from '../../components/dashboard/TeamAttendance'
@@ -92,6 +93,8 @@ export default function SuperAdminDashboard({ audience, setAudience, period, set
       <BirthdayPanel />
       <TeamPerformance team={t.team?.team} totals={t.team?.totals} onNavigate={onNavigate} />
       <TeamAttendance att={t.team?.attendanceToday} onNavigate={onNavigate} />
+      <CustomerDuesPanel rows={d.customerDues} onNavigate={onNavigate} />
+
       <PendingApprovalSummary rows={d.pendingApprovalRows} onNavigate={onNavigate} />
       <ApprovalMaster onNavigate={onNavigate} rows={d.pendingApprovalRows} />
     </div>

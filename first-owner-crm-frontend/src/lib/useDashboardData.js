@@ -181,15 +181,42 @@ function computeAll(data, audience, period, currentUser) {
      har row apna apna balance rakhti hai. Sabko jod dete to ek hi order ki
      pending do-teen baar gin jaati. Isliye har order ka SABSE NAYA receipt hi
      asli baaki batata hai — date se sort karke last wala rakh lete hain. */
-  const latestReceiptPerOrder = new Map()
+  const receiptsByOrder = new Map()
   ;[...receipts]
     .sort((a, b) => String(dateOf(a, MONEY_DATE)).localeCompare(String(dateOf(b, MONEY_DATE))))
     .forEach((r) => {
       const key = String(r.regNo || r.customer || '').trim().toLowerCase()
-      if (key) latestReceiptPerOrder.set(key, r)   // last likha = sabse naya
+      if (!key) return
+      if (!receiptsByOrder.has(key)) receiptsByOrder.set(key, [])
+      receiptsByOrder.get(key).push(r)            // date ke hisaab se lagi list
     })
-  const customerPending = [...latestReceiptPerOrder.values()].filter((r) => num(r.balance) > 0)
-  const customerPendingAmt = sum(customerPending, 'balance')
+
+  /* Har order ki ek line: kitna deal, kitna aaya, kitna baaki, aakhri kist kab. */
+  const customerDues = [...receiptsByOrder.values()]
+    .map((rows) => {
+      const last = rows[rows.length - 1]
+      const received = sum(rows, 'amount')
+      const pending = num(last.balance)
+      return {
+        id: String(last.regNo || last.customer || last.receiptNo || ''),
+        customer: last.customer || '—',
+        regNo: last.regNo || '',
+        service: last.service || '',
+        total: num(last.totalAmount) || received + pending,
+        received,
+        pending,
+        installments: rows.length,
+        lastDate: dateOf(last, MONEY_DATE),
+        mode: last.mode || '',
+        receivedBy: last.receivedBy || '',
+        remarks: last.remarks || '',
+      }
+    })
+    .filter((r) => r.pending > 0)
+    .sort((a, b) => b.pending - a.pending)        // sabse bada baaki upar
+
+  const customerPending = customerDues
+  const customerPendingAmt = sum(customerDues, 'pending')
 
   const pendingWork = [
     { work: 'Follow-up Calls Due',   count: followUpDue.length,      amount: 0 },
@@ -261,7 +288,7 @@ function computeAll(data, audience, period, currentUser) {
   }
 
   return {
-    primaryKpis, commandKpis, accountSummary, pendingWork, pendingApprovalRows,
+    primaryKpis, commandKpis, accountSummary, pendingWork, pendingApprovalRows, customerDues,
     revenueSeries, sparkTrends, rangeLabel: R.label,
   }
 }

@@ -6,6 +6,7 @@ import KpiCard from '../../components/KpiCard'
 import CommandCenter from '../../components/CommandCenter'
 import BottomTables from '../../components/BottomTables'
 import PendingApprovalSummary from '../../components/PendingApprovalSummary'
+import CustomerDuesPanel from '../../components/dashboard/CustomerDuesPanel'
 import TeamPerformance from '../../components/dashboard/TeamPerformance'
 import TeamAttendance from '../../components/dashboard/TeamAttendance'
 import QuickActions from '../../components/dashboard/QuickActions'
@@ -85,6 +86,8 @@ export default function AdminDashboard({ audience, setAudience, period, setPerio
         title="Admin Quick Actions"
         subtitle="Approvals aur team ka roz ka kaam."
       />
+
+      <CustomerDuesPanel rows={d.customerDues} onNavigate={onNavigate} />
 
       <PendingApprovalSummary rows={d.pendingApprovalRows} onNavigate={onNavigate} />
 
