@@ -199,10 +199,12 @@ function computeAll(data, audience, period, currentUser) {
       const pending = num(last.balance)
       return {
         id: String(last.regNo || last.customer || last.receiptNo || ''),
+        receiptId: last.id,
+        receiptNo: last.receiptNo || '',
         customer: last.customer || '—',
         regNo: last.regNo || '',
         service: last.service || '',
-        total: num(last.totalAmount) || received + pending,
+        total: received + pending,   // asli deal = jitna aaya + jitna baaki
         received,
         pending,
         installments: rows.length,

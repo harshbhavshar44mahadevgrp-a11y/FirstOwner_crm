@@ -93,7 +93,7 @@ export default function SuperAdminDashboard({ audience, setAudience, period, set
       <BirthdayPanel />
       <TeamPerformance team={t.team?.team} totals={t.team?.totals} onNavigate={onNavigate} />
       <TeamAttendance att={t.team?.attendanceToday} onNavigate={onNavigate} />
-      <CustomerDuesPanel rows={d.customerDues} onNavigate={onNavigate} />
+      <CustomerDuesPanel rows={d.customerDues} onNavigate={onNavigate} onSaved={d.reload} />
 
       <PendingApprovalSummary rows={d.pendingApprovalRows} onNavigate={onNavigate} />
       <ApprovalMaster onNavigate={onNavigate} rows={d.pendingApprovalRows} />

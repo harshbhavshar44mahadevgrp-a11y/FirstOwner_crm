@@ -87,7 +87,7 @@ export default function AdminDashboard({ audience, setAudience, period, setPerio
         subtitle="Approvals aur team ka roz ka kaam."
       />
 
-      <CustomerDuesPanel rows={d.customerDues} onNavigate={onNavigate} />
+      <CustomerDuesPanel rows={d.customerDues} onNavigate={onNavigate} onSaved={d.reload} />
 
       <PendingApprovalSummary rows={d.pendingApprovalRows} onNavigate={onNavigate} />
 
