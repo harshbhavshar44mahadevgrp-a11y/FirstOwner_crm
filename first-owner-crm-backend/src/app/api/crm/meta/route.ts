@@ -286,7 +286,12 @@ export async function GET(req: NextRequest) {
             const r = await graph(`/${node}/leads`, t, { fields: "id,created_time,field_data", limit: "500" });
             for (const l of r.data || []) push(l, label);
             return true;
-          } catch (e: any) { lastErr = String(e?.message || e); }
+          } catch (e: any) {
+            const m = String(e?.message || e);
+            // Har node pe leads edge hota nahi (adset, kuch ad types) — wo
+            // "nonexisting field" asli dikkat nahi, use error mat banao.
+            if (!/nonexisting field/i.test(m)) lastErr = m;
+          }
         }
         return false;
       };
@@ -305,7 +310,10 @@ export async function GET(req: NextRequest) {
                 await pull(form.id, form.name || "");
               }
               break;
-            } catch (e: any) { lastErr = String(e?.message || e); }
+            } catch (e: any) {
+              const m = String(e?.message || e);
+              if (!/nonexisting field/i.test(m)) lastErr = m;
+            }
           }
         }
       }
