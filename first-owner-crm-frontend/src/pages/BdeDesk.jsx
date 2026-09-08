@@ -66,12 +66,6 @@ const adminFields = (staffNames) => [
 const GRID = 'grid-cols-[1.4fr_1fr_1.3fr_0.9fr_1.1fr_0.9fr]'
 const today = () => new Date().toISOString().slice(0, 10)
 
-/* Login user aur staff row ka match — 'BDE' role staff row me hi rakha hota hai */
-const samePerson = (u, s) =>
-  (u?.id && s?.id && String(u.id) === String(s.id)) ||
-  (u?.username && s?.username && String(u.username).toLowerCase() === String(s.username).toLowerCase()) ||
-  (u?.name && s?.name && String(u.name).toLowerCase() === String(s.name).toLowerCase())
-
 function EntryTable({ rows, showBde, onOpen }) {
   if (!rows.length) {
     return (
@@ -126,7 +120,7 @@ function EntryTable({ rows, showBde, onOpen }) {
 
 export default function BdeDesk() {
   const { toast } = useCrmUI()
-  const { currentUser } = useAuth()
+  const { currentUser, subRole } = useAuth()
   const { rows: staff } = useCrmCollection('staff')
   const { rows, loading, add, update, remove } = useCrmCollection('bde_leads')
   const [search, setSearch] = useState('')
@@ -140,11 +134,7 @@ export default function BdeDesk() {
 
   const role = String(currentUser?.role || '').toLowerCase()
   const isBoss = role === 'admin' || role === 'super-admin'
-  const myStaff = useMemo(
-    () => (staff || []).find((s) => samePerson(currentUser, s)),
-    [staff, currentUser]
-  )
-  const isBde = String(myStaff?.role || '').toUpperCase() === 'BDE'
+  const isBde = String(subRole).toUpperCase() === 'BDE'
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()

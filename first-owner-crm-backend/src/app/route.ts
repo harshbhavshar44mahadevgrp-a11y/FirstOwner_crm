@@ -10,9 +10,15 @@ export const dynamic = "force-dynamic";
  * Vercel deployment trigger.
  */
 export async function GET() {
-  const file = path.join(process.cwd(), "public", "crm-static", "index.html");
+  // Server backend folder se bhi chalta hai aur repo root se bhi (`npx next
+  // start` root pe), isliye dono jagah dekh lete hain — warna cwd galat hone
+  // par build hone ke bawajood "build nahi mila" dikhta tha.
+  const roots = [process.cwd(), path.join(process.cwd(), "first-owner-crm-backend")];
+  const file = roots
+    .map((r) => path.join(r, "public", "crm-static", "index.html"))
+    .find((p) => fs.existsSync(p));
   try {
-    const html = fs.readFileSync(file, "utf8");
+    const html = fs.readFileSync(file!, "utf8");
     return new NextResponse(html, {
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
     });
@@ -26,7 +32,7 @@ export async function GET() {
       <h1>⚙️ CRM build nahi mila</h1>
       <p>Ek server chalane ke liye pehle frontend build karo:</p>
       <p><code>npm run build</code> phir <code>npm start</code></p>
-      <p style="color:#64748b;font-size:13px">Root folder se — <code>D:\\website\\First Owner CRM</code></p>
+      <p style="color:#64748b;font-size:13px">Root folder se — <code>${process.cwd().replace(/[\\/]first-owner-crm-backend$/, "")}</code></p>
       </div></body></html>`,
       { headers: { "Content-Type": "text/html; charset=utf-8" } }
     );

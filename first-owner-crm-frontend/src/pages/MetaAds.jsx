@@ -16,8 +16,10 @@ import { useCrmUI } from '../context/CrmUI'
 import { AD_STATS, CAMPAIGNS, AUDIENCES, POSTS, TRANSACTIONS } from '../data/metaAds'
 import {
   loadAccount, saveAccount, loadPages, savePages, fetchAccount, fetchMetaResource,
+  fetchCampaignLeads, getMetaError,
 } from '../data/metaConfig'
 import { useCrmCollection } from '../lib/useCrmCollection'
+import { SERVICES } from '../data/leads'
 
 const TABS = [
   { id: 'overview',  label: 'Overview',       icon: LayoutDashboard },
@@ -34,6 +36,7 @@ export default function MetaAds() {
   const [tab, setTab] = useState('overview')
   const { rows: dbCampaigns, update: updateCampaign, add: addCampaign, remove: removeCampaign } = useCrmCollection('meta_campaigns', CAMPAIGNS)
   const { rows: dbTransactions, add: addTransaction } = useCrmCollection('meta_spend', TRANSACTIONS)
+  const { rows: crmLeads, add: addCrmLead } = useCrmCollection('leads')
 
   const [metaCampaigns, setMetaCampaigns] = useState([])
   const transactions = Array.isArray(dbTransactions) ? dbTransactions : []
@@ -96,6 +99,39 @@ export default function MetaAds() {
     return () => { alive = false }
   }, [syncFromMeta])
 
+  // Pull a campaign's lead-form submissions straight into Lead Master.
+  // Skips anything already imported (matched on the Meta lead id).
+  const importLeads = useCallback(async (c) => {
+    try {
+      const rows = await fetchCampaignLeads(c.id)
+      if (!rows.length) { toast('Is campaign me abhi koi lead form submission nahi hai', 'info'); return }
+      const seen = new Set((Array.isArray(crmLeads) ? crmLeads : []).map(l => String(l.metaLeadId || '')))
+      const today = new Date().toISOString().slice(0, 10)
+      let added = 0
+      for (const r of rows) {
+        if (seen.has(String(r.id))) continue
+        await addCrmLead({
+          metaLeadId: r.id,
+          name: r.name || 'Meta Lead',
+          mobile: r.mobile,
+          email: r.email || '',
+          service: SERVICES[0],
+          leadDate: (r.createdAt || '').slice(0, 10) || today,
+          followUp: today,
+          followUpTime: '12:00:00',
+          stage: 'new',
+          status: 'Warm',
+          source: `Meta · ${c.name}`,
+          amount: 0, packageTotal: 0, registrationNo: '', startDate: '',
+        })
+        added++
+      }
+      toast(added ? `${added} lead CRM me aa gaye ✅` : 'Sabhi leads pehle se CRM me hain', added ? 'success' : 'info')
+    } catch (e) {
+      toast(e.message || 'Leads nahi mile — token check karo', 'error')
+    }
+  }, [crmLeads, addCrmLead, toast])
+
   const activeCount = useMemo(() => campaigns.filter((c) => c.status === 'active').length, [campaigns])
 
   const launchCampaign = (campaign) => {
@@ -151,7 +187,7 @@ export default function MetaAds() {
             onClick={async () => {
               if (!account.connected) { toast('Please connect your account in Settings first', 'warn'); return }
               const got = await syncFromMeta()
-              toast(got ? 'Latest data synced from Meta 🔄' : 'Could not fetch data from Meta — Please verify token in Settings', got ? 'success' : 'warn')
+              toast(got ? 'Latest data synced from Meta 🔄' : (getMetaError() || 'Could not fetch data from Meta — Please verify token in Settings'), got ? 'success' : 'warn')
             }}
             className="glass shine flex items-center gap-2 rounded-2xl px-4 py-2.5 text-[13px] font-bold text-slate-600 hover:text-[#1877F2] transition-colors disabled:opacity-60">
             <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} /> {syncing ? 'Syncing…' : 'Sync'}
@@ -226,7 +262,7 @@ export default function MetaAds() {
         {tab === 'overview' ? (
           <Overview account={account} stats={stats} onGoTab={setTab} />
         ) : tab === 'campaigns' ? (
-          <Campaigns campaigns={campaigns} updateCampaign={updateCampaign} addCampaign={addCampaign} removeCampaign={removeCampaign} onCreate={() => setTab('create')} />
+          <Campaigns campaigns={campaigns} updateCampaign={updateCampaign} addCampaign={addCampaign} removeCampaign={removeCampaign} onCreate={() => setTab('create')} onImportLeads={importLeads} />
         ) : tab === 'create' ? (
           <AdComposer audiences={audiences} connected={connected} onLaunch={launchCampaign} />
         ) : tab === 'audiences' ? (

@@ -101,11 +101,23 @@ export async function disconnectOnServer() {
 export async function fetchMetaResource(resource) {
   try {
     const d = await handle(await fetch(`${URL_}?resource=${resource}`, { headers, cache: 'no-store' }))
-    if (!d.connected) return null
+    if (!d.connected) { lastMetaError = d.error || 'Meta account not connected'; return null }
+    lastMetaError = ''
     return d[resource] ?? d.stats ?? null
-  } catch {
+  } catch (e) {
+    lastMetaError = e?.message || 'Meta se data nahi aaya'
     return null
   }
+}
+
+// Last Graph failure, so the UI can say *why* instead of showing an empty page.
+export let lastMetaError = ''
+export const getMetaError = () => lastMetaError
+
+// Lead-form submissions for one campaign. Throws with Meta's own message.
+export async function fetchCampaignLeads(campaignId) {
+  const d = await handle(await fetch(`${URL_}?resource=leads&campaign=${encodeURIComponent(campaignId)}`, { headers, cache: 'no-store' }))
+  return d.leads || []
 }
 
 /* Meta Graph API version (kept for reference / links) */

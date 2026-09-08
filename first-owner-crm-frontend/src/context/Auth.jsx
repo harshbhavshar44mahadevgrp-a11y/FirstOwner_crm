@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react'
 import { ROLES, roleCanAccess, roleCanAccessTab, filterTabsForRole } from '../data/roles'
 import { clearOnceFlags } from '../lib/oncePerLogin'
+import { apiList } from '../lib/crmApi'
 import {
   apiLogin, apiLogout, apiListUsers, apiSeedUsers, apiCreateUser, apiUpdateUser, apiDeleteUser,
 } from '../lib/authApi'
@@ -174,6 +175,29 @@ export function AuthProvider({ children }) {
 
   const roleId = currentUser?.role || null
 
+  /* Sub-role (Telecaller / BDE / Developer …) staff row me rehta hai, login
+   * account me nahi. Kuch section sirf ek sub-role ke liye khulte hain
+   * (jaise BDE Desk), isliye login ke baad apna staff row match karke
+   * sub-role yahan rakh lete hain. */
+  const [subRole, setSubRole] = useState('')
+  useEffect(() => {
+    if (!currentUser) { setSubRole(''); return }
+    let cancelled = false
+    apiList('staff').then((list) => {
+      if (cancelled) return
+      const me = (list || []).find(
+        (s) =>
+          (s.id && String(s.id) === String(currentUser.id)) ||
+          (s.username && currentUser.username &&
+            String(s.username).toLowerCase() === String(currentUser.username).toLowerCase()) ||
+          (s.name && currentUser.name &&
+            String(s.name).toLowerCase() === String(currentUser.name).toLowerCase())
+      )
+      setSubRole(String(me?.role || ''))
+    })
+    return () => { cancelled = true }
+  }, [currentUser])
+
   const value = useMemo(() => ({
     users,
     currentUser,
@@ -189,12 +213,13 @@ export function AuthProvider({ children }) {
     updateUser,
     deleteUser,
     refreshUsers,
-    canAccess: (navId) => roleCanAccess(roleId, navId),
+    subRole,
+    canAccess: (navId) => roleCanAccess(roleId, navId, subRole),
     // Page ke andar ke tabs bhi role se guard hote hain (Order Master ke
     // step, Staff Management ke tab, Special Group ke tab).
     canAccessTab: (pageId, tabId) => roleCanAccessTab(roleId, pageId, tabId),
     filterTabs: (pageId, tabs) => filterTabsForRole(roleId, pageId, tabs),
-  }), [users, currentUser, roleId, ready, authError, login, loginPasskey, logout, addUser, updateUser, deleteUser, refreshUsers])
+  }), [users, currentUser, roleId, subRole, ready, authError, login, loginPasskey, logout, addUser, updateUser, deleteUser, refreshUsers])
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }

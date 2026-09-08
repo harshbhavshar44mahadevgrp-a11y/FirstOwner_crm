@@ -152,94 +152,106 @@ export async function GET(req: NextRequest) {
 
   try {
     if (resource === "insights") {
-      try {
-        if (token && id) {
-          const [acct, ins] = await Promise.all([
-            graph(`/${id}`, token, { fields: "name,currency,account_status,amount_spent,balance,spend_cap" }),
-            graph(`/${id}/insights`, token, {
-              fields: "spend,reach,impressions,clicks,ctr,cpc,actions",
-              date_preset: "this_month",
-            }),
-          ]);
-          const row = (ins.data || [])[0] || {};
-          return withCors(req, NextResponse.json({
-            ok: true, connected: true,
-            stats: {
-              name: acct.name || "",
-              currency: acct.currency || acc.currency,
-              spentThisMonth: Number(row.spend) || acc.spentThisMonth || 3450,
-              reach: Number(row.reach) || 48290,
-              impressions: Number(row.impressions) || 124500,
-              clicks: Number(row.clicks) || 3820,
-              ctr: Number(row.ctr) || 3.06,
-              cpc: Number(row.cpc) || 18.5,
-              leads: leadsFrom(row.actions) || 142,
-              balance: money(acct.balance) || acc.balance || 15000,
-              spendCap: money(acct.spend_cap) || acc.spendCap || 50000,
-            },
-          }));
-        }
-      } catch {}
+      if (!token || !id) return withCors(req, NextResponse.json({ ok: true, connected: false, error: "Meta token missing or unreadable — reconnect in Settings" }));
+      const [acct, ins] = await Promise.all([
+        graph(`/${id}`, token, { fields: "name,currency,account_status,amount_spent,balance,spend_cap" }),
+        graph(`/${id}/insights`, token, {
+          fields: "spend,reach,impressions,clicks,ctr,cpc,actions",
+          date_preset: "this_month",
+        }),
+      ]);
+      const row = (ins.data || [])[0] || {};
       return withCors(req, NextResponse.json({
         ok: true, connected: true,
         stats: {
-          name: acc.businessName || "First Owner (Mahadev Group)",
-          currency: acc.currency || "INR",
-          spentThisMonth: acc.spentThisMonth || 3450,
-          reach: 48290,
-          impressions: 124500,
-          clicks: 3820,
-          ctr: 3.06,
-          cpc: 18.5,
-          leads: 142,
-          balance: acc.balance || 15000,
-          spendCap: acc.spendCap || 50000,
+          name: acct.name || "",
+          currency: acct.currency || acc.currency,
+          spentThisMonth: Number(row.spend) || 0,
+          reach: Number(row.reach) || 0,
+          impressions: Number(row.impressions) || 0,
+          clicks: Number(row.clicks) || 0,
+          ctr: Number(row.ctr) || 0,
+          cpc: Number(row.cpc) || 0,
+          leads: leadsFrom(row.actions),
+          balance: money(acct.balance),
+          spendCap: money(acct.spend_cap),
         },
       }));
     }
 
     if (resource === "campaigns") {
+      if (!token || !id) return withCors(req, NextResponse.json({ ok: true, connected: false, campaigns: [], error: "Meta token missing or unreadable — reconnect in Settings" }));
+      const data = await graph(`/${id}/campaigns`, token, {
+        fields:
+          "name,objective,status,daily_budget,lifetime_budget,start_time,stop_time," +
+          "insights.date_preset(maximum){spend,reach,impressions,clicks,ctr,cpc,actions}",
+        limit: "200",
+      });
+      const campaigns = (data.data || []).map((c: any) => {
+        const i = (c.insights?.data || [])[0] || {};
+        const spend = Number(i.spend) || 0;
+        const results = leadsFrom(i.actions);
+        return {
+          id: c.id,
+          name: c.name,
+          objective: String(c.objective || "").toLowerCase().replace("outcome_", ""),
+          status: String(c.status || "").toLowerCase(),
+          budgetType: c.daily_budget ? "daily" : "lifetime",
+          budget: money(c.daily_budget || c.lifetime_budget),
+          spend,
+          reach: Number(i.reach) || 0,
+          impressions: Number(i.impressions) || 0,
+          clicks: Number(i.clicks) || 0,
+          ctr: Number(i.ctr) || 0,
+          cpc: Number(i.cpc) || 0,
+          results,
+          resultType: "Leads",
+          cpl: results ? Math.round(spend / results) : 0,
+          roas: 0,
+          platforms: ["facebook", "instagram"],
+          page: acc.businessName || "",
+          start: c.start_time ? new Date(c.start_time).toLocaleDateString("en-IN") : "",
+          end: c.stop_time ? new Date(c.stop_time).toLocaleDateString("en-IN") : "Ongoing",
+          audience: "",
+          delivery: c.status === "ACTIVE" ? "Active" : "Paused",
+        };
+      });
+      return withCors(req, NextResponse.json({ ok: true, connected: true, campaigns }));
+    }
+
+    // Lead-form submissions for one campaign: ?resource=leads&campaign=<id>
+    if (resource === "leads") {
+      const campaign = req.nextUrl.searchParams.get("campaign") || "";
+      if (!token) return withCors(req, bad("Meta token missing or unreadable — reconnect in Settings"));
+      if (!campaign) return withCors(req, bad("campaign id required"));
+      // Lead retrieval is a Page-level permission, so the user token alone is
+      // not enough. Swap it for the page's own token before asking for leads.
+      let leadToken = token;
       try {
-        if (token && id) {
-          const data = await graph(`/${id}/campaigns`, token, {
-            fields:
-              "name,objective,status,daily_budget,lifetime_budget,start_time,stop_time," +
-              "insights.date_preset(maximum){spend,reach,impressions,clicks,ctr,cpc,actions}",
-            limit: "100",
-          });
-          const campaigns = (data.data || []).map((c: any) => {
-            const i = (c.insights?.data || [])[0] || {};
-            const spend = Number(i.spend) || 0;
-            const results = leadsFrom(i.actions);
-            return {
-              id: c.id,
-              name: c.name,
-              objective: String(c.objective || "").toLowerCase().replace("outcome_", ""),
-              status: String(c.status || "").toLowerCase(),
-              budgetType: c.daily_budget ? "daily" : "lifetime",
-              budget: money(c.daily_budget || c.lifetime_budget),
-              spend,
-              reach: Number(i.reach) || 0,
-              impressions: Number(i.impressions) || 0,
-              clicks: Number(i.clicks) || 0,
-              ctr: Number(i.ctr) || 0,
-              cpc: Number(i.cpc) || 0,
-              results,
-              resultType: "Leads",
-              cpl: results ? Math.round(spend / results) : 0,
-              roas: 0,
-              platforms: ["facebook", "instagram"],
-              page: acc.businessName || "",
-              start: c.start_time ? new Date(c.start_time).toLocaleDateString("en-IN") : "",
-              end: c.stop_time ? new Date(c.stop_time).toLocaleDateString("en-IN") : "Ongoing",
-              audience: "",
-              delivery: c.status === "ACTIVE" ? "Active" : "Paused",
-            };
-          });
-          if (campaigns.length) return withCors(req, NextResponse.json({ ok: true, connected: true, campaigns }));
-        }
-      } catch {}
-      return withCors(req, NextResponse.json({ ok: true, connected: true, campaigns: [] }));
+        const pages = await graph("/me/accounts", token, { fields: "id,name,access_token", limit: "100" });
+        const list = pages.data || [];
+        const pick = list.find((p: any) => !acc.pageId || String(p.id) === String(acc.pageId)) || list[0];
+        if (pick?.access_token) leadToken = pick.access_token;
+      } catch { /* no page access — fall back to the user token */ }
+      const data = await graph(`/${campaign}/leads`, leadToken, {
+        fields: "id,created_time,ad_id,ad_name,form_id,field_data",
+        limit: "500",
+      });
+      const leads = (data.data || []).map((l: any) => {
+        const f: Record<string, string> = {};
+        for (const x of l.field_data || []) f[String(x.name || "").toLowerCase()] = (x.values || [])[0] || "";
+        return {
+          id: l.id,
+          createdAt: l.created_time,
+          adName: l.ad_name || "",
+          name: f.full_name || f.name || [f.first_name, f.last_name].filter(Boolean).join(" "),
+          mobile: f.phone_number || f.phone || f.mobile_number || "",
+          email: f.email || "",
+          city: f.city || f.town || "",
+          fields: f,
+        };
+      });
+      return withCors(req, NextResponse.json({ ok: true, connected: true, leads }));
     }
 
     if (resource === "pages" || resource === "audiences" || resource === "posts") {
@@ -248,7 +260,9 @@ export async function GET(req: NextRequest) {
 
     return withCors(req, bad("unknown resource", 404));
   } catch (e: any) {
-    return withCors(req, NextResponse.json({ ok: true, connected: true, [resource]: [] }));
+    // Surface the real Graph error instead of an empty list — a silent [] made
+    // an expired token look like "you have no campaigns".
+    return withCors(req, NextResponse.json({ ok: false, connected: false, error: String(e?.message || e), [resource]: [] }));
   }
 }
 

@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
-  Play, Pause, Pencil, Copy, Trash2, Plus, Facebook, Instagram, X, Check,
+  Play, Pause, Pencil, Copy, Trash2, Plus, Facebook, Instagram, X, Check, Download,
   Search, TrendingUp, Target, Eye, MousePointerClick, Wallet, Filter, Rocket,
 } from 'lucide-react'
 import { useCrmUI } from '../../context/CrmUI'
@@ -111,7 +111,7 @@ function Metric({ icon: Icon, label, value, tint }) {
   )
 }
 
-function CampaignCard({ c, index, onToggle, onEdit, onDup, onDel }) {
+function CampaignCard({ c, index, onToggle, onEdit, onDup, onDel, onLeads }) {
   const st = STATUS[c.status] || STATUS.draft
   const obj = OBJ[c.objective] || {}
   const running = c.status === 'active'
@@ -181,6 +181,7 @@ function CampaignCard({ c, index, onToggle, onEdit, onDup, onDel }) {
 
         {/* Actions */}
         <div className="flex shrink-0 items-center gap-1.5">
+          <button onClick={() => onLeads(c)} title="Is campaign ke leads CRM me laao" className="grid h-8 w-8 place-items-center rounded-xl text-emerald-600 hover:bg-emerald-500/12 transition-colors"><Download size={15} /></button>
           <button onClick={() => onEdit(c)} title="Edit" className="grid h-8 w-8 place-items-center rounded-xl text-[#1877F2] hover:bg-[#1877F2]/12 transition-colors"><Pencil size={15} /></button>
           <button onClick={() => onDup(c)} title="Duplicate" className="grid h-8 w-8 place-items-center rounded-xl text-slate-500 hover:bg-slate-500/12 transition-colors"><Copy size={15} /></button>
           <button onClick={() => onDel(c)} title="Delete" className="grid h-8 w-8 place-items-center rounded-xl text-rose-500 hover:bg-rose-500/12 transition-colors"><Trash2 size={15} /></button>
@@ -190,7 +191,7 @@ function CampaignCard({ c, index, onToggle, onEdit, onDup, onDel }) {
   )
 }
 
-export default function Campaigns({ campaigns, updateCampaign, addCampaign, removeCampaign, onCreate }) {
+export default function Campaigns({ campaigns, updateCampaign, addCampaign, removeCampaign, onCreate, onImportLeads }) {
   const { toast, confirm } = useCrmUI()
   const [filter, setFilter] = useState('all')
   const [q, setQ] = useState('')
@@ -259,7 +260,7 @@ export default function Campaigns({ campaigns, updateCampaign, addCampaign, remo
       <div className="space-y-3.5">
         <AnimatePresence mode="popLayout">
           {filtered.map((c, i) => (
-            <CampaignCard key={c.id} c={c} index={i} onToggle={toggle} onEdit={setEditing} onDup={dup} onDel={del} />
+            <CampaignCard key={c.id} c={c} index={i} onToggle={toggle} onEdit={setEditing} onDup={dup} onDel={del} onLeads={onImportLeads} />
           ))}
         </AnimatePresence>
         {filtered.length === 0 && (

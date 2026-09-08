@@ -56,7 +56,12 @@ export const ROLES = {
  * CRM me sirf teen role hain. */
 export const ROLE_ORDER = ['super-admin', 'admin', 'employee']
 
-export function roleCanAccess(roleId, navId) {
+export function roleCanAccess(roleId, navId, subRole = '') {
+  // BDE Desk employee side pe sirf BDE sub-role ke liye — Developer / HR /
+  // Telecaller ko ye section dikhna hi nahi chahiye.
+  if (navId === 'bde-desk' && roleId === 'employee') {
+    return String(subRole).toUpperCase() === 'BDE'
+  }
   const r = ROLES[roleId]
   if (!r) return false
   return r.nav === 'all' || r.nav.includes(navId)
