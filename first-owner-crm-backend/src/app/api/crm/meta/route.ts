@@ -250,7 +250,17 @@ export async function GET(req: NextRequest) {
           lastErr = String(e?.message || e);
         }
       }
-      if (!rows.length && lastErr) return withCors(req, bad(lastErr));
+      if (!rows.length && lastErr) {
+        // Permission fail hone pe guess-work band: token me kya hai aur page
+        // token mila ya nahi, dono error me hi bata do.
+        let diag = "";
+        try {
+          const perms = await graph("/me/permissions", token, {});
+          const granted = (perms.data || []).filter((x: any) => x.status === "granted").map((x: any) => x.permission);
+          diag = ` | token scopes: ${granted.join(", ") || "none"} | page token: ${leadToken === token ? "NAHI mila" : "mil gaya"}`;
+        } catch { /* diagnostics best-effort */ }
+        return withCors(req, bad(lastErr + diag));
+      }
       const leads = rows.map((l: any) => {
         const f: Record<string, string> = {};
         for (const x of l.field_data || []) f[String(x.name || "").toLowerCase()] = (x.values || [])[0] || "";
