@@ -125,12 +125,12 @@ const actId = (id: string) => {
 // Meta returns budgets/balances in minor units (paise).
 const money = (v: any) => (Number(v) || 0) / 100;
 
-const leadsFrom = (actions: any[]) =>
-  Number(
-    (actions || []).find(
-      (a) => a.action_type === "lead" || a.action_type === "onsite_conversion.lead_grouped"
-    )?.value
-  ) || 0;
+// "lead" sabhi leads ginta hai (offsite + on-Facebook); lead_grouped uska
+// hissa hai. Pehle "lead" dekho, warna array ke order se ginti badalti rehti hai.
+const leadsFrom = (actions: any[]) => {
+  const at = (t: string) => Number((actions || []).find((a) => a.action_type === t)?.value) || 0;
+  return at("lead") || at("onsite_conversion.lead_grouped") || at("leadgen_grouped");
+};
 
 const bad = (error: string, status = 400) =>
   NextResponse.json({ ok: false, error }, { status });
