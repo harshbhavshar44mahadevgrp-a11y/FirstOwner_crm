@@ -233,11 +233,19 @@ export async function GET(req: NextRequest) {
         const pick = list.find((p: any) => !acc.pageId || String(p.id) === String(acc.pageId)) || list[0];
         if (pick?.access_token) leadToken = pick.access_token;
       } catch { /* no page access — fall back to the user token */ }
-      const data = await graph(`/${campaign}/leads`, leadToken, {
-        fields: "id,created_time,ad_id,ad_name,form_id,field_data",
-        limit: "500",
-      });
-      const leads = (data.data || []).map((l: any) => {
+      // The leads edge lives on the ad, not the campaign, so walk the ads first.
+      const ads = await graph(`/${campaign}/ads`, token, { fields: "id,name", limit: "200" });
+      const rows: any[] = [];
+      for (const ad of ads.data || []) {
+        try {
+          const page = await graph(`/${ad.id}/leads`, leadToken, {
+            fields: "id,created_time,field_data",
+            limit: "500",
+          });
+          for (const l of page.data || []) rows.push({ ...l, ad_name: ad.name });
+        } catch { /* ad ke leads na mile to baaki ads try karte raho */ }
+      }
+      const leads = rows.map((l: any) => {
         const f: Record<string, string> = {};
         for (const x of l.field_data || []) f[String(x.name || "").toLowerCase()] = (x.values || [])[0] || "";
         return {
