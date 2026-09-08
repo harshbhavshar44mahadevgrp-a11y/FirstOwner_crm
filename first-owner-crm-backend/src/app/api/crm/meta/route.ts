@@ -237,7 +237,23 @@ export async function GET(req: NextRequest) {
       tokens.push(token);
 
       // The leads edge lives on the ad, not the campaign, so walk the ads first.
-      const ads = await graph(`/${campaign}/ads`, token, { fields: "id,name", limit: "200" });
+      const ads = await graph(`/${campaign}/ads`, token, {
+        fields: "id,name,creative{object_story_spec{page_id}}",
+        limit: "200",
+      });
+      // Ad jis page se chala hai, usi page ka token seedha maango — /me/accounts
+      // me wo page ho hi na, ye aam baat hai (business-owned pages).
+      const adPages = new Set<string>();
+      for (const ad of ads.data || []) {
+        const pid = ad?.creative?.object_story_spec?.page_id;
+        if (pid) adPages.add(String(pid));
+      }
+      for (const pid of adPages) {
+        try {
+          const pg = await graph(`/${pid}`, token, { fields: "access_token" });
+          if (pg?.access_token && !tokens.includes(pg.access_token)) tokens.unshift(pg.access_token);
+        } catch { /* is page ka token nahi mila */ }
+      }
       const rows: any[] = [];
       let lastErr = "";
       let working = "";
@@ -265,7 +281,7 @@ export async function GET(req: NextRequest) {
         try {
           const perms = await graph("/me/permissions", token, {});
           const granted = (perms.data || []).filter((x: any) => x.status === "granted").map((x: any) => x.permission);
-          diag = ` | scopes: ${granted.join(", ") || "none"} | page tokens tried: ${tokens.length - 1}`;
+          diag = ` | scopes: ${granted.join(", ") || "none"} | page tokens: ${tokens.length - 1} | ad pages: ${[...adPages].join(",") || "none"}`;
         } catch { /* diagnostics best-effort */ }
         return withCors(req, bad(lastErr + diag));
       }
