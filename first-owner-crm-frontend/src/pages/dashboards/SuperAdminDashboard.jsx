@@ -5,6 +5,9 @@ import CommandCenter from '../../components/CommandCenter'
 import BottomTables from '../../components/BottomTables'
 import NetCashModal from '../../components/dashboard/NetCashModal'
 import PendingApprovalSummary from '../../components/PendingApprovalSummary'
+import CustomerDuesPanel from '../../components/dashboard/CustomerDuesPanel'
+import CustomerDuesModal from '../../components/dashboard/CustomerDuesModal'
+import UpcomingDues from '../../components/dashboard/UpcomingDues'
 import ApprovalMaster from '../../components/ApprovalMaster'
 import TeamPerformance from '../../components/dashboard/TeamPerformance'
 import TeamAttendance from '../../components/dashboard/TeamAttendance'
@@ -23,12 +26,14 @@ import { useMyDashboardData } from '../../lib/useMyDashboardData'
 export default function SuperAdminDashboard({ audience, setAudience, period, setPeriod, onNavigate }) {
   const { currentUser } = useAuth()
   const [netCashOpen, setNetCashOpen] = useState(false)
+  const [duesOpen, setDuesOpen] = useState(false)
   const d = useDashboardData(audience, period, currentUser)
   const t = useMyDashboardData(currentUser)
   const kpis = d.primaryKpis || []
 
   const getKpiHandler = (id) => {
     if (id === 'netcash') return () => setNetCashOpen(true)
+    if (id === 'custpending') return () => setDuesOpen(true)
     if (id === 'leads') return () => onNavigate?.('leads')
     if (id === 'clients') return () => onNavigate?.('customer')
     if (id === 'approval') return () => onNavigate?.('approval')
@@ -68,6 +73,17 @@ export default function SuperAdminDashboard({ audience, setAudience, period, set
 
       <NetCashModal open={netCashOpen} onClose={() => setNetCashOpen(false)} />
 
+      <CustomerDuesModal
+        open={duesOpen}
+        rows={d.customerDues}
+        onClose={() => setDuesOpen(false)}
+        onNavigate={onNavigate}
+        onSaved={d.reload}
+      />
+
+      {/* Kis date ko client payment karega — teen sabse paas wale waade */}
+      <UpcomingDues rows={d.upcomingDues} onOpen={() => setDuesOpen(true)} />
+
       <CommandCenter
         onNavigate={onNavigate}
         audience={audience}
@@ -92,6 +108,8 @@ export default function SuperAdminDashboard({ audience, setAudience, period, set
       <BirthdayPanel />
       <TeamPerformance team={t.team?.team} totals={t.team?.totals} onNavigate={onNavigate} />
       <TeamAttendance att={t.team?.attendanceToday} onNavigate={onNavigate} />
+      <CustomerDuesPanel rows={d.customerDues} onNavigate={onNavigate} onSaved={d.reload} />
+
       <PendingApprovalSummary rows={d.pendingApprovalRows} onNavigate={onNavigate} />
       <ApprovalMaster onNavigate={onNavigate} rows={d.pendingApprovalRows} />
     </div>

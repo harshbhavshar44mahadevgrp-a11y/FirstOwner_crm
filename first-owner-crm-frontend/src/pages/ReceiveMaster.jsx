@@ -2,11 +2,12 @@ import { useState, useMemo, useEffect } from 'react'
 import { motion } from 'motion/react'
 import {
   Inbox, HandCoins, Banknote, Receipt, Wallet2, Eye, Pencil, Trash2, PlusCircle,
-  User, Hash, MapPin, CalendarPlus, CreditCard, Landmark, StickyNote, IndianRupee, UserRound, AlertCircle, CheckCircle2, Clock
+  User, Hash, MapPin, CalendarPlus, CreditCard, Landmark, StickyNote, IndianRupee, UserRound, AlertCircle, CheckCircle2, Clock, Send
 } from 'lucide-react'
 import { PageHead, StatStrip, Toolbar, DataTable, Chips, Pill, Avatar } from '../components/account/ui'
 import FormModal from '../components/ui/FormModal'
 import DetailModal from '../components/staff/DetailModal'
+import PaymentRequestModal from '../components/account/PaymentRequestModal'
 import { receipts as seed, PAY_MODES, accountOptions, CASH_ACCOUNT } from '../data/accounts'
 import { useCrmCollection } from '../lib/useCrmCollection'
 import { SERVICE_OPTIONS } from '../data/services'
@@ -25,6 +26,7 @@ const fieldsWith = (accounts) => [
   { key: 'totalAmount', label: 'Total Deal / Invoice Value (₹)', type: 'number', icon: IndianRupee, placeholder: 'Total deal amount e.g. 50000' },
   { key: 'amount', label: 'Advance Received Now (₹)', type: 'number', icon: IndianRupee, placeholder: 'Advance / payment received now e.g. 20000' },
   { key: 'balance', label: 'Balance Pending (₹)', type: 'number', icon: IndianRupee, placeholder: 'Remaining balance (auto-computed if blank)' },
+  { key: 'nextDate', label: 'Agla Payment Kab (Waada)', type: 'date', icon: CalendarPlus },
   { key: 'mode', label: 'Payment Mode', type: 'select', options: PAY_MODES, icon: CreditCard },
   { key: 'bank', label: 'Deposit To', type: 'select', options: accounts, icon: Landmark },
   { key: 'receivedBy', label: 'Received By', icon: UserRound },
@@ -38,6 +40,7 @@ const EXPORT_COLS = [
   { key: 'totalAmount', label: 'Total Invoice Value' },
   { key: 'amount', label: 'Advance Received' },
   { key: 'balance', label: 'Balance Pending' },
+  { key: 'nextDate', label: 'Agla Payment (Waada)' },
   { key: 'status', label: 'Payment Status' },
   { key: 'mode', label: 'Mode' }, { key: 'bank', label: 'Deposited To' },
   { key: 'receivedBy', label: 'Received By' }, { key: 'remarks', label: 'Remarks' },
@@ -52,6 +55,7 @@ export default function ReceiveMaster() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [modal, setModal] = useState({ open: false, row: null })
   const [viewRow, setViewRow] = useState(null)
+  const [askRow, setAskRow] = useState(null)   // payment request bhejne wala client
 
   const enrichedList = useMemo(() => {
     return list.map((r) => {
@@ -239,11 +243,11 @@ export default function ReceiveMaster() {
         <div className="flex items-center justify-center gap-1">
           {r.balance > 0 && (
             <button
-              onClick={() => handleNextInstallment(r)}
-              title="Add Next Installment Payment"
-              className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-extrabold bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 transition-all border border-amber-500/20"
+              onClick={() => setAskRow(r)}
+              title="Client ko invoice / payment request bhejo (WhatsApp)"
+              className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-extrabold bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 transition-all border border-emerald-500/20"
             >
-              <PlusCircle size={13} /> + Installment
+              <Send size={13} /> Invoice
             </button>
           )}
           <button onClick={() => setViewRow(r)} className="grid h-8 w-8 place-items-center rounded-lg text-sky-600 hover:bg-sky-500/12 transition-colors" title="View Receipt Details"><Eye size={15} /></button>
@@ -299,6 +303,8 @@ export default function ReceiveMaster() {
 
       <DataTable columns={columns} rows={filtered} empty="Koi client invoice/receipt nahi mili" onRowClick={(r) => setViewRow(r)} />
 
+      <PaymentRequestModal open={Boolean(askRow)} row={askRow} onClose={() => setAskRow(null)} />
+
       <DetailModal
         open={Boolean(viewRow)}
         title={`Receipt Details — ${viewRow?.receiptNo || ''}`}
@@ -312,6 +318,7 @@ export default function ReceiveMaster() {
           { label: 'Total Invoice Value', value: viewRow?.totalAmount ? `₹${formatINR(viewRow.totalAmount)}` : '—' },
           { label: 'Advance / Received', value: viewRow?.amount ? `₹${formatINR(viewRow.amount)}` : '—' },
           { label: 'Balance Pending', value: viewRow?.balance !== undefined ? `₹${formatINR(viewRow.balance)}` : '—' },
+          { label: 'Agla Payment (Waada)', value: viewRow?.nextDate || '—' },
           { label: 'Payment Status', value: viewRow?.status },
           { label: 'Payment Mode', value: viewRow?.mode },
           { label: 'Deposited To Bank', value: viewRow?.bank },

@@ -176,11 +176,67 @@ function computeAll(data, audience, period, currentUser) {
   const refundPending = customers.filter((r) => num(r.refund) > 0)
   const vendorPending = data.vendors.filter((v) => num(v.pending || v.balance) > 0)
 
+  /* — Customer ka baaki payment (Client Invoices / Receive Master) —
+     Ek hi order ke kai receipt ho sakte hain (pehle advance, phir baaki), aur
+     har row apna apna balance rakhti hai. Sabko jod dete to ek hi order ki
+     pending do-teen baar gin jaati. Isliye har order ka SABSE NAYA receipt hi
+     asli baaki batata hai — date se sort karke last wala rakh lete hain. */
+  const receiptsByOrder = new Map()
+  ;[...receipts]
+    .sort((a, b) => String(dateOf(a, MONEY_DATE)).localeCompare(String(dateOf(b, MONEY_DATE))))
+    .forEach((r) => {
+      const key = String(r.regNo || r.customer || '').trim().toLowerCase()
+      if (!key) return
+      if (!receiptsByOrder.has(key)) receiptsByOrder.set(key, [])
+      receiptsByOrder.get(key).push(r)            // date ke hisaab se lagi list
+    })
+
+  /* Har order ki ek line: kitna deal, kitna aaya, kitna baaki, aakhri kist kab. */
+  const customerDues = [...receiptsByOrder.values()]
+    .map((rows) => {
+      const last = rows[rows.length - 1]
+      const received = sum(rows, 'amount')
+      const pending = num(last.balance)
+      return {
+        id: String(last.regNo || last.customer || last.receiptNo || ''),
+        receiptId: last.id,
+        receiptNo: last.receiptNo || '',
+        customer: last.customer || '—',
+        regNo: last.regNo || '',
+        service: last.service || '',
+        total: received + pending,   // asli deal = jitna aaya + jitna baaki
+        received,
+        pending,
+        installments: rows.length,
+        lastDate: dateOf(last, MONEY_DATE),
+        mode: last.mode || '',
+        receivedBy: last.receivedBy || '',
+        remarks: last.remarks || '',
+        nextDate: toISO(last.nextDate || last.dueDate),   // client ne kab ka waada kiya
+        history: rows.map((h) => ({
+          id: h.id, receiptNo: h.receiptNo || '', date: dateOf(h, MONEY_DATE),
+          amount: num(h.amount), balance: num(h.balance), mode: h.mode || '', remarks: h.remarks || '',
+        })),
+      }
+    })
+    .filter((r) => r.pending > 0)
+    .sort((a, b) => b.pending - a.pending)        // sabse bada baaki upar
+
+  /* Agle teen waade — client ne jis date ka bola hai, wahi pehle dikhta hai. */
+  const upcomingDues = customerDues
+    .filter((r) => r.nextDate)
+    .sort((a, b) => a.nextDate.localeCompare(b.nextDate))
+    .slice(0, 3)
+
+  const customerPending = customerDues
+  const customerPendingAmt = sum(customerDues, 'pending')
+
   const pendingWork = [
     { work: 'Follow-up Calls Due',   count: followUpDue.length,      amount: 0 },
     { work: 'Approval Requests',     count: pendingApproval,         amount: sum(paymentApprovals, 'amount') + sum(expenseApprovals, 'amount') },
     { work: 'Document Verification', count: docPending.length,       amount: 0 },
     { work: 'Refund Processing',     count: refundPending.length,    amount: sum(refundPending, 'refund') },
+    { work: 'Customer Payment Baaki', count: customerPending.length, amount: customerPendingAmt },
     { work: 'Vendor Settlements',    count: vendorPending.length,    amount: vendorPending.reduce((s, v) => s + num(v.pending || v.balance), 0) },
   ]
   const pendingWorkTotal = pendingWork.reduce((s, r) => s + r.count, 0)
@@ -201,6 +257,7 @@ function computeAll(data, audience, period, currentUser) {
   /* — Primary KPI cards (upar wali grid) — */
   const primaryKpis = [
     { id: 'collection', label: 'Month Collection',   value: collection,   prefix: '₹', accent: 'cyan',    trend: pct(collection, prevCollection) },
+    { id: 'custpending', label: 'Customer Baaki',    value: customerPendingAmt, prefix: '₹', accent: 'rose' },
     { id: 'expense',    label: 'Monthly Expense',    value: expense,      prefix: '₹', accent: 'amber',   trend: pct(expense, prevExpense) },
     { id: 'netcash',    label: 'Net Cash',           value: netCash,      prefix: '₹', accent: 'emerald', trend: pct(netCash, prevNetCash) },
     { id: 'approval',   label: 'Pending Approval',   value: pendingApproval, accent: 'violet' },
@@ -218,6 +275,7 @@ function computeAll(data, audience, period, currentUser) {
     { id: 'c-work',       label: 'Pending Work',       value: pendingWorkTotal, accent: 'fuchsia', sub: 'All pending work queues' },
     { id: 'c-approval',   label: 'Pending Approval',   value: pendingApproval,  accent: 'orange',  sub: 'Approval-only queues' },
     { id: 'c-balance',    label: 'Total Balance',      value: ledger, decimals: 2, prefix: '₹', accent: 'teal', sub: 'Bank + cash closing' },
+    { id: 'c-custpending', label: 'Customer Baaki',  value: customerPendingAmt, prefix: '₹', accent: 'rose', sub: customerPending.length + ' order me payment baaki' },
   ]
 
   /* — Account Summary table — */
@@ -226,6 +284,7 @@ function computeAll(data, audience, period, currentUser) {
     { metric: 'Total Expense',      amount: expense },
     { metric: 'Net Cash', amount: netCash, highlight: true },
     { metric: 'Total Balance',      amount: ledger },
+    { metric: 'Customer Baaki',     amount: customerPendingAmt },
   ]
 
   /* — Chart + sparkline: pichhle 7/9 din — */
@@ -242,7 +301,7 @@ function computeAll(data, audience, period, currentUser) {
   }
 
   return {
-    primaryKpis, commandKpis, accountSummary, pendingWork, pendingApprovalRows,
+    primaryKpis, commandKpis, accountSummary, pendingWork, pendingApprovalRows, customerDues, upcomingDues,
     revenueSeries, sparkTrends, rangeLabel: R.label,
   }
 }
