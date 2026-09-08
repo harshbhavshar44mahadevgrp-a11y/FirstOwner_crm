@@ -236,6 +236,7 @@ export async function GET(req: NextRequest) {
       // The leads edge lives on the ad, not the campaign, so walk the ads first.
       const ads = await graph(`/${campaign}/ads`, token, { fields: "id,name", limit: "200" });
       const rows: any[] = [];
+      let lastErr = "";
       for (const ad of ads.data || []) {
         try {
           const page = await graph(`/${ad.id}/leads`, leadToken, {
@@ -243,8 +244,13 @@ export async function GET(req: NextRequest) {
             limit: "500",
           });
           for (const l of page.data || []) rows.push({ ...l, ad_name: ad.name });
-        } catch { /* ad ke leads na mile to baaki ads try karte raho */ }
+        } catch (e: any) {
+          // Ek ad fail ho to baaki try karte raho, par error yaad rakho — warna
+          // permission ki dikkat "koi lead nahi" bankar chhup jaati hai.
+          lastErr = String(e?.message || e);
+        }
       }
+      if (!rows.length && lastErr) return withCors(req, bad(lastErr));
       const leads = rows.map((l: any) => {
         const f: Record<string, string> = {};
         for (const x of l.field_data || []) f[String(x.name || "").toLowerCase()] = (x.values || [])[0] || "";
