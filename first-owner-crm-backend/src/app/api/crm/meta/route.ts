@@ -257,6 +257,7 @@ export async function GET(req: NextRequest) {
       const rows: any[] = [];
       let lastErr = "";
       let working = "";
+      const formInfo: string[] = [];
       for (const ad of ads.data || []) {
         for (const t of working ? [working] : tokens) {
           try {
@@ -274,16 +275,36 @@ export async function GET(req: NextRequest) {
           }
         }
       }
-      if (!rows.length && lastErr) {
+      // Ad ke leads edge se kuch na mile to page ke lead forms se seedha maango —
+      // kai baar form ad se nahi, page se juda hota hai.
+      if (!rows.length) {
+        for (const pid of adPages) {
+          for (const t of tokens) {
+            try {
+              const forms = await graph(`/${pid}/leadgen_forms`, t, { fields: "id,name,leads_count", limit: "200" });
+              for (const form of forms.data || []) {
+                formInfo.push(`${form.name || form.id}:${form.leads_count ?? "?"}`);
+                try {
+                  const fl = await graph(`/${form.id}/leads`, t, { fields: "id,created_time,field_data", limit: "500" });
+                  for (const l of fl.data || []) rows.push({ ...l, ad_name: form.name || "" });
+                } catch (e: any) { lastErr = String(e?.message || e); }
+              }
+              break;
+            } catch (e: any) { lastErr = String(e?.message || e); }
+          }
+        }
+      }
+
+      if (!rows.length) {
         // Permission fail hone pe guess-work band: token me kya hai aur page
         // token mila ya nahi, dono error me hi bata do.
         let diag = "";
         try {
           const perms = await graph("/me/permissions", token, {});
           const granted = (perms.data || []).filter((x: any) => x.status === "granted").map((x: any) => x.permission);
-          diag = ` | scopes: ${granted.join(", ") || "none"} | page tokens: ${tokens.length - 1} | ad pages: ${[...adPages].join(",") || "none"}`;
+          diag = ` | ads: ${(ads.data || []).length} | pages: ${[...adPages].join(",") || "none"} | forms: ${formInfo.join(", ") || "none"}`;
         } catch { /* diagnostics best-effort */ }
-        return withCors(req, bad(lastErr + diag));
+        return withCors(req, bad((lastErr || "koi lead form submission nahi mila") + diag));
       }
       const leads = rows.map((l: any) => {
         const f: Record<string, string> = {};
