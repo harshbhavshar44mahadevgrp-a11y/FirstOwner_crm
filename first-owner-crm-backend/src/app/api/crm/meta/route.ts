@@ -224,30 +224,38 @@ export async function GET(req: NextRequest) {
       const campaign = req.nextUrl.searchParams.get("campaign") || "";
       if (!token) return withCors(req, bad("Meta token missing or unreadable — reconnect in Settings"));
       if (!campaign) return withCors(req, bad("campaign id required"));
-      // Lead retrieval is a Page-level permission, so the user token alone is
-      // not enough. Swap it for the page's own token before asking for leads.
-      let leadToken = token;
+      // Lead retrieval is a Page-level permission, and the lead form belongs to
+      // whichever page ran the ad — which is not always the first page we see.
+      // So collect every page token and try them in turn.
+      const tokens: string[] = [];
       try {
         const pages = await graph("/me/accounts", token, { fields: "id,name,access_token", limit: "100" });
         const list = pages.data || [];
-        const pick = list.find((p: any) => !acc.pageId || String(p.id) === String(acc.pageId)) || list[0];
-        if (pick?.access_token) leadToken = pick.access_token;
-      } catch { /* no page access — fall back to the user token */ }
+        const preferred = acc.pageId ? list.filter((p: any) => String(p.id) === String(acc.pageId)) : [];
+        for (const p of [...preferred, ...list]) if (p?.access_token && !tokens.includes(p.access_token)) tokens.push(p.access_token);
+      } catch { /* no page access — user token hi try karenge */ }
+      tokens.push(token);
+
       // The leads edge lives on the ad, not the campaign, so walk the ads first.
       const ads = await graph(`/${campaign}/ads`, token, { fields: "id,name", limit: "200" });
       const rows: any[] = [];
       let lastErr = "";
+      let working = "";
       for (const ad of ads.data || []) {
-        try {
-          const page = await graph(`/${ad.id}/leads`, leadToken, {
-            fields: "id,created_time,field_data",
-            limit: "500",
-          });
-          for (const l of page.data || []) rows.push({ ...l, ad_name: ad.name });
-        } catch (e: any) {
-          // Ek ad fail ho to baaki try karte raho, par error yaad rakho — warna
-          // permission ki dikkat "koi lead nahi" bankar chhup jaati hai.
-          lastErr = String(e?.message || e);
+        for (const t of working ? [working] : tokens) {
+          try {
+            const page = await graph(`/${ad.id}/leads`, t, {
+              fields: "id,created_time,field_data",
+              limit: "500",
+            });
+            for (const l of page.data || []) rows.push({ ...l, ad_name: ad.name });
+            working = t;
+            break;
+          } catch (e: any) {
+            // Ek token fail ho to agla try karo; error yaad rakho warna
+            // permission ki dikkat "koi lead nahi" bankar chhup jaati hai.
+            lastErr = String(e?.message || e);
+          }
         }
       }
       if (!rows.length && lastErr) {
@@ -257,7 +265,7 @@ export async function GET(req: NextRequest) {
         try {
           const perms = await graph("/me/permissions", token, {});
           const granted = (perms.data || []).filter((x: any) => x.status === "granted").map((x: any) => x.permission);
-          diag = ` | token scopes: ${granted.join(", ") || "none"} | page token: ${leadToken === token ? "NAHI mila" : "mil gaya"}`;
+          diag = ` | scopes: ${granted.join(", ") || "none"} | page tokens tried: ${tokens.length - 1}`;
         } catch { /* diagnostics best-effort */ }
         return withCors(req, bad(lastErr + diag));
       }
