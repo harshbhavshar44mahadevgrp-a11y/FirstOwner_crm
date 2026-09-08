@@ -103,8 +103,8 @@ export default function MetaAds() {
   // Skips anything already imported (matched on the Meta lead id).
   const importLeads = useCallback(async (c) => {
     try {
-      const rows = await fetchCampaignLeads(c.id)
-      if (!rows.length) { toast('Is campaign me abhi koi lead form submission nahi hai', 'info'); return }
+      const { leads: rows, note } = await fetchCampaignLeads(c.id)
+      if (!rows.length) { toast(note || 'Is campaign me abhi koi lead form submission nahi hai', 'info'); return }
       const seen = new Set((Array.isArray(crmLeads) ? crmLeads : []).map(l => String(l.metaLeadId || '')))
       const today = new Date().toISOString().slice(0, 10)
       let added = 0

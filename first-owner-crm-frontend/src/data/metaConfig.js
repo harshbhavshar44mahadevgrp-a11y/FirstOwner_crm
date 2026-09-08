@@ -117,7 +117,7 @@ export const getMetaError = () => lastMetaError
 // Lead-form submissions for one campaign. Throws with Meta's own message.
 export async function fetchCampaignLeads(campaignId) {
   const d = await handle(await fetch(`${URL_}?resource=leads&campaign=${encodeURIComponent(campaignId)}`, { headers, cache: 'no-store' }))
-  return d.leads || []
+  return { leads: d.leads || [], note: d.note || '' }
 }
 
 /* Meta Graph API version (kept for reference / links) */

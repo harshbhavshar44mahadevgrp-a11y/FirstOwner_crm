@@ -224,70 +224,85 @@ export async function GET(req: NextRequest) {
       const campaign = req.nextUrl.searchParams.get("campaign") || "";
       if (!token) return withCors(req, bad("Meta token missing or unreadable — reconnect in Settings"));
       if (!campaign) return withCors(req, bad("campaign id required"));
-      // Lead retrieval is a Page-level permission, and the lead form belongs to
-      // whichever page ran the ad — which is not always the first page we see.
-      // So collect every page token and try them in turn.
+
+      // Har page ka token jama karo — lead retrieval Page-level permission hai,
+      // aur form us page ka hota hai jisne ad chalaya.
       const tokens: string[] = [];
+      const addToken = (t?: string) => { if (t && !tokens.includes(t)) tokens.push(t); };
       try {
         const pages = await graph("/me/accounts", token, { fields: "id,name,access_token", limit: "100" });
         const list = pages.data || [];
-        const preferred = acc.pageId ? list.filter((p: any) => String(p.id) === String(acc.pageId)) : [];
-        for (const p of [...preferred, ...list]) if (p?.access_token && !tokens.includes(p.access_token)) tokens.push(p.access_token);
-      } catch { /* no page access — user token hi try karenge */ }
-      tokens.push(token);
+        for (const p of [...(acc.pageId ? list.filter((x: any) => String(x.id) === String(acc.pageId)) : []), ...list]) addToken(p?.access_token);
+      } catch { /* page access nahi hai — user token se hi try karenge */ }
 
-      // The leads edge lives on the ad, not the campaign, so walk the ads first.
+      // Ad se poori jankari ek hi call me: page, form id, aur adset.
       const ads = await graph(`/${campaign}/ads`, token, {
-        fields: "id,name,creative{object_story_spec{page_id}}",
+        fields:
+          "id,name,adset_id,creative{effective_object_story_id,object_story_spec{page_id,link_data{call_to_action{value{lead_gen_form_id}}}," +
+          "video_data{call_to_action{value{lead_gen_form_id}}}}}",
         limit: "200",
       });
-      // Ad jis page se chala hai, usi page ka token seedha maango — /me/accounts
-      // me wo page ho hi na, ye aam baat hai (business-owned pages).
+      const adRows = ads.data || [];
+
       const adPages = new Set<string>();
-      for (const ad of ads.data || []) {
-        const pid = ad?.creative?.object_story_spec?.page_id;
-        if (pid) adPages.add(String(pid));
+      const formIds = new Set<string>();
+      const adsets = new Set<string>();
+      for (const ad of adRows) {
+        const spec = ad?.creative?.object_story_spec;
+        if (spec?.page_id) adPages.add(String(spec.page_id));
+        // Existing post se bana ad object_story_spec nahi deta, par
+        // effective_object_story_id "<pageId>_<postId>" hota hai.
+        const eff = String(ad?.creative?.effective_object_story_id || "");
+        if (eff.includes("_")) adPages.add(eff.split("_")[0]);
+        for (const d of [spec?.link_data, spec?.video_data]) {
+          const fid = d?.call_to_action?.value?.lead_gen_form_id;
+          if (fid) formIds.add(String(fid));
+        }
+        if (ad?.adset_id) adsets.add(String(ad.adset_id));
       }
+      // Ad ke page ka token /me/accounts me na ho (business-owned page) to seedha maango.
       for (const pid of adPages) {
         try {
           const pg = await graph(`/${pid}`, token, { fields: "access_token" });
-          if (pg?.access_token && !tokens.includes(pg.access_token)) tokens.unshift(pg.access_token);
+          addToken(pg?.access_token);
         } catch { /* is page ka token nahi mila */ }
       }
+      addToken(token);
+
       const rows: any[] = [];
+      const seen = new Set<string>();
+      const push = (l: any, label: string) => {
+        if (!l?.id || seen.has(String(l.id))) return;
+        seen.add(String(l.id));
+        rows.push({ ...l, ad_name: label });
+      };
       let lastErr = "";
-      let working = "";
       const formInfo: string[] = [];
-      for (const ad of ads.data || []) {
-        for (const t of working ? [working] : tokens) {
+
+      // Ek node ke leads har token se try karo, jo chale wahi use ho.
+      const pull = async (node: string, label: string) => {
+        for (const t of tokens) {
           try {
-            const page = await graph(`/${ad.id}/leads`, t, {
-              fields: "id,created_time,field_data",
-              limit: "500",
-            });
-            for (const l of page.data || []) rows.push({ ...l, ad_name: ad.name });
-            working = t;
-            break;
-          } catch (e: any) {
-            // Ek token fail ho to agla try karo; error yaad rakho warna
-            // permission ki dikkat "koi lead nahi" bankar chhup jaati hai.
-            lastErr = String(e?.message || e);
-          }
+            const r = await graph(`/${node}/leads`, t, { fields: "id,created_time,field_data", limit: "500" });
+            for (const l of r.data || []) push(l, label);
+            return true;
+          } catch (e: any) { lastErr = String(e?.message || e); }
         }
-      }
-      // Ad ke leads edge se kuch na mile to page ke lead forms se seedha maango —
-      // kai baar form ad se nahi, page se juda hota hai.
+        return false;
+      };
+
+      for (const ad of adRows) await pull(ad.id, ad.name || "");
+      if (!rows.length) for (const id of adsets) await pull(id, "");
+      if (!rows.length) for (const id of formIds) await pull(id, "");
       if (!rows.length) {
+        // Page ke saare forms — ad se juda na ho tab bhi mil jaata hai.
         for (const pid of adPages) {
           for (const t of tokens) {
             try {
               const forms = await graph(`/${pid}/leadgen_forms`, t, { fields: "id,name,leads_count", limit: "200" });
               for (const form of forms.data || []) {
                 formInfo.push(`${form.name || form.id}:${form.leads_count ?? "?"}`);
-                try {
-                  const fl = await graph(`/${form.id}/leads`, t, { fields: "id,created_time,field_data", limit: "500" });
-                  for (const l of fl.data || []) rows.push({ ...l, ad_name: form.name || "" });
-                } catch (e: any) { lastErr = String(e?.message || e); }
+                await pull(form.id, form.name || "");
               }
               break;
             } catch (e: any) { lastErr = String(e?.message || e); }
@@ -296,16 +311,26 @@ export async function GET(req: NextRequest) {
       }
 
       if (!rows.length) {
-        // Permission fail hone pe guess-work band: token me kya hai aur page
-        // token mila ya nahi, dono error me hi bata do.
-        let diag = "";
+        if (lastErr) return withCors(req, bad(lastErr));
+        // Kuch nahi mila — kyun, ye insights ke action types se batao. Messaging
+        // leads (WhatsApp/Messenger) form leads nahi hote, wo API se aate hi nahi.
+        let why = "Is campaign ka koi Instant Form lead nahi mila.";
         try {
-          const perms = await graph("/me/permissions", token, {});
-          const granted = (perms.data || []).filter((x: any) => x.status === "granted").map((x: any) => x.permission);
-          diag = ` | ads: ${(ads.data || []).length} | pages: ${[...adPages].join(",") || "none"} | forms: ${formInfo.join(", ") || "none"}`;
-        } catch { /* diagnostics best-effort */ }
-        return withCors(req, bad((lastErr || "koi lead form submission nahi mila") + diag));
+          const ins = await graph(`/${campaign}/insights`, token, { fields: "actions", date_preset: "maximum" });
+          const actions = ((ins.data || [])[0]?.actions || []) as any[];
+          const msg = actions.find((a) => String(a.action_type).includes("lead_grouped"));
+          const form = actions.find((a) => a.action_type === "lead");
+          if (msg && !form) {
+            why = `Is campaign ke ${msg.value} leads WhatsApp/Messenger chat wale hain, Instant Form ke nahi — Meta inhe API se nahi deta. Ye aapko Meta Inbox / WhatsApp me hi milenge.`;
+          } else if (!msg && !form) {
+            why = "Meta ke hisaab se is campaign ka abhi ek bhi lead nahi hai.";
+          } else if (formInfo.length && formInfo.every((f) => f.endsWith(":0"))) {
+            why = "Is page ke saare lead forms khaali hain (Meta 90 din se purane leads API se hata deta hai).";
+          }
+        } catch { /* insights na mile to general message hi sahi */ }
+        return withCors(req, NextResponse.json({ ok: true, connected: true, leads: [], note: why }));
       }
+
       const leads = rows.map((l: any) => {
         const f: Record<string, string> = {};
         for (const x of l.field_data || []) f[String(x.name || "").toLowerCase()] = (x.values || [])[0] || "";
