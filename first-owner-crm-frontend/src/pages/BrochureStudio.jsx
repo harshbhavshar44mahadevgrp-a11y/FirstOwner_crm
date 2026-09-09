@@ -18,10 +18,11 @@ import { motion, AnimatePresence } from 'motion/react'
 import {
   BookOpen, Plus, Check, Search, RefreshCw, Send, Save, Eye, Link2, Copy,
   Trash2, Pencil, UserRound, Palette, Percent, CalendarClock, Package,
-  Sparkles, MessageCircle, FileText, ChevronDown, Loader2, BarChart3,
+  Sparkles, MessageCircle, FileText, ChevronDown, Loader2, BarChart3, Wand2,
 } from 'lucide-react'
 import { Field, TextInput, TextArea, SelectInput, Toggle } from '../components/sms/fields'
 import { listPackages } from '../lib/packagesApi'
+import { buildBrochureWithAI } from '../lib/brochureAi'
 import { listBrochures, getBrochure, createBrochure, updateBrochure, deleteBrochure } from '../lib/brochureApi'
 import { buildBrochureHtml, openBrochurePreview, brochureMessage, BROCHURE_THEMES } from '../lib/brochure'
 import { openWhatsApp } from '../lib/exportCSV'
@@ -48,11 +49,18 @@ const plusDays = (n) => {
   return d.toISOString().slice(0, 10)
 }
 
+const AI_PLACEHOLDER = [
+  'Client Rahul Mehta, Mehta Interiors, 98765 43210, rahul@mehta.in',
+  'Unko website chahiye 45000 me, aur Meta ads monthly 15000 me',
+  'Reels bhi karenge — 10 reels ka 12000',
+  '10% discount de dena',
+].join('\n')
+
 function blankForm(user) {
   const rep = loadRep()
   return {
     title: 'Our Services & Packages',
-    clientName: '', clientCompany: '', clientMobile: '',
+    clientName: '', clientCompany: '', clientMobile: '', clientEmail: '',
     intro: '',
     note: '',
     validUntil: plusDays(15),
@@ -265,6 +273,10 @@ export default function BrochureStudio() {
   // kuch badla to nahi — warna client ko PURANI brochure ka link chala jata,
   // kyunki server pe abhi bhi pichhla HTML pada hota hai.
   const [savedSnap, setSavedSnap] = useState('')
+
+  // AI assistant — ek box me sab likho, poora form bhar jata hai.
+  const [aiText, setAiText] = useState('')
+  const [aiBusy, setAiBusy] = useState(false)
   const dirty = !shareUrl || JSON.stringify(form) !== savedSnap
 
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
@@ -297,6 +309,44 @@ export default function BrochureStudio() {
 
   useEffect(() => { loadPackages() }, [loadPackages])
   useEffect(() => { if (tab === 'saved') loadSaved() }, [tab, loadSaved])
+
+  /* ---- AI: employee ki likhi details se poora form ---- */
+  const runAI = async () => {
+    if (!aiText.trim()) return toast('Pehle client ki details likho.', 'warn')
+    setAiBusy(true)
+    try {
+      const out = await buildBrochureWithAI(aiText, packages)
+      setForm((f) => ({
+        ...f,
+        clientName: out.clientName || f.clientName,
+        clientCompany: out.clientCompany || f.clientCompany,
+        clientMobile: out.clientMobile || f.clientMobile,
+        clientEmail: out.clientEmail || f.clientEmail || '',
+        title: out.title || f.title,
+        intro: out.intro || f.intro,
+        note: out.note || f.note,
+        discountPercent: Number(out.discountPercent) || 0,
+        // AI ki chuni hui services form ke apne shape me — packageId na ho to
+        // custom item, taaki employee ka bola hua kaam bhi brochure me aaye.
+        items: (Array.isArray(out.items) ? out.items : []).map((it, i) => ({
+          packageId: it.packageId || `custom_${i}_${Date.now()}`,
+          name: it.name || 'Service',
+          desc: it.desc || '',
+          duration: it.duration || '',
+          loc: it.loc || '',
+          options: (Array.isArray(it.options) ? it.options : []).map((o) => ({
+            name: o.name || 'Package',
+            price: Number(o.price) || 0,
+          })),
+        })),
+      }))
+      toast(out.summary || 'Brochure ban gayi — neeche check kar lo.', 'success')
+    } catch (e) {
+      toast(e.message || 'AI se brochure nahi ban paayi.', 'error')
+    } finally {
+      setAiBusy(false)
+    }
+  }
 
   /* ---- Package / tier selection ---- */
   const pickedFor = (pkg) => form.items.find((i) => i.packageId === pkg.id)
@@ -519,6 +569,31 @@ export default function BrochureStudio() {
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
           {/* ---------- Left: form ---------- */}
           <div className="space-y-4">
+            <Section
+              icon={Wand2}
+              title="AI se banao"
+              hint="Sab kuch ek hi box me likho — client ka naam, number, mail, kya dena hai, kitne paise. Neeche ka poora form khud bhar jayega."
+            >
+              <TextArea
+                value={aiText}
+                onChange={setAiText}
+                rows={5}
+                placeholder={AI_PLACEHOLDER}
+              />
+              <button
+                onClick={runAI}
+                disabled={aiBusy}
+                className="mt-3 flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-accent-500 px-5 py-2.5 text-[13px] font-bold text-white shadow-lg disabled:opacity-50"
+              >
+                {aiBusy
+                  ? <><Loader2 size={15} className="animate-spin" /> Ban rahi hai…</>
+                  : <><Sparkles size={15} /> Brochure bana do</>}
+              </button>
+              <p className="mt-2 text-[11.5px] font-medium text-slate-400">
+                AI website ke asli packages me se hi services chunta hai. Bhejne se pehle ek baar khud padh lena.
+              </p>
+            </Section>
+
             <Section icon={UserRound} title="Client Details" hint="Brochure ke cover pe yahi naam aayega">
               <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
                 <Field label="Client Name">
@@ -529,6 +604,9 @@ export default function BrochureStudio() {
                 </Field>
                 <Field label="WhatsApp Number" hint="Isi number pe brochure ka link jayega">
                   <TextInput value={form.clientMobile} onChange={set('clientMobile')} inputMode="numeric" placeholder="98765 43210" />
+                </Field>
+                <Field label="Email" hint="Optional — record ke liye">
+                  <TextInput value={form.clientEmail} onChange={set('clientEmail')} placeholder="rahul@mehta.in" />
                 </Field>
                 <Field label="Brochure Title">
                   <TextInput value={form.title} onChange={set('title')} placeholder="Website + Meta Ads Growth Plan" />
