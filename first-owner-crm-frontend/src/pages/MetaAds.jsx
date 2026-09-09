@@ -31,6 +31,19 @@ const TABS = [
   { id: 'settings',  label: 'Settings',       icon: Settings2 },
 ]
 
+// Form ke jo sawaal name/phone/email me map nahi hote (jaise "what would you
+// like to improve?") wo notes me chale jaate hain — warna client ka diya jawab
+// CRM me kahin dikhta hi nahi.
+const MAPPED = new Set([
+  'full_name', 'name', 'first_name', 'last_name',
+  'phone_number', 'phone', 'mobile_number', 'email', 'city', 'town',
+])
+const tidy = (s) => String(s || '').replace(/_/g, ' ').trim()
+const answersOf = (fields) => Object.entries(fields || {})
+  .filter(([k, v]) => !MAPPED.has(k) && String(v || '').trim())
+  .map(([k, v]) => `${tidy(k)}: ${tidy(v)}`)
+  .join('\n')
+
 export default function MetaAds() {
   const { toast } = useCrmUI()
   const [tab, setTab] = useState('overview')
@@ -115,10 +128,11 @@ export default function MetaAds() {
         if (old) {
           // Pehle import kiye leads me leadBy tha hi nahi — dobara dabane par
           // wo bhar do, warna wo hamesha khaali hi rehte.
-          if (!old.leadBy) {
-            await updateCrmLead(old.id, { leadBy: c.name, assignedTo: old.assignedTo || c.name, updatedBy: c.name })
-            fixed++
-          }
+          const patch = {}
+          if (!old.leadBy) Object.assign(patch, { leadBy: c.name, assignedTo: old.assignedTo || c.name, updatedBy: c.name })
+          const ans = answersOf(r.fields)
+          if (ans && !old.notes) patch.notes = ans
+          if (Object.keys(patch).length) { await updateCrmLead(old.id, patch); fixed++ }
           continue
         }
         await addCrmLead({
@@ -138,11 +152,12 @@ export default function MetaAds() {
           leadBy: c.name,
           assignedTo: c.name,
           updatedBy: c.name,
+          notes: answersOf(r.fields),
           amount: 0, packageTotal: 0, registrationNo: '', startDate: '',
         })
         added++
       }
-      const msg = added ? `${added} lead CRM me aa gaye ✅` : fixed ? `${fixed} purane lead ka Lead By theek ho gaya ✅` : 'Sabhi leads pehle se CRM me hain'
+      const msg = added ? `${added} lead CRM me aa gaye ✅` : fixed ? `${fixed} purane lead update ho gaye ✅` : 'Sabhi leads pehle se CRM me hain'
       toast(msg, added || fixed ? 'success' : 'info')
     } catch (e) {
       toast(e.message || 'Leads nahi mile — token check karo', 'error')
