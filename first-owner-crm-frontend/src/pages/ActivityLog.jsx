@@ -105,7 +105,7 @@ function Row({ e, index }) {
         {/* User */}
         <div className="flex items-center gap-2.5">
           <div className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br ${gradFor(e.user)} text-[12px] font-bold text-white shadow-sm`}>
-            {e.user.charAt(0).toUpperCase()}
+            {String(e.user || '?').charAt(0).toUpperCase()}
           </div>
           <span className="truncate text-[13px] font-bold capitalize text-slate-800">{e.user}</span>
         </div>

@@ -89,7 +89,7 @@ function LeadRow({ lead, index, onStage, onView, onQuote, onEdit, onDelete, onSh
               lead.name
             )} text-[13px] font-bold text-white shadow-sm`}
           >
-            {lead.name.charAt(0).toUpperCase()}
+            {String(lead.name || '?').charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
             <p className="truncate text-[13.5px] font-bold capitalize text-slate-800">{lead.name}</p>
@@ -132,7 +132,7 @@ function LeadRow({ lead, index, onStage, onView, onQuote, onEdit, onDelete, onSh
           ) : (
             <div className="flex items-center gap-2">
               <div className="grid h-6 w-6 place-items-center rounded-full bg-slate-200 text-[10px] font-bold text-slate-600">
-                {lead.leadBy.charAt(0).toUpperCase()}
+                {String(lead.leadBy || '?').charAt(0).toUpperCase()}
               </div>
               <span className="truncate text-[12.5px] font-semibold capitalize text-slate-600">{lead.leadBy}</span>
             </div>

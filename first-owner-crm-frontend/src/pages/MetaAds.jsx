@@ -122,6 +122,11 @@ export default function MetaAds() {
           stage: 'new',
           status: 'Warm',
           source: `Meta · ${c.name}`,
+          // Lead campaign se aaya hai, kisi employee se nahi — isliye Lead By me
+          // campaign ka hi naam dikhta hai.
+          leadBy: c.name,
+          assignedTo: c.name,
+          updatedBy: c.name,
           amount: 0, packageTotal: 0, registrationNo: '', startDate: '',
         })
         added++

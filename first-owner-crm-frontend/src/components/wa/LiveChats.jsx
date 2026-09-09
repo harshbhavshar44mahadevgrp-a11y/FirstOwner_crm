@@ -86,7 +86,7 @@ export default function LiveChats({ chats, updateChat, addChat, removeChat, agen
           {filtered.map((c) => (
             <button key={c.id} onClick={() => openChat(c.id)}
               className={`flex w-full items-center gap-2.5 rounded-2xl px-2.5 py-2.5 text-left transition-colors ${c.id === selectedId ? 'bg-[#25d366]/12' : 'hover:bg-white/60'}`}>
-              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br ${gradFor(c.name)} text-[13px] font-bold text-white`}>{c.name.charAt(0)}</span>
+              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br ${gradFor(c.name)} text-[13px] font-bold text-white`}>{String(c.name || '?').charAt(0)}</span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2">
                   <span className="truncate text-[13px] font-bold text-slate-800">{c.name}</span>
@@ -111,7 +111,7 @@ export default function LiveChats({ chats, updateChat, addChat, removeChat, agen
           {/* header */}
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/60 bg-white/70 px-4 py-2.5 backdrop-blur">
             <div className="flex items-center gap-2.5">
-              <span className={`grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br ${gradFor(selected.name)} text-[12px] font-bold text-white`}>{selected.name.charAt(0)}</span>
+              <span className={`grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br ${gradFor(selected.name)} text-[12px] font-bold text-white`}>{String(selected.name || '?').charAt(0)}</span>
               <div>
                 <p className="text-[13px] font-extrabold text-slate-800">{selected.name}</p>
                 <p className="text-[11px] font-semibold text-slate-400">{selected.mobile} · {selected.stage}</p>

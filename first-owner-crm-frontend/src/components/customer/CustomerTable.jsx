@@ -41,7 +41,7 @@ function Row({ c, index, onView, onEdit, onDelete }) {
         {/* Name */}
         <div className="flex items-center gap-2.5">
           <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br ${gradFor(c.name)} text-[13px] font-bold text-white shadow-sm`}>
-            {c.name.charAt(0).toUpperCase()}
+            {String(c.name || '?').charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
             <p className="truncate text-[13px] font-bold text-slate-800" title={c.name}>{c.name}</p>
