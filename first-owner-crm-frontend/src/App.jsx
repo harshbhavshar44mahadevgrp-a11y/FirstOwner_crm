@@ -18,7 +18,6 @@ import Customer from './pages/Customer'
 import Staff from './pages/Staff'
 import BdeDesk from './pages/BdeDesk'
 import InvoiceMaster from './pages/InvoiceMaster'
-import FaceAttendance from './pages/FaceAttendance'
 import Reports from './pages/Reports'
 import WhatsAppAgent from './pages/WhatsAppAgent'
 import InternalChat from './pages/InternalChat'
@@ -139,7 +138,6 @@ export default function App() {
       case 'staff':              return <Staff onNavigate={setActive} />
       case 'bde-desk':           return <BdeDesk />
       case 'invoice-master':     return <InvoiceMaster />
-      case 'face-attendance':    return <FaceAttendance />
       case 'blog-studio':        return <BlogStudio />
       case 'team-profile':       return <TeamProfile />
       case 'whatsapp-agent':     return <WhatsAppAgent />

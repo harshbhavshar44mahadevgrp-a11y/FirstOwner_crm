@@ -1,50 +1,20 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { motion } from 'motion/react'
 import {
-  User, Lock, ArrowRight, Eye, EyeOff, ShieldCheck, ScanFace,
+  User, Lock, ArrowRight, Eye, EyeOff, ShieldCheck,
   BarChart3, FileText, MessageSquare, ShieldAlert, Sparkles, CheckCircle2, Globe, HelpCircle
 } from 'lucide-react'
 import { useAuth } from '../context/Auth'
 import { LogoMark } from '../components/Logo'
 import RoleSelect from '../components/ui/RoleSelect'
-import { supportsPasskey, anyPasskeysExist } from '../lib/passkeyApi'
 
 export default function Login() {
-  const { login, loginPasskey } = useAuth()
+  const { login } = useAuth()
   const [selectedRole, setSelectedRole] = useState('')
   const [creds, setCreds] = useState({ user: '', pass: '' })
   const [showPass, setShowPass] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  /* [NEW] Face / Fingerprint login.
-   *   canPasskey  → kisi ne passkey register ki hai, to asli button dikhao
-   *   pkSupported → browser support karta hai par abhi kisi ne chalu nahi kiya;
-   *                 aise me ek chhota sa hint dikhate hain, warna feature ka
-   *                 pata hi nahi chalta (button chhupa rehta tha). */
-  const [canPasskey, setCanPasskey] = useState(false)
-  const [pkSupported, setPkSupported] = useState(false)
-  const [pkLoading, setPkLoading] = useState(false)
-
-  useEffect(() => {
-    let dead = false
-    ;(async () => {
-      if (!supportsPasskey()) return
-      if (!dead) setPkSupported(true)
-      const any = await anyPasskeysExist()
-      if (!dead) setCanPasskey(any)
-    })()
-    return () => { dead = true }
-  }, [])
-
-  const passkeySignIn = async () => {
-    setError(''); setPkLoading(true)
-    const res = await loginPasskey()
-    if (!res.ok) {
-      setError(res.error || 'Face login nahi ho paya')
-      setPkLoading(false)
-    }
-  }
-
   const handleRoleSelect = (roleId) => {
     setSelectedRole(roleId)
     setError('')
@@ -148,7 +118,7 @@ export default function Login() {
                   <ShieldAlert size={18} />
                 </div>
                 <h4 className="text-[13.5px] font-extrabold text-white">Secure Login</h4>
-                <p className="mt-1 text-[11.5px] font-medium text-slate-300/80">Face / Fingerprint + encrypted session</p>
+                <p className="mt-1 text-[11.5px] font-medium text-slate-300/80">Secure login + encrypted session</p>
               </div>
             </div>
           </div>
@@ -288,54 +258,6 @@ export default function Login() {
                     )}
                   </motion.button>
 
-                  {/* [NEW] Face / Fingerprint login — password type kiye bina */}
-                  {canPasskey && (
-                    <div className="space-y-3 pt-1">
-                      <div className="flex items-center gap-3">
-                        <span className="h-px flex-1 bg-slate-300/60" />
-                        <span className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-slate-400">ya</span>
-                        <span className="h-px flex-1 bg-slate-300/60" />
-                      </div>
-
-                      <motion.button
-                        type="button"
-                        onClick={passkeySignIn}
-                        disabled={pkLoading || loading}
-                        whileHover={{ y: -2, scale: 1.01 }}
-                        whileTap={{ scale: 0.98 }}
-                        className="flex w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-[#2D6795]/25 bg-white px-6 py-3.5 text-[14.5px] font-extrabold text-[#1C4364] shadow-sm transition-all hover:border-[#2D6795]/50 hover:bg-[#2D6795]/[0.04] disabled:opacity-50"
-                      >
-                        {pkLoading ? (
-                          <>
-                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#2D6795]/30 border-t-[#2D6795]" />
-                            Verify ho raha hai…
-                          </>
-                        ) : (
-                          <>
-                            <ScanFace size={19} />
-                            Face / Fingerprint se Login
-                          </>
-                        )}
-                      </motion.button>
-
-                      <p className="text-center text-[11px] font-medium text-slate-400">
-                        Nayi device hai? Password se login karke My Profile → Face Login se chalu karo
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Browser support karta hai par abhi kisi ne chalu nahi kiya —
-                      feature ka pata to chale, warna ye chhupa hi reh jaata hai. */}
-                  {!canPasskey && pkSupported && (
-                    <div className="flex items-start gap-2.5 rounded-2xl border border-[#2D6795]/15 bg-[#2D6795]/[0.05] p-3.5">
-                      <ScanFace size={17} className="mt-0.5 shrink-0 text-[#2D6795]" />
-                      <p className="text-[11.5px] font-medium leading-relaxed text-slate-600">
-                        <b className="font-extrabold text-[#1C4364]">Face / Fingerprint login available hai.</b>{' '}
-                        Ek baar password se login karke <b className="font-bold">My Profile → Face / Fingerprint Login</b> se
-                        chalu kar lo — phir password type karne ki zarurat nahi padegi.
-                      </p>
-                    </div>
-                  )}
                 </form>
 
                 {/* Security Helper Note */}

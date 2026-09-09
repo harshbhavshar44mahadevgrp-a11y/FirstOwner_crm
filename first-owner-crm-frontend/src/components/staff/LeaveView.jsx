@@ -14,8 +14,22 @@ import { useRequests } from '../../context/Requests'
 const GRID = 'grid-cols-[1.5fr_1.1fr_1fr_1fr_0.6fr_1.7fr_1fr_1.5fr]'
 
 const EMP_NAMES = employees.map((e) => e.name)
-const LEAVE_TYPES = ['Casual Leave', 'Sick Leave', 'Earned Leave', 'Half Day']
-const leaveTypeTone = { 'Casual Leave': 'sky', 'Sick Leave': 'rose', 'Earned Leave': 'violet', 'Half Day': 'amber' }
+const LEAVE_TYPES = ['Half Day', 'Sick Leave']
+const leaveTypeTone = { 'Half Day': 'amber', 'Sick Leave': 'rose' }
+
+// Leave kam se kam 48 ghante pehle apply karni hai.
+const NOTICE_HOURS = 48
+// "YYYY-MM-DD" ko us din ki subah 00:00 (local) maankar 48h ka gap check karte hain.
+const noticeOk = (fromDate) => {
+  const d = new Date(`${fromDate}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return false
+  return d.getTime() - Date.now() >= NOTICE_HOURS * 3600 * 1000
+}
+// Sabse pehli date jo apply ki ja sakti hai — date picker ka `min`.
+const minLeaveDate = () => {
+  const d = new Date(Date.now() + NOTICE_HOURS * 3600 * 1000)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+}
 
 const LEAVE_FIELDS = [
   { key: 'emp', label: 'Employee', type: 'select', options: EMP_NAMES, icon: User },
@@ -49,10 +63,16 @@ export default function LeaveView() {
   const scope = useOwnScope()
   const data = useMemo(() => scope(allRows), [scope, allRows])
   // Employee apne hi naam par entry bana sakta hai — dropdown lock
+  // Employee: naam lock + 48h se pehle ki date pick hi na ho paaye.
+  // Admin / super-admin backdated entry kar sakte hain (audit corrections).
   const formFields = useMemo(() => (scope.isOwnOnly
-    ? LEAVE_FIELDS.map((f) => (f.key === 'emp' ? { ...f, options: [scope.name] } : f))
+    ? LEAVE_FIELDS.map((f) => {
+        if (f.key === 'emp') return { ...f, options: [scope.name] }
+        if (f.key === 'from' || f.key === 'to') return { ...f, min: minLeaveDate() }
+        return f
+      })
     : LEAVE_FIELDS), [scope])
-  const formInitial = useMemo(() => ({ ...{ type: 'Casual Leave', days: 1 }, ...(scope.lockedEmp ? { emp: scope.lockedEmp } : {}) }), [scope])
+  const formInitial = useMemo(() => ({ ...{ type: 'Half Day', days: 1 }, ...(scope.lockedEmp ? { emp: scope.lockedEmp } : {}) }), [scope])
   const [search, setSearch] = useState('')
   const [addOpen, setAddOpen] = useState(false)
 
@@ -84,6 +104,9 @@ export default function LeaveView() {
   }
 
   const handleAdd = (v) => {
+    if (scope.isOwnOnly && !noticeOk(v.from)) {
+      return toast(`Leave kam se kam ${NOTICE_HOURS} ghante pehle apply karni hoti hai. "From" date ${minLeaveDate()} ya uske baad ki rakhiye.`, 'error')
+    }
     addLeave(v)
     setAddOpen(false)
     toast('Leave application submit ho gayi', 'success')
@@ -123,14 +146,14 @@ export default function LeaveView() {
         placeholder="Search Leave Applications…"
         addLabel="+ Apply Leave"
         onAdd={() => setAddOpen(true)}
-        note="Leave requests raised by staff. Pending applications can be approved or rejected inline; processed ones stay locked for the audit trail."
+        note={`⏰ Leave Rule: application kam se kam ${NOTICE_HOURS} ghante (2 din) pehle daalni hoti hai — uske baad wali date par apply nahi hoga. Pending applications inline approve / reject ho sakti hain; processed wali audit trail ke liye lock rehti hain.`}
       />
       <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1300} emptyText="No leave applications found" />
 
       <FormModal
         open={addOpen}
         title="Apply for Leave"
-        subtitle="Raise a new leave application"
+        subtitle={`Leave kam se kam ${NOTICE_HOURS} ghante pehle apply karni hai (sabse pehli allowed date: ${minLeaveDate()}).`}
         fields={formFields}
         initial={formInitial}
         saveLabel="Submit Application"

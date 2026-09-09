@@ -9,7 +9,7 @@
 //      mark hota hai. Admin ise review karta hai (Approve / Rework).
 //
 //   2) ATTENDANCE LATE RULE — 10:10 AM ke baad attendance di to us din ki
-//      attendance apne aap "Half Day" ho jaati hai.
+//      attendance apne aap "Half Day" ho jaati hai aur aadhe din ki salary cut.
 //
 // Kahan use hota hai:
 //   • src/components/staff/DailyUpdateView.jsx   (naya "Daily Update" tab)
@@ -36,16 +36,13 @@ export const slotById = (id) => UPDATE_SLOTS.find((s) => s.id === id) || null
 export const slotLabel = (id) => slotById(id)?.label || id
 
 /* ── 2) Attendance late cut-off & salary deduction thresholds ───────────── */
-export const ATTENDANCE_CUTOFF = '10:10'
-export const ATTENDANCE_CUTOFF_LATE = '10:10'    // 10:10 AM ke baad ₹200 cut
-export const ATTENDANCE_CUTOFF_HALFDAY = '10:20' // 10:20 AM ke baad Half Day
+export const ATTENDANCE_CUTOFF = '10:10'         // 10:10 AM ke baad → direct Half Day
 
 export function evaluateCheckInRule(inTimeHM = nowHM(), baseSalary = 0) {
   const t = hmToMin(inTimeHM)
-  const c1010 = hmToMin(ATTENDANCE_CUTOFF_LATE)   // 610 mins
-  const c1020 = hmToMin(ATTENDANCE_CUTOFF_HALFDAY) // 620 mins
+  const cutoff = hmToMin(ATTENDANCE_CUTOFF)
 
-  if (t === null || t <= c1010) {
+  if (t === null || t <= cutoff) {
     return {
       status: 'Present',
       lateIn: false,
@@ -53,27 +50,17 @@ export function evaluateCheckInRule(inTimeHM = nowHM(), baseSalary = 0) {
       reason: '',
       message: `Check-In successful at ${timeLabel(inTimeHM)}`
     }
-  } else if (t <= c1020) {
-    return {
-      status: 'Present',
-      lateIn: true,
-      salaryCut: 200,
-      reason: 'For Late Attendance',
-      message: `Late Check-In at ${timeLabel(inTimeHM)} — ₹200 Salary Cut deducted for late attendance.`
-    }
-  } else {
-    // 10:20 AM ke baad → Half Day.
-    // User Formula: (baseSalary / 30) / 2
-    const dailySalary = (Number(baseSalary) || 0) / 30
-    const halfDayCut = Math.round(dailySalary / 2)
-    return {
-      status: 'Half Day',
-      lateIn: true,
-      autoHalfDay: true,
-      salaryCut: halfDayCut,
-      reason: 'For Late Attendance',
-      message: `Late Check-In after 10:20 AM (${timeLabel(inTimeHM)}) — Marked Half Day & ₹${halfDayCut} (Half Day Salary) deducted for late attendance.`
-    }
+  }
+
+  // 10:10 AM ke baad → Half Day. Cut = aadhe din ki salary: (baseSalary / 30) / 2
+  const halfDayCut = Math.round(((Number(baseSalary) || 0) / 30) / 2)
+  return {
+    status: 'Half Day',
+    lateIn: true,
+    autoHalfDay: true,
+    salaryCut: halfDayCut,
+    reason: 'For Late Attendance',
+    message: `Late Check-In after ${timeLabel(ATTENDANCE_CUTOFF)} (${timeLabel(inTimeHM)}) — Half Day mark & ₹${halfDayCut} (Half Day Salary) cut.`
   }
 }
 

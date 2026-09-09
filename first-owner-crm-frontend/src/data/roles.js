@@ -37,11 +37,11 @@ export const ROLES = {
     icon: UserRound,
     badge: 'from-sky-500 to-blue-500',
     accent: 'sky',
-    desc: 'Day-to-day work — leads, customers, daily reporting, attendance and own profile.',
+    desc: 'Day-to-day work — leads, daily reporting, attendance and own profile.',
     nav: [
       'dashboard',
       'daily-tasks',    // → sirf "Mera Kaam" tab (assign / report admin ke liye)
-      'leads', 'customer',
+      'leads',   // Clients & Accounts (customer) employee ko nahi dikhta
       'bde-desk',      // → sirf BDE sub-role wale isme entry daal sakte hain (page khud check karta hai)
       'brochure',       // → client ko service brochure bana ke WhatsApp pe bhejna
       'staff',          // → sirf Daily Reporting / Attendance / Leave / Advance tabs
