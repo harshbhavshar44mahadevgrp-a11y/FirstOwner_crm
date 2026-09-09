@@ -8,7 +8,7 @@ const GRADS = [
   'from-indigo-500 to-violet-500', 'from-cyan-500 to-sky-500', 'from-emerald-500 to-teal-500',
   'from-rose-500 to-pink-500', 'from-amber-500 to-orange-500', 'from-fuchsia-500 to-purple-500',
 ]
-const gradFor = (name = '?') => GRADS[(name.charCodeAt(0) || 0) % GRADS.length]
+const gradFor = (name) => GRADS[(String(name || '?').charCodeAt(0) || 0) % GRADS.length]
 
 /* Assignable team = asli staff master (parent se aata hai, har row par fetch na ho).
    Roster khali ho to hi purane designated lead owners fallback me dikhte hain. */
@@ -37,12 +37,15 @@ export default function AssignSelect({ value, onChange, assignees }) {
       setOpen(false); setQ('')
     }
     const close = () => { setOpen(false); setQ('') }
+    // Capture-phase listener hai, isliye menu ke andar ki scrolling bhi yahan
+    // aati thi aur menu band kar deti thi — apni list ka scroll chhod do.
+    const onScroll = (e) => { if (!menuRef.current?.contains(e.target)) close() }
     document.addEventListener('mousedown', onDoc)
-    window.addEventListener('scroll', close, true)
+    window.addEventListener('scroll', onScroll, true)
     window.addEventListener('resize', close)
     return () => {
       document.removeEventListener('mousedown', onDoc)
-      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', close)
     }
   }, [open])
@@ -50,7 +53,7 @@ export default function AssignSelect({ value, onChange, assignees }) {
   const list = useMemo(() => {
     const query = q.trim().toLowerCase()
     const roster = assignees?.length ? assignees : EMPLOYEES
-    const all = roster.includes(value) ? roster : [value, ...roster]
+    const all = !value || roster.includes(value) ? roster : [value, ...roster]
     return query ? all.filter((n) => n.toLowerCase().includes(query)) : all
   }, [q, value, assignees])
 
@@ -102,7 +105,7 @@ export default function AssignSelect({ value, onChange, assignees }) {
                         className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${active ? 'bg-brand-500/10' : 'hover:bg-slate-500/8'}`}
                       >
                         <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gradient-to-br ${gradFor(name)} text-[10px] font-bold text-white`}>
-                          {name.charAt(0).toUpperCase()}
+                          {String(name || '?').charAt(0).toUpperCase()}
                         </span>
                         <span className={`min-w-0 flex-1 truncate text-[12.5px] font-semibold capitalize ${active ? 'text-brand-700' : 'text-slate-600'}`}>{name}</span>
                         {active && <Check size={14} className="shrink-0 text-brand-600" />}

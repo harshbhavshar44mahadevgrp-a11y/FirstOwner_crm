@@ -31,12 +31,15 @@ export default function StageSelect({ value, onChange }) {
       setOpen(false)
     }
     const close = () => setOpen(false)
+    // Menu ke andar ki scrolling capture-phase me yahan aati hai — usse menu
+    // band nahi hona chahiye.
+    const onScroll = (e) => { if (!menuRef.current?.contains(e.target)) close() }
     document.addEventListener('mousedown', onDoc)
-    window.addEventListener('scroll', close, true)
+    window.addEventListener('scroll', onScroll, true)
     window.addEventListener('resize', close)
     return () => {
       document.removeEventListener('mousedown', onDoc)
-      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', close)
     }
   }, [open])
