@@ -1,8 +1,7 @@
 import { useState, useMemo, useEffect } from 'react'
-import { motion } from 'motion/react'
-import { Scissors, Coins, CalendarDays, User, StickyNote, Trash2 } from 'lucide-react'
+import { motion, AnimatePresence } from 'motion/react'
+import { Scissors, Coins, CalendarDays, User, StickyNote, Trash2, ChevronDown, CalendarRange } from 'lucide-react'
 import StatCards from './StatCards'
-import StaffTable from './StaffTable'
 import FormModal from '../ui/FormModal'
 import { Toolbar, Avatar, ActionBtn } from './ui'
 import { formatINR } from '../../lib/format'
@@ -11,11 +10,20 @@ import { useCrmUI } from '../../context/CrmUI'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useAuth } from '../../context/Auth'
 
-const GRID = 'grid-cols-[1.6fr_1fr_1fr_1.1fr_1.1fr_1.7fr_1.1fr_0.9fr]'
-
 // Half/full day cut mahine ke 30 din par nikalta hai — jo Meta/HR me aam
 // tareeka hai. Salary pata na ho to amount haath se hi bharna padega.
 const CUT_TYPES = ['Custom Amount', 'Half Day', 'Full Day (Absent)']
+// From -> To ke beech ke saare din (dono shaamil). Chhutti kai din ki ho to
+// har din ka apna record banta hai, taaki date-wise dikh sake.
+const daysBetween = (from, to) => {
+  const out = []
+  const a = new Date(`${from}T00:00:00`)
+  const b = new Date(`${to || from}T00:00:00`)
+  if (isNaN(a) || isNaN(b) || b < a) return [from]
+  for (let d = a; d <= b; d.setDate(d.getDate() + 1)) out.push(d.toISOString().split('T')[0])
+  return out
+}
+
 const dayCut = (salary, type) => {
   const perDay = (Number(salary) || 0) / 30
   if (type === 'Half Day') return Math.round(perDay / 2)
@@ -45,6 +53,7 @@ export default function SalaryCutView() {
 
   const [search, setSearch] = useState('')
   const [addOpen, setAddOpen] = useState(false)
+  const [expanded, setExpanded] = useState(null)
 
   // Clean employee names dropdown
   const empList = useMemo(() => {
@@ -66,7 +75,8 @@ export default function SalaryCutView() {
     { key: 'emp', label: 'Select Employee', type: 'select', options: empList, icon: User },
     { key: 'cutType', label: 'Cut Type', type: 'select', options: CUT_TYPES, icon: Scissors },
     { key: 'amount', label: 'Salary Cut / Deduction (₹)', type: 'number', icon: Coins, placeholder: 'Half/Full Day chuna ho to khaali chhod do' },
-    { key: 'date', label: 'Deduction Date', type: 'date', icon: CalendarDays },
+    { key: 'date', label: 'From Date', type: 'date', icon: CalendarDays },
+    { key: 'toDate', label: 'To Date (kai din ki chhutti ho to)', type: 'date', icon: CalendarRange },
     { key: 'reason', label: 'Deduction Reason / Remarks', type: 'textarea', icon: StickyNote, full: true, placeholder: 'e.g. Late arrival / Advance adjustment' },
   ], [empList])
 
@@ -75,6 +85,7 @@ export default function SalaryCutView() {
     cutType: CUT_TYPES[0],
     amount: '',
     date: new Date().toISOString().split('T')[0],
+    toDate: '',
     reason: ''
   }), [empList])
 
@@ -109,14 +120,20 @@ export default function SalaryCutView() {
       })
     }
 
-    const totalCount = list.length
     const totalAmount = list.reduce((s, c) => s + (Number(c.amount) || 0), 0)
     const affectedEmps = new Set(list.map((c) => c.emp)).size
+    const month = new Date().toISOString().slice(0, 7)
+    const monthAmount = list
+      .filter((c) => String(c.date || '').startsWith(month))
+      .reduce((s, c) => s + (Number(c.amount) || 0), 0)
+    const leaveDays = list.filter((c) => c.cutType && c.cutType !== CUT_TYPES[0])
+      .reduce((s, c) => s + (c.cutType === 'Half Day' ? 0.5 : 1), 0)
 
     return [
-      { id: 'total',     label: 'Total Salary Cuts',  value: totalCount,   icon: Scissors,    grad: 'from-rose-500 to-pink-500',   glow: 'rgba(244,63,94,0.32)' },
-      { id: 'totalAmt',  label: 'Total Amount Cut',   value: totalAmount,  prefix: '₹', icon: Coins, grad: 'from-amber-500 to-orange-500', glow: 'rgba(245,158,11,0.32)' },
-      { id: 'affected',  label: 'Employees Affected', value: affectedEmps,  icon: User,        grad: 'from-indigo-500 to-violet-500', glow: 'rgba(61,128,85,0.32)' },
+      { id: 'totalAmt',  label: 'Total Amount Cut',   value: totalAmount,  prefix: '₹', icon: Coins,    grad: 'from-rose-500 to-pink-500',     glow: 'rgba(244,63,94,0.32)' },
+      { id: 'monthAmt',  label: 'Is Mahine Ka Cut',   value: monthAmount,  prefix: '₹', icon: CalendarDays, grad: 'from-amber-500 to-orange-500', glow: 'rgba(245,158,11,0.32)' },
+      { id: 'leaveDays', label: 'Leave Days Cut',     value: leaveDays,    decimals: leaveDays % 1 ? 1 : 0, icon: Scissors, grad: 'from-sky-500 to-cyan-500', glow: 'rgba(14,165,233,0.32)' },
+      { id: 'affected',  label: 'Employees Affected', value: affectedEmps, icon: User,     grad: 'from-indigo-500 to-violet-500', glow: 'rgba(99,102,241,0.32)' },
     ]
   }, [cutsData, isSuperAdmin, currentUser])
 
@@ -152,15 +169,19 @@ export default function SalaryCutView() {
     }
     if (amount <= 0) return toast('Cut amount 0 se bada hona chahiye', 'error')
 
+    const dates = daysBetween(date, v.toDate)
+
     try {
-      await addCut({
-        emp: empName,
-        amount,
-        cutType,
-        reason,
-        date,
-        createdAt: new Date().toISOString()
-      })
+      for (const d of dates) {
+        await addCut({
+          emp: empName,
+          amount,
+          cutType,
+          reason,
+          date: d,
+          createdAt: new Date().toISOString()
+        })
+      }
 
       const empExistingCuts = (cutsData || []).filter((c) => {
         const cEmp = String(c.emp || '').toLowerCase()
@@ -168,7 +189,7 @@ export default function SalaryCutView() {
         return cEmp === targetEmp || cEmp.includes(targetEmp) || targetEmp.includes(cEmp)
       })
       const existingCutsSum = empExistingCuts.reduce((s, c) => s + (Number(c.amount) || 0), 0)
-      const totalCut = existingCutsSum + amount
+      const totalCut = existingCutsSum + amount * dates.length
       const newNet = Math.max(0, baseSalary - totalCut)
 
       if (targetUser && updateUser) {
@@ -188,7 +209,7 @@ export default function SalaryCutView() {
       }
 
       setAddOpen(false)
-      toast(`${cutType === CUT_TYPES[0] ? '' : cutType + ' — '}₹${formatINR(amount)} salary cut apply ho gaya: ${empName}`, 'success')
+      toast(`${empName}: ${dates.length > 1 ? `${dates.length} din ka ` : ''}${cutType === CUT_TYPES[0] ? '' : cutType + ' '}cut ₹${formatINR(amount * dates.length)} apply ho gaya`, 'success')
     } catch (e) {
       toast(e.message || 'Salary cut apply nahi ho paya', 'error')
     }
@@ -240,76 +261,27 @@ export default function SalaryCutView() {
     }
   }
 
-  const columns = [
-    { key: 'emp', label: 'Employee', render: (r) => <Avatar name={r.emp || 'Employee'} sub="Staff" tone="rose" /> },
-    {
-      key: 'baseSalary',
-      label: 'Base Salary',
-      render: (r) => {
-        const matching = (userRows || []).find((u) => u?.name?.toLowerCase() === r.emp?.toLowerCase() || u?.username?.toLowerCase() === r.emp?.toLowerCase()) ||
-                         (staffRows || []).find((s) => s?.name?.toLowerCase() === r.emp?.toLowerCase() || s?.username?.toLowerCase() === r.emp?.toLowerCase())
-        return <span className="tnum text-[12.5px] font-bold text-slate-700">₹{formatINR(Number(matching?.salary) || 0)}</span>
-      }
-    },
-    {
-      key: 'cutType',
-      label: 'Cut Type',
-      render: (r) => {
-        const t = r.cutType || 'Custom Amount'
-        const tone = t === 'Half Day' ? 'bg-amber-50 text-amber-700 border-amber-100'
-          : t.startsWith('Full Day') ? 'bg-rose-50 text-rose-700 border-rose-100'
-          : 'bg-slate-50 text-slate-600 border-slate-200'
-        return <span className={`rounded-md border px-2 py-0.5 text-[11.5px] font-bold ${tone}`}>{t}</span>
-      }
-    },
-    {
-      key: 'amount',
-      label: 'Cut Amount',
-      render: (r) => (
-        <span className="inline-flex items-center gap-1 font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-100 text-[12px]">
-          -₹{formatINR(r.amount || 0)}
-        </span>
-      )
-    },
-    {
-      key: 'netSalary',
-      label: 'Net Payable',
-      render: (r) => {
-        const matching = (userRows || []).find((u) => u?.name?.toLowerCase() === r.emp?.toLowerCase() || u?.username?.toLowerCase() === r.emp?.toLowerCase()) ||
-                         (staffRows || []).find((s) => s?.name?.toLowerCase() === r.emp?.toLowerCase() || s?.username?.toLowerCase() === r.emp?.toLowerCase())
-        const base = Number(matching?.salary) || 0
-        const empCuts = (cutsData || []).filter((c) => {
-          const emp = String(c.emp || '').trim().toLowerCase()
-          const target = String(r.emp || '').trim().toLowerCase()
-          return emp === target || emp.includes(target) || target.includes(emp)
-        })
-        const totalEmpCuts = empCuts.reduce((sum, c) => sum + (Number(c.amount) || 0), 0)
-        const net = Math.max(0, base - totalEmpCuts)
-        return <span className="tnum text-[12.5px] font-extrabold text-emerald-600">₹{formatINR(net)}</span>
-      }
-    },
-    {
-      key: 'reason',
-      label: 'Reason / Remarks',
-      render: (r) => <span className="truncate text-[12px] font-medium text-slate-600" title={r.reason}>{r.reason || '—'}</span>
-    },
-    {
-      key: 'date',
-      label: 'Date',
-      render: (r) => <span className="tnum text-[12px] font-semibold text-slate-500">{r.date || '—'}</span>
-    },
-    {
-      key: 'action',
-      label: 'Action',
-      align: 'right',
-      render: (r) =>
-        isSuperAdmin ? (
-          <div className="flex justify-end">
-            <ActionBtn icon={Trash2} label="Delete" tone="rose" onClick={() => handleDeleteCut(r)} />
-          </div>
-        ) : null
+  const salaryOf = (emp) => {
+    const e = String(emp || '').toLowerCase()
+    const hit = (userRows || []).find((u) => u?.name?.toLowerCase() === e || u?.username?.toLowerCase() === e) ||
+                (staffRows || []).find((x) => x?.name?.toLowerCase() === e || x?.username?.toLowerCase() === e)
+    return Number(hit?.salary) || 0
+  }
+
+  // Ek employee = ek row. Uski saari dates andar khulti hain.
+  const groups = useMemo(() => {
+    const map = new Map()
+    for (const c of filteredCuts) {
+      const key = String(c.emp || '—')
+      if (!map.has(key)) map.set(key, { emp: key, rows: [], total: 0 })
+      const g = map.get(key)
+      g.rows.push(c)
+      g.total += Number(c.amount) || 0
     }
-  ]
+    const list = [...map.values()]
+    for (const g of list) g.rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+    return list.sort((a, b) => b.total - a.total)
+  }, [filteredCuts])
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
@@ -323,7 +295,86 @@ export default function SalaryCutView() {
         onAdd={isSuperAdmin ? () => setAddOpen(true) : null}
         note="Super Admin salary deduction log. Applied cuts automatically update employee net payable salary."
       />
-      <StaffTable columns={columns} rows={filteredCuts} gridCols={GRID} minWidth={1150} emptyText="No salary cut records found" />
+      {groups.length === 0 ? (
+        <div className="glass depth-1 rounded-3xl px-6 py-14 text-center text-[13px] font-semibold text-slate-400">
+          No salary cut records found
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {groups.map((g, i) => {
+            const base = salaryOf(g.emp)
+            const net = Math.max(0, base - g.total)
+            const open = expanded === g.emp
+            return (
+              <motion.div
+                key={g.emp}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: Math.min(i * 0.04, 0.2) }}
+                className="glass glass-sheen depth-1 overflow-hidden rounded-3xl"
+              >
+                <button
+                  onClick={() => setExpanded(open ? null : g.emp)}
+                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-white/50 sm:gap-5 sm:px-5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <Avatar name={g.emp} sub={`${g.rows.length} cut${g.rows.length === 1 ? '' : 's'}`} tone="rose" />
+                  </div>
+                  <div className="hidden text-right sm:block">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">Base</p>
+                    <p className="tnum text-[13px] font-bold text-slate-700">{base ? `₹${formatINR(base)}` : '—'}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">Total Cut</p>
+                    <p className="tnum text-[13.5px] font-extrabold text-rose-600">-₹{formatINR(g.total)}</p>
+                  </div>
+                  <div className="hidden text-right sm:block">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">Net Payable</p>
+                    <p className="tnum text-[13.5px] font-extrabold text-emerald-600">{base ? `₹${formatINR(net)}` : '—'}</p>
+                  </div>
+                  <ChevronDown size={17} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {open && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                      className="overflow-hidden border-t border-slate-200/70 bg-white/40"
+                    >
+                      <div className="divide-y divide-slate-200/60">
+                        {g.rows.map((r) => {
+                          const t = r.cutType || 'Custom Amount'
+                          const tone = t === 'Half Day' ? 'bg-amber-50 text-amber-700 border-amber-100'
+                            : t.startsWith('Full Day') ? 'bg-rose-50 text-rose-700 border-rose-100'
+                            : 'bg-slate-50 text-slate-600 border-slate-200'
+                          return (
+                            <div key={r.id} className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
+                              <span className="tnum w-[92px] shrink-0 text-[12px] font-bold text-slate-500">{r.date || '—'}</span>
+                              <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-bold ${tone}`}>{t}</span>
+                              <span className="tnum shrink-0 rounded-md border border-rose-100 bg-rose-50 px-2 py-0.5 text-[11.5px] font-bold text-rose-600">
+                                -₹{formatINR(r.amount || 0)}
+                              </span>
+                              <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-slate-500" title={r.reason}>
+                                {r.reason || '—'}
+                              </span>
+                              {isSuperAdmin && (
+                                <ActionBtn icon={Trash2} label="Delete" tone="rose" onClick={() => handleDeleteCut(r)} />
+                              )}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            )
+          })}
+        </div>
+      )}
 
       {addOpen && (
         <FormModal
