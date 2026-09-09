@@ -36,7 +36,7 @@ export default function MetaAds() {
   const [tab, setTab] = useState('overview')
   const { rows: dbCampaigns, update: updateCampaign, add: addCampaign, remove: removeCampaign } = useCrmCollection('meta_campaigns', CAMPAIGNS)
   const { rows: dbTransactions, add: addTransaction } = useCrmCollection('meta_spend', TRANSACTIONS)
-  const { rows: crmLeads, add: addCrmLead } = useCrmCollection('leads')
+  const { rows: crmLeads, add: addCrmLead, update: updateCrmLead } = useCrmCollection('leads')
 
   const [metaCampaigns, setMetaCampaigns] = useState([])
   const transactions = Array.isArray(dbTransactions) ? dbTransactions : []
@@ -105,11 +105,22 @@ export default function MetaAds() {
     try {
       const { leads: rows, note } = await fetchCampaignLeads(c.id)
       if (!rows.length) { toast(note || 'Is campaign me abhi koi lead form submission nahi hai', 'info'); return }
-      const seen = new Set((Array.isArray(crmLeads) ? crmLeads : []).map(l => String(l.metaLeadId || '')))
+      const existing = new Map((Array.isArray(crmLeads) ? crmLeads : [])
+        .filter(l => l.metaLeadId).map(l => [String(l.metaLeadId), l]))
       const today = new Date().toISOString().slice(0, 10)
       let added = 0
+      let fixed = 0
       for (const r of rows) {
-        if (seen.has(String(r.id))) continue
+        const old = existing.get(String(r.id))
+        if (old) {
+          // Pehle import kiye leads me leadBy tha hi nahi — dobara dabane par
+          // wo bhar do, warna wo hamesha khaali hi rehte.
+          if (!old.leadBy) {
+            await updateCrmLead(old.id, { leadBy: c.name, assignedTo: old.assignedTo || c.name, updatedBy: c.name })
+            fixed++
+          }
+          continue
+        }
         await addCrmLead({
           metaLeadId: r.id,
           name: r.name || 'Meta Lead',
@@ -131,11 +142,12 @@ export default function MetaAds() {
         })
         added++
       }
-      toast(added ? `${added} lead CRM me aa gaye ✅` : 'Sabhi leads pehle se CRM me hain', added ? 'success' : 'info')
+      const msg = added ? `${added} lead CRM me aa gaye ✅` : fixed ? `${fixed} purane lead ka Lead By theek ho gaya ✅` : 'Sabhi leads pehle se CRM me hain'
+      toast(msg, added || fixed ? 'success' : 'info')
     } catch (e) {
       toast(e.message || 'Leads nahi mile — token check karo', 'error')
     }
-  }, [crmLeads, addCrmLead, toast])
+  }, [crmLeads, addCrmLead, updateCrmLead, toast])
 
   const activeCount = useMemo(() => campaigns.filter((c) => c.status === 'active').length, [campaigns])
 

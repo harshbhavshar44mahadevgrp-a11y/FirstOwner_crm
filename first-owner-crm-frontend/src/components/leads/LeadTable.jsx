@@ -66,6 +66,8 @@ function ActionButton({ icon: Icon, label, tone, onClick }) {
 }
 
 function LeadRow({ lead, index, onStage, onView, onQuote, onEdit, onDelete, onShare, onChat, onAssign, assignees }) {
+  const src = String(lead.source || '')
+  const leadByLabel = lead.leadBy || (src.startsWith('Meta · ') ? src.slice(7) : '')
   return (
     <motion.div
       layout
@@ -125,16 +127,17 @@ function LeadRow({ lead, index, onStage, onView, onQuote, onEdit, onDelete, onSh
           <StageSelect value={lead.stage} onChange={(v) => onStage(lead.id, v)} />
         </div>
 
-        {/* Lead By / Assign */}
+        {/* Lead By / Assign — Meta lead ka koi employee nahi hota, isliye
+            leadBy khaali ho to source ("Meta · <campaign>") se naam le lo. */}
         <div className="min-w-0" role="cell">
           {onAssign ? (
-            <AssignSelect value={lead.leadBy} assignees={assignees} onChange={(name) => onAssign(lead.id, name)} />
+            <AssignSelect value={leadByLabel} assignees={assignees} onChange={(name) => onAssign(lead.id, name)} />
           ) : (
             <div className="flex items-center gap-2">
               <div className="grid h-6 w-6 place-items-center rounded-full bg-slate-200 text-[10px] font-bold text-slate-600">
-                {String(lead.leadBy || '?').charAt(0).toUpperCase()}
+                {String(leadByLabel || '?').charAt(0).toUpperCase()}
               </div>
-              <span className="truncate text-[12.5px] font-semibold capitalize text-slate-600">{lead.leadBy}</span>
+              <span className="truncate text-[12.5px] font-semibold capitalize text-slate-600">{leadByLabel}</span>
             </div>
           )}
         </div>
