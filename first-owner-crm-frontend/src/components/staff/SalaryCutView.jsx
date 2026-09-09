@@ -11,7 +11,17 @@ import { useCrmUI } from '../../context/CrmUI'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useAuth } from '../../context/Auth'
 
-const GRID = 'grid-cols-[1.8fr_1fr_1.2fr_1.2fr_2fr_1.2fr_1fr]'
+const GRID = 'grid-cols-[1.6fr_1fr_1fr_1.1fr_1.1fr_1.7fr_1.1fr_0.9fr]'
+
+// Half/full day cut mahine ke 30 din par nikalta hai — jo Meta/HR me aam
+// tareeka hai. Salary pata na ho to amount haath se hi bharna padega.
+const CUT_TYPES = ['Custom Amount', 'Half Day', 'Full Day (Absent)']
+const dayCut = (salary, type) => {
+  const perDay = (Number(salary) || 0) / 30
+  if (type === 'Half Day') return Math.round(perDay / 2)
+  if (type === 'Full Day (Absent)') return Math.round(perDay)
+  return 0
+}
 
 const SEED_CUTS = [
   {
@@ -54,13 +64,15 @@ export default function SalaryCutView() {
 
   const formFields = useMemo(() => [
     { key: 'emp', label: 'Select Employee', type: 'select', options: empList, icon: User },
-    { key: 'amount', label: 'Salary Cut / Deduction (₹)', type: 'number', icon: Coins, placeholder: 'e.g. 200' },
+    { key: 'cutType', label: 'Cut Type', type: 'select', options: CUT_TYPES, icon: Scissors },
+    { key: 'amount', label: 'Salary Cut / Deduction (₹)', type: 'number', icon: Coins, placeholder: 'Half/Full Day chuna ho to khaali chhod do' },
     { key: 'date', label: 'Deduction Date', type: 'date', icon: CalendarDays },
     { key: 'reason', label: 'Deduction Reason / Remarks', type: 'textarea', icon: StickyNote, full: true, placeholder: 'e.g. Late arrival / Advance adjustment' },
   ], [empList])
 
   const formInitial = useMemo(() => ({
     emp: empList[0] || '',
+    cutType: CUT_TYPES[0],
     amount: '',
     date: new Date().toISOString().split('T')[0],
     reason: ''
@@ -111,6 +123,7 @@ export default function SalaryCutView() {
   useEffect(() => {
     setExporter(() => exportCSV('first-owner-salary-cuts', filteredCuts, [
       { key: 'emp', label: 'Employee' },
+      { key: 'cutType', label: 'Cut Type' },
       { key: 'amount', label: 'Cut Amount (₹)' },
       { key: 'reason', label: 'Reason' },
       { key: 'date', label: 'Date' }
@@ -119,24 +132,35 @@ export default function SalaryCutView() {
 
   const handleApplyCut = async (v) => {
     const empName = v.emp
-    const amount = Number(v.amount) || 0
+    const cutType = v.cutType || CUT_TYPES[0]
     const reason = v.reason || ''
     const date = v.date || new Date().toISOString().split('T')[0]
 
     if (!empName) return toast('Kripya employee select karein', 'error')
+
+    const targetUser = (userRows || []).find((u) => u?.name?.toLowerCase() === empName.toLowerCase() || u?.username?.toLowerCase() === empName.toLowerCase())
+    const targetStaff = (staffRows || []).find((s) => s?.name?.toLowerCase() === empName.toLowerCase() || s?.username?.toLowerCase() === empName.toLowerCase())
+    const baseSalary = Number(targetUser?.salary ?? targetStaff?.salary) || 0
+
+    // Half/Full Day chuna hai to amount salary se khud nikal aata hai; haath se
+    // bhara ho to wahi chalta hai.
+    const auto = dayCut(baseSalary, cutType)
+    const amount = auto || Number(v.amount) || 0
+
+    if (cutType !== CUT_TYPES[0] && !auto && !Number(v.amount)) {
+      return toast(`${empName} ki salary set nahi hai — amount khud bharein`, 'error')
+    }
     if (amount <= 0) return toast('Cut amount 0 se bada hona chahiye', 'error')
 
     try {
       await addCut({
         emp: empName,
         amount,
+        cutType,
         reason,
         date,
         createdAt: new Date().toISOString()
       })
-
-      const targetUser = (userRows || []).find((u) => u?.name?.toLowerCase() === empName.toLowerCase() || u?.username?.toLowerCase() === empName.toLowerCase())
-      const targetStaff = (staffRows || []).find((s) => s?.name?.toLowerCase() === empName.toLowerCase() || s?.username?.toLowerCase() === empName.toLowerCase())
 
       const empExistingCuts = (cutsData || []).filter((c) => {
         const cEmp = String(c.emp || '').toLowerCase()
@@ -164,7 +188,7 @@ export default function SalaryCutView() {
       }
 
       setAddOpen(false)
-      toast(`₹${formatINR(amount)} salary cut apply ho gaya: ${empName}`, 'success')
+      toast(`${cutType === CUT_TYPES[0] ? '' : cutType + ' — '}₹${formatINR(amount)} salary cut apply ho gaya: ${empName}`, 'success')
     } catch (e) {
       toast(e.message || 'Salary cut apply nahi ho paya', 'error')
     }
@@ -225,6 +249,17 @@ export default function SalaryCutView() {
         const matching = (userRows || []).find((u) => u?.name?.toLowerCase() === r.emp?.toLowerCase() || u?.username?.toLowerCase() === r.emp?.toLowerCase()) ||
                          (staffRows || []).find((s) => s?.name?.toLowerCase() === r.emp?.toLowerCase() || s?.username?.toLowerCase() === r.emp?.toLowerCase())
         return <span className="tnum text-[12.5px] font-bold text-slate-700">₹{formatINR(Number(matching?.salary) || 0)}</span>
+      }
+    },
+    {
+      key: 'cutType',
+      label: 'Cut Type',
+      render: (r) => {
+        const t = r.cutType || 'Custom Amount'
+        const tone = t === 'Half Day' ? 'bg-amber-50 text-amber-700 border-amber-100'
+          : t.startsWith('Full Day') ? 'bg-rose-50 text-rose-700 border-rose-100'
+          : 'bg-slate-50 text-slate-600 border-slate-200'
+        return <span className={`rounded-md border px-2 py-0.5 text-[11.5px] font-bold ${tone}`}>{t}</span>
       }
     },
     {
