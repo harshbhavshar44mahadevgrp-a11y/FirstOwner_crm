@@ -291,47 +291,40 @@ export default function AttendanceView() {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
       <StatCards cards={cards} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Toolbar
-          title="Attendance"
-          search={search}
-          setSearch={setSearch}
-          placeholder="Search Attendance…"
-          hideAddButton={true}
-          note={`⏰ Attendance Rules: 10:10 AM ke baad Check-In karne par ₹200 Salary Cut (Reason: For Late Attendance) automatic deduct hota hai. 10:20 AM ke baad Check-In karne par Half Day mark hoti hai aur ₹200 Salary Cut hota hai.`}
-        />
-        {/* Employee aur admin ab Face Attendance se hi mark karte hain —
-            manual Check In/Out sirf super-admin ke paas. */}
-        {currentUser?.role === 'super-admin' && (
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setCheckInOpen(true)}
-            className="flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-[13px] font-bold text-white shadow-md transition-transform active:scale-95 cursor-pointer"
-          >
-            <LogIn size={16} /> Check In
-          </button>
-          <button
-            type="button"
-            onClick={() => setCheckOutOpen(true)}
-            className="flex items-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 text-[13px] font-bold text-white shadow-md transition-transform active:scale-95 cursor-pointer"
-          >
-            <LogOut size={16} /> Check Out
-          </button>
-        </div>
-        )}
-      </div>
+      <Toolbar
+        title="Attendance"
+        search={search}
+        setSearch={setSearch}
+        placeholder="Search Attendance…"
+        note={`⏰ Attendance Rule: 10:10 AM ke baad Punch In karne par us din ki attendance seedhi Half Day mark hoti hai aur aadhe din ki salary (Reason: For Late Attendance) apne aap cut ho jaati hai.`}
+      >
+        {/* Punch In / Punch Out — sabke liye (employee, admin, super-admin). */}
+        <button
+          type="button"
+          onClick={() => setCheckInOpen(true)}
+          className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-[13px] font-bold text-white shadow-md transition-transform active:scale-95 cursor-pointer"
+        >
+          <LogIn size={16} /> Punch In
+        </button>
+        <button
+          type="button"
+          onClick={() => setCheckOutOpen(true)}
+          className="flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 px-5 py-2.5 text-[13px] font-bold text-white shadow-md transition-transform active:scale-95 cursor-pointer"
+        >
+          <LogOut size={16} /> Punch Out
+        </button>
+      </Toolbar>
 
       <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={700} emptyText="No attendance records found" />
 
       {/* CHECK IN MODAL */}
       <FormModal
         open={checkInOpen}
-        title="Mark Check In"
-        subtitle={`Check-In time live system stamp (${timeLabel(nowHM())}) se lock rehagi. 10:10 AM ke baad ₹200 Cut, 10:20 AM ke baad Half Day.`}
+        title="Punch In"
+        subtitle={`Punch In time live system stamp (${timeLabel(nowHM())}) se lock rehagi. 10:10 AM ke baad seedha Half Day + aadhe din ki salary cut.`}
         fields={checkInFields}
         initial={checkInInitial}
-        saveLabel="Confirm Check In"
+        saveLabel="Confirm Punch In"
         onSave={handleCheckIn}
         onClose={() => setCheckInOpen(false)}
       />
@@ -339,11 +332,11 @@ export default function AttendanceView() {
       {/* CHECK OUT MODAL */}
       <FormModal
         open={checkOutOpen}
-        title="Mark Check Out"
-        subtitle={`Check-Out time live system stamp (${timeLabel(nowHM())}) se lock rehagi aur working hours calculate honge.`}
+        title="Punch Out"
+        subtitle={`Punch Out time live system stamp (${timeLabel(nowHM())}) se lock rehagi aur working hours calculate honge.`}
         fields={checkOutFields}
         initial={checkOutInitial}
-        saveLabel="Confirm Check Out"
+        saveLabel="Confirm Punch Out"
         onSave={handleCheckOut}
         onClose={() => setCheckOutOpen(false)}
       />

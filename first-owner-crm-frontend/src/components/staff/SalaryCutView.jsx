@@ -13,15 +13,14 @@ import { useAuth } from '../../context/Auth'
 // Half/full day cut mahine ke 30 din par nikalta hai — jo Meta/HR me aam
 // tareeka hai. Salary pata na ho to amount haath se hi bharna padega.
 const CUT_TYPES = ['Custom Amount', 'Half Day', 'Full Day (Absent)']
-// From -> To ke beech ke saare din (dono shaamil). Chhutti kai din ki ho to
-// har din ka apna record banta hai, taaki date-wise dikh sake.
-const daysBetween = (from, to) => {
-  const out = []
+// From -> To ke beech kitne din (dono shaamil). Kai din ki chhutti ho to bhi
+// ek hi entry banti hai — amount = per-day cut x din.
+const dayCount = (from, to) => {
+  if (!to || to === from) return 1
   const a = new Date(`${from}T00:00:00`)
-  const b = new Date(`${to || from}T00:00:00`)
-  if (isNaN(a) || isNaN(b) || b < a) return [from]
-  for (let d = a; d <= b; d.setDate(d.getDate() + 1)) out.push(d.toISOString().split('T')[0])
-  return out
+  const b = new Date(`${to}T00:00:00`)
+  if (isNaN(a) || isNaN(b) || b < a) return 1
+  return Math.round((b - a) / 86400000) + 1
 }
 
 const dayCut = (salary, type) => {
@@ -76,7 +75,7 @@ export default function SalaryCutView() {
     { key: 'cutType', label: 'Cut Type', type: 'select', options: CUT_TYPES, icon: Scissors },
     { key: 'amount', label: 'Salary Cut / Deduction (₹)', type: 'number', icon: Coins, placeholder: 'Half/Full Day chuna ho to khaali chhod do' },
     { key: 'date', label: 'From Date', type: 'date', icon: CalendarDays },
-    { key: 'toDate', label: 'To Date (kai din ki chhutti ho to)', type: 'date', icon: CalendarRange },
+    { key: 'toDate', label: 'To Date (khaali chhodo = sirf 1 din)', type: 'date', icon: CalendarRange },
     { key: 'reason', label: 'Deduction Reason / Remarks', type: 'textarea', icon: StickyNote, full: true, placeholder: 'e.g. Late arrival / Advance adjustment' },
   ], [empList])
 
@@ -127,7 +126,7 @@ export default function SalaryCutView() {
       .filter((c) => String(c.date || '').startsWith(month))
       .reduce((s, c) => s + (Number(c.amount) || 0), 0)
     const leaveDays = list.filter((c) => c.cutType && c.cutType !== CUT_TYPES[0])
-      .reduce((s, c) => s + (c.cutType === 'Half Day' ? 0.5 : 1), 0)
+      .reduce((s, c) => s + (c.cutType === 'Half Day' ? 0.5 : 1) * (Number(c.days) || 1), 0)
 
     return [
       { id: 'totalAmt',  label: 'Total Amount Cut',   value: totalAmount,  prefix: '₹', icon: Coins,    grad: 'from-rose-500 to-pink-500',     glow: 'rgba(244,63,94,0.32)' },
@@ -143,7 +142,9 @@ export default function SalaryCutView() {
       { key: 'cutType', label: 'Cut Type' },
       { key: 'amount', label: 'Cut Amount (₹)' },
       { key: 'reason', label: 'Reason' },
-      { key: 'date', label: 'Date' }
+      { key: 'date', label: 'From Date' },
+      { key: 'toDate', label: 'To Date' },
+      { key: 'days', label: 'Days' }
     ]))
   }, [filteredCuts, setExporter])
 
@@ -157,31 +158,31 @@ export default function SalaryCutView() {
 
     const targetUser = (userRows || []).find((u) => u?.name?.toLowerCase() === empName.toLowerCase() || u?.username?.toLowerCase() === empName.toLowerCase())
     const targetStaff = (staffRows || []).find((s) => s?.name?.toLowerCase() === empName.toLowerCase() || s?.username?.toLowerCase() === empName.toLowerCase())
-    const baseSalary = Number(targetUser?.salary ?? targetStaff?.salary) || 0
+    const baseSalary = salaryOf(empName)
 
     // Half/Full Day chuna hai to amount salary se khud nikal aata hai; haath se
     // bhara ho to wahi chalta hai.
-    const auto = dayCut(baseSalary, cutType)
-    const amount = auto || Number(v.amount) || 0
+    const toDate = v.toDate && v.toDate !== date ? v.toDate : ''
+    const days = dayCount(date, toDate)
+    const perDay = dayCut(baseSalary, cutType)
+    const amount = perDay ? perDay * days : Number(v.amount) || 0
 
-    if (cutType !== CUT_TYPES[0] && !auto && !Number(v.amount)) {
+    if (cutType !== CUT_TYPES[0] && !perDay && !Number(v.amount)) {
       return toast(`${empName} ki salary set nahi hai — amount khud bharein`, 'error')
     }
     if (amount <= 0) return toast('Cut amount 0 se bada hona chahiye', 'error')
 
-    const dates = daysBetween(date, v.toDate)
-
     try {
-      for (const d of dates) {
-        await addCut({
-          emp: empName,
-          amount,
-          cutType,
-          reason,
-          date: d,
-          createdAt: new Date().toISOString()
-        })
-      }
+      await addCut({
+        emp: empName,
+        amount,
+        cutType,
+        reason,
+        date,
+        toDate,
+        days,
+        createdAt: new Date().toISOString()
+      })
 
       const empExistingCuts = (cutsData || []).filter((c) => {
         const cEmp = String(c.emp || '').toLowerCase()
@@ -189,7 +190,7 @@ export default function SalaryCutView() {
         return cEmp === targetEmp || cEmp.includes(targetEmp) || targetEmp.includes(cEmp)
       })
       const existingCutsSum = empExistingCuts.reduce((s, c) => s + (Number(c.amount) || 0), 0)
-      const totalCut = existingCutsSum + amount * dates.length
+      const totalCut = existingCutsSum + amount
       const newNet = Math.max(0, baseSalary - totalCut)
 
       if (targetUser && updateUser) {
@@ -209,7 +210,7 @@ export default function SalaryCutView() {
       }
 
       setAddOpen(false)
-      toast(`${empName}: ${dates.length > 1 ? `${dates.length} din ka ` : ''}${cutType === CUT_TYPES[0] ? '' : cutType + ' '}cut ₹${formatINR(amount * dates.length)} apply ho gaya`, 'success')
+      toast(`${empName}: ${days > 1 ? `${days} din ka ` : ''}${cutType === CUT_TYPES[0] ? '' : cutType + ' '}cut ₹${formatINR(amount)} apply ho gaya`, 'success')
     } catch (e) {
       toast(e.message || 'Salary cut apply nahi ho paya', 'error')
     }
@@ -229,7 +230,7 @@ export default function SalaryCutView() {
       const targetUser = (userRows || []).find((u) => u?.name?.toLowerCase() === c.emp?.toLowerCase() || u?.username?.toLowerCase() === c.emp?.toLowerCase())
       const targetStaff = (staffRows || []).find((s) => s?.name?.toLowerCase() === c.emp?.toLowerCase() || s?.username?.toLowerCase() === c.emp?.toLowerCase())
 
-      const baseSalary = Number(targetUser?.salary ?? targetStaff?.salary) || 0
+      const baseSalary = salaryOf(c.emp)
       const empRemainingCuts = (cutsData || []).filter((cut) => {
         if (String(cut.id) === String(c.id)) return false
         const cutEmp = String(cut.emp || '').toLowerCase()
@@ -261,11 +262,18 @@ export default function SalaryCutView() {
     }
   }
 
+  // Base salary users ya staff — dono me se jahan mile. Pehle sirf users row
+  // mil jaati thi aur uska salary khaali hota tha, isliye Base/Net '—' dikhta tha.
   const salaryOf = (emp) => {
-    const e = String(emp || '').toLowerCase()
-    const hit = (userRows || []).find((u) => u?.name?.toLowerCase() === e || u?.username?.toLowerCase() === e) ||
-                (staffRows || []).find((x) => x?.name?.toLowerCase() === e || x?.username?.toLowerCase() === e)
-    return Number(hit?.salary) || 0
+    const e = String(emp || '').trim().toLowerCase()
+    const match = (r) => String(r?.name || '').trim().toLowerCase() === e ||
+                         String(r?.username || '').trim().toLowerCase() === e
+    const sal = (r) => Number(r?.salary) || 0
+    return Math.max(
+      ...(userRows || []).filter(match).map(sal),
+      ...(staffRows || []).filter(match).map(sal),
+      0
+    )
   }
 
   // Ek employee = ek row. Uski saari dates andar khulti hain.
@@ -352,7 +360,12 @@ export default function SalaryCutView() {
                             : 'bg-slate-50 text-slate-600 border-slate-200'
                           return (
                             <div key={r.id} className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
-                              <span className="tnum w-[92px] shrink-0 text-[12px] font-bold text-slate-500">{r.date || '—'}</span>
+                              <span className="tnum w-[92px] shrink-0 text-[12px] font-bold text-slate-500 sm:w-[178px]">
+                                {r.date || '—'}{r.toDate ? ` → ${r.toDate}` : ''}
+                              </span>
+                              {Number(r.days) > 1 && (
+                                <span className="shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-600">{r.days} din</span>
+                              )}
                               <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-bold ${tone}`}>{t}</span>
                               <span className="tnum shrink-0 rounded-md border border-rose-100 bg-rose-50 px-2 py-0.5 text-[11.5px] font-bold text-rose-600">
                                 -₹{formatINR(r.amount || 0)}

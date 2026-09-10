@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import { motion } from 'motion/react'
 import {
   Headset, User, Phone, Mail, Building2, MapPin, StickyNote,
-  ArrowLeft, CalendarClock, Download,
+  ArrowLeft, CalendarClock, Download, Link2, MessageSquare, History,
 } from 'lucide-react'
 import FormModal from '../components/ui/FormModal'
 import { Toolbar, Avatar, Pill, ActionBtn } from '../components/staff/ui'
@@ -16,26 +16,40 @@ import { useCrmUI } from '../context/CrmUI'
  * uski entry yahan khud daalte hain. Admin / Super-Admin ko yahi page BDE-wise
  * dikhta hai: kisi ke naam pe click → us bande ki saari bheji hui details.
  */
-const STATUS = ['Interested', 'Follow-up', 'Meeting Fixed', 'Converted', 'Not Interested']
+const STATUS = ['Connection Sent', 'Message Sent', 'Active Conversation', 'No Response', 'Interested', 'Follow-up', 'Meeting Fixed', 'Converted', 'Not Interested']
 const SOURCES = ['Cold Call', 'WhatsApp', 'Reference', 'LinkedIn', 'Instagram', 'Website', 'Walk-in', 'Other']
 
 const statusTone = (s) =>
-  s === 'Converted' ? 'emerald' : s === 'Not Interested' ? 'rose'
-    : s === 'Meeting Fixed' ? 'violet' : s === 'Follow-up' ? 'amber' : 'sky'
+  s === 'Converted' || s === 'Active Conversation' ? 'emerald'
+    : s === 'Not Interested' || s === 'No Response' ? 'rose'
+      : s === 'Meeting Fixed' ? 'violet'
+        : s === 'Follow-up' || s === 'Connection Sent' ? 'amber' : 'sky'
 
 const FIELDS = [
   { key: 'clientName', label: 'Lead / Client Name', icon: User },
   { key: 'mobile', label: 'Mobile', type: 'tel', icon: Phone },
   { key: 'email', label: 'Email', type: 'email', icon: Mail },
   { key: 'company', label: 'Company / Business', icon: Building2 },
-  { key: 'city', label: 'City', icon: MapPin },
+  { key: 'position', label: 'Position / Designation', icon: User },
+  { key: 'industry', label: 'Industry' },
+  { key: 'city', label: 'Location', icon: MapPin },
+  { key: 'linkedin', label: 'LinkedIn Profile Link', full: true, icon: Link2 },
   { key: 'source', label: 'Kahan se mila', type: 'select', options: SOURCES },
   { key: 'requirement', label: 'Requirement / Service', full: true },
   { key: 'status', label: 'Status', type: 'select', options: STATUS },
   { key: 'talkedOn', label: 'Baat hui (date)', type: 'date', icon: CalendarClock },
   { key: 'nextFollowUp', label: 'Next Follow-up', type: 'date', icon: CalendarClock },
-  { key: 'notes', label: 'Baat ka summary', type: 'textarea', full: true, icon: StickyNote },
+  { key: 'notes', label: 'Response / Baat ka summary', type: 'textarea', full: true, icon: StickyNote },
 ]
+
+/* Purani entry kholte waqt: upar poori baat-cheet ki history (read-only),
+ * neeche ek box jisme aaj ka naya update likh ke save karna hai. */
+const LOG_FIELDS = [
+  { key: 'newUpdate', label: 'Naya update — client se aaj kya baat hui', type: 'textarea', full: true, icon: MessageSquare,
+    placeholder: 'Jaise: connection accept kiya, pricing maangi…' },
+  { key: 'talkLog', label: 'Poori baat-cheet (history)', type: 'textarea', full: true, rows: 6, readOnly: true, icon: History },
+]
+const EDIT_FIELDS = [...FIELDS, ...LOG_FIELDS]
 
 const EXPORT_COLS = [
   { key: 'bdeName', label: 'BDE' },
@@ -43,13 +57,17 @@ const EXPORT_COLS = [
   { key: 'mobile', label: 'Mobile' },
   { key: 'email', label: 'Email' },
   { key: 'company', label: 'Company' },
-  { key: 'city', label: 'City' },
+  { key: 'position', label: 'Position' },
+  { key: 'industry', label: 'Industry' },
+  { key: 'city', label: 'Location' },
+  { key: 'linkedin', label: 'LinkedIn' },
   { key: 'source', label: 'Source' },
   { key: 'requirement', label: 'Requirement' },
   { key: 'status', label: 'Status' },
   { key: 'talkedOn', label: 'Talked On' },
   { key: 'nextFollowUp', label: 'Next Follow-up' },
-  { key: 'notes', label: 'Notes' },
+  { key: 'notes', label: 'Response' },
+  { key: 'talkLog', label: 'Baat-cheet History' },
 ]
 
 /* Admin / Super-Admin lead ko handle karta hai — status badalna, BDE ko
@@ -57,7 +75,7 @@ const EXPORT_COLS = [
 const ADMIN_ACTIONS = ['Pending', 'Reviewed', 'BDE ko wapas bheja', 'Team ko assign kiya', 'Closed']
 
 const adminFields = (staffNames) => [
-  ...FIELDS,
+  ...EDIT_FIELDS,
   { key: 'adminAction', label: 'Admin Action', type: 'select', options: ADMIN_ACTIONS },
   { key: 'assignedTo', label: 'Assign to', type: 'select', options: ['— koi nahi —', ...staffNames] },
   { key: 'adminRemark', label: 'Admin remark / instruction (BDE ko dikhega)', type: 'textarea', full: true, icon: StickyNote },
@@ -65,6 +83,55 @@ const adminFields = (staffNames) => [
 
 const GRID = 'grid-cols-[1.4fr_1fr_1.3fr_0.9fr_1.1fr_0.9fr]'
 const today = () => new Date().toISOString().slice(0, 10)
+
+/* Naya update history ke upar chipak jaata hai — purana kabhi mitta nahi. */
+const appendLog = (v, who) => {
+  const txt = String(v.newUpdate || '').trim()
+  if (!txt) return { ...v, newUpdate: '' }
+  const stamp = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return {
+    ...v,
+    newUpdate: '',
+    talkLog: `[${stamp} • ${who}] ${txt}
+${v.talkLog || ''}`.trim(),
+  }
+}
+
+/* Din-wise view "kaam kis din hua" par chalta hai — purani lead par aaj update
+ * kiya to wo aaj ke din me dikhegi. */
+const entryDay = (r) =>
+  String(r.lastUpdateAt || r.talkedOn || r.createdAt || '').slice(0, 10)
+
+/* Din-wise strip — pehle "Aaj ka kaam", uske baad purane din. Kisi bhi din
+ * par click karke us din ka poora update dekh sakte hain. */
+function DayBar({ rows, day, setDay }) {
+  const days = useMemo(() => {
+    const map = new Map()
+    rows.forEach((r) => {
+      const d = entryDay(r)
+      if (d) map.set(d, (map.get(d) || 0) + 1)
+    })
+    return [...map.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1))
+  }, [rows])
+  if (!days.length) return null
+  const chip = (key, label, count) => (
+    <button
+      key={key}
+      onClick={() => setDay(key)}
+      className={`rounded-2xl px-3.5 py-2 text-[12.5px] font-bold transition-colors ${
+        day === key ? 'bg-brand-500 text-white shadow' : 'glass text-slate-600 hover:text-brand-600'
+      }`}
+    >
+      {label} {count != null && <span className="opacity-70">· {count}</span>}
+    </button>
+  )
+  return (
+    <div className="glass-strong depth-1 flex flex-wrap items-center gap-2 rounded-3xl p-3">
+      {chip('', 'Sab din', rows.length)}
+      {days.map(([d, n]) => chip(d, d === today() ? 'Aaj ka kaam' : d, n))}
+    </div>
+  )
+}
 
 function EntryTable({ rows, showBde, onOpen }) {
   if (!rows.length) {
@@ -89,7 +156,9 @@ function EntryTable({ rows, showBde, onOpen }) {
           <button
             key={r.id}
             onClick={() => onOpen?.(r)}
-            className={`grid w-full ${GRID} items-center gap-3 border-b border-white/25 px-5 py-3.5 text-left text-[13px] font-semibold text-slate-700 last:border-0 hover:bg-white/40`}
+            className={`grid w-full ${GRID} items-center gap-3 border-b border-white/25 px-5 py-3.5 text-left text-[13px] font-semibold text-slate-700 last:border-0 hover:bg-white/40 ${
+              r.adminSeen === false ? 'bg-amber-200/45 ring-1 ring-inset ring-amber-400/50' : ''
+            }`}
           >
             <div className="min-w-0">
               <p className="truncate font-bold text-slate-800">{r.clientName || '—'}</p>
@@ -106,6 +175,7 @@ function EntryTable({ rows, showBde, onOpen }) {
             <span className="flex flex-wrap items-center gap-1.5">
               <Pill tone={statusTone(r.status)}>{r.status || 'Interested'}</Pill>
               {r.adminAction && r.adminAction !== 'Pending' && <Pill tone="violet">{r.adminAction}</Pill>}
+              {r.adminSeen === false && <Pill tone="amber">● Naya update</Pill>}
             </span>
             <div className="min-w-0">
               <p className="truncate">{r.nextFollowUp || '—'}</p>
@@ -127,6 +197,7 @@ export default function BdeDesk() {
   const [addOpen, setAddOpen] = useState(false)
   const [openBde, setOpenBde] = useState(null)
   const [detail, setDetail] = useState(null)
+  const [day, setDay] = useState(today())
   const staffNames = useMemo(
     () => [...new Set((staff || []).map((s) => s.name).filter(Boolean))],
     [staff]
@@ -140,21 +211,23 @@ export default function BdeDesk() {
     const q = search.trim().toLowerCase()
     let list = isBoss ? rows : rows.filter((r) => String(r.bdeId) === String(currentUser?.id))
     if (openBde) list = list.filter((r) => String(r.bdeId || r.bdeName) === String(openBde.key))
+    if (day) list = list.filter((r) => entryDay(r) === day)
     if (q) {
       list = list.filter((r) =>
         `${r.clientName} ${r.mobile} ${r.company} ${r.city} ${r.requirement} ${r.status} ${r.bdeName}`
           .toLowerCase().includes(q))
     }
     return list
-  }, [rows, search, isBoss, currentUser, openBde])
+  }, [rows, search, isBoss, currentUser, openBde, day])
 
   /* Admin view — har BDE ka card, click pe uski entries */
   const byBde = useMemo(() => {
     const map = new Map()
     rows.forEach((r) => {
       const key = String(r.bdeId || r.bdeName || 'unknown')
-      const cur = map.get(key) || { key, bdeName: r.bdeName || 'Unknown', total: 0, converted: 0, pending: 0, last: '' }
+      const cur = map.get(key) || { key, bdeName: r.bdeName || 'Unknown', total: 0, converted: 0, pending: 0, unseen: 0, last: '' }
       cur.total += 1
+      if (r.adminSeen === false) cur.unseen += 1
       if (r.status === 'Converted') cur.converted += 1
       if (r.status === 'Follow-up' || r.status === 'Meeting Fixed') cur.pending += 1
       const d = String(r.talkedOn || r.createdAt || '')
@@ -163,6 +236,12 @@ export default function BdeDesk() {
     })
     return [...map.values()].sort((a, b) => b.total - a.total)
   }, [rows])
+
+  /* Boss ne row kholi = update dekh liya, highlight hat jaata hai */
+  const openDetail = (r) => {
+    setDetail(r)
+    if (isBoss && r.adminSeen === false) update(r.id, { adminSeen: true }).catch(() => {})
+  }
 
   const handleAdd = async (v) => {
     if (!String(v.clientName || '').trim()) return toast('Lead ka naam to daaliye', 'error')
@@ -173,6 +252,8 @@ export default function BdeDesk() {
         talkedOn: v.talkedOn || today(),
         bdeId: currentUser?.id,
         bdeName: currentUser?.name || currentUser?.username || 'BDE',
+        talkLog: v.notes ? `[${today()}] ${v.notes}` : '',
+        adminSeen: false,
       })
       setAddOpen(false)
       toast('Lead entry save ho gayi ✅', 'success')
@@ -182,14 +263,23 @@ export default function BdeDesk() {
   /* Boss lead handle karta hai; BDE apni hi entry sudhaar sakta hai. */
   const handleSave = async (v) => {
     try {
+      const who = currentUser?.name || currentUser?.username || (isBoss ? 'Admin' : 'BDE')
+      const base = appendLog(v, who)
       const patch = isBoss
         ? {
-            ...v,
-            assignedTo: v.assignedTo === '— koi nahi —' ? '' : v.assignedTo,
-            handledBy: currentUser?.name || currentUser?.username || 'Admin',
+            ...base,
+            assignedTo: base.assignedTo === '— koi nahi —' ? '' : base.assignedTo,
+            handledBy: who,
             handledAt: new Date().toISOString(),
+            adminSeen: true,
           }
-        : v
+        : {
+            ...base,
+            lastUpdateAt: new Date().toISOString(),
+            lastUpdateBy: who,
+            // BDE ne update kiya → admin/super-admin ki list me highlight ho jaayega
+            adminSeen: false,
+          }
       await update(detail.id, patch)
       setDetail(null)
       toast(isBoss ? 'Lead handle ho gayi ✅' : 'Entry update ho gayi ✅', 'success')
@@ -242,6 +332,7 @@ export default function BdeDesk() {
                 <Pill tone="sky">{b.total} leads</Pill>
                 <Pill tone="emerald">{b.converted} converted</Pill>
                 <Pill tone="amber">{b.pending} pending</Pill>
+                {b.unseen > 0 && <Pill tone="rose">● {b.unseen} naya update</Pill>}
               </div>
             </motion.button>
           ))}
@@ -272,7 +363,16 @@ export default function BdeDesk() {
               Ye section sirf BDE role ke liye hai.
             </div>
           ) : (
-            <EntryTable rows={visible} showBde={isBoss} onOpen={setDetail} />
+            <>
+              <DayBar
+                rows={isBoss
+                  ? rows.filter((r) => !openBde || String(r.bdeId || r.bdeName) === String(openBde.key))
+                  : rows.filter((r) => String(r.bdeId) === String(currentUser?.id))}
+                day={day}
+                setDay={setDay}
+              />
+              <EntryTable rows={visible} showBde={isBoss} onOpen={openDetail} />
+            </>
           )}
         </>
       )}
@@ -286,7 +386,7 @@ export default function BdeDesk() {
             ? `${detail?.bdeName || 'BDE'} ne bheji — status, assign aur remark yahin se handle kijiye`
             : (detail?.adminRemark ? `Admin ka remark: ${detail.adminRemark}` : 'Apni entry update kijiye')
         }
-        fields={isBoss ? adminFields(staffNames) : FIELDS}
+        fields={isBoss ? adminFields(staffNames) : EDIT_FIELDS}
         initial={detail || {}}
         saveLabel={isBoss ? 'Handle & Save' : 'Update'}
         onSave={handleSave}

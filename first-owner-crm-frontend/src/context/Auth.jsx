@@ -162,9 +162,14 @@ export function AuthProvider({ children }) {
 
   const updateUser = useCallback(async (id, data) => {
     const u = await apiUpdateUser(id, data)
-    setUsers((l) => l.map((x) => (String(x.id) === String(id) ? u : x)))
+    // Server ne kuch na lautaya to state ko haath hi nahi lagate.
+    if (!u || typeof u !== 'object') return u
+    setUsers((l) => l.map((x) => (String(x.id) === String(id) ? { ...x, ...u } : x)))
     // Keep the logged-in user's own view fresh (e.g. their name changed).
-    setCurrentUser((cu) => (cu && String(cu.id) === String(id) ? u : cu))
+    // MERGE karte hain, replace nahi: server sirf badle hue fields lauta de
+    // (bina `role` ke) to poora app blank ho jaata tha — role null hote hi
+    // koi bhi page render nahi hota.
+    setCurrentUser((cu) => (cu && String(cu.id) === String(id) ? { ...cu, ...u } : cu))
     return u
   }, [])
 

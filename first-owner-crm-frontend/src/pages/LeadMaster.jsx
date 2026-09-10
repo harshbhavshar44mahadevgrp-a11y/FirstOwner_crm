@@ -156,9 +156,15 @@ export default function LeadMaster() {
 
   const selected = rows.find((l) => l.id === selectedId) || null
 
+  // Employee ko sirf apni assign ki hui leads dikhti hain; admin/super-admin ko sab
+  const myRows = useMemo(
+    () => (canAssign ? rows : rows.filter((l) => [l.assignedTo, l.leadBy].some((n) => n && n === meName))),
+    [rows, canAssign, meName]
+  )
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return rows.filter((l) => {
+    return myRows.filter((l) => {
       if (q && !(`${l.name} ${l.mobile} ${l.service} ${l.leadBy}`.toLowerCase().includes(q))) return false
       if (filters.leadDate && l.leadDate !== filters.leadDate) return false
       if (filters.service && l.service !== filters.service) return false
@@ -167,7 +173,7 @@ export default function LeadMaster() {
       if (filters.status && l.status !== filters.status) return false
       return true
     })
-  }, [rows, search, filters])
+  }, [myRows, search, filters])
 
   useEffect(() => {
     setExporter(() => exportCSV('first-owner-leads', filtered, EXPORT_COLS))
@@ -249,7 +255,7 @@ export default function LeadMaster() {
       </motion.div>
 
       {/* Filters */}
-      <LeadFilters filters={filters} setFilters={setFilters} shown={filtered.length} total={rows.length} />
+      <LeadFilters filters={filters} setFilters={setFilters} shown={filtered.length} total={myRows.length} />
 
       {/* Server status */}
       {rowsLoading && (

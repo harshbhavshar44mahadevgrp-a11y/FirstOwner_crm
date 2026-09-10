@@ -98,8 +98,8 @@ export default function FormModal({ open, title, subtitle, fields = [], initial 
                           className="field rounded-xl px-3 py-2.5 text-[13.5px] font-semibold text-slate-100"
                         />
                       ) : f.type === 'textarea' ? (
-                        <div className="field rounded-xl px-3 py-2.5">
-                          <textarea rows={3} value={values[f.key] ?? ''} onChange={set(f.key)} placeholder={f.placeholder}
+                        <div className={`field rounded-xl px-3 py-2.5 ${f.readOnly ? 'opacity-80 bg-slate-800/80' : ''}`}>
+                          <textarea rows={f.rows || 3} value={values[f.key] ?? ''} onChange={set(f.key)} placeholder={f.placeholder} readOnly={f.readOnly}
                             className="w-full resize-none bg-transparent text-[13.5px] font-semibold text-slate-100 placeholder:text-slate-500 focus:outline-none" />
                         </div>
                       ) : (
@@ -115,6 +115,8 @@ export default function FormModal({ open, title, subtitle, fields = [], initial 
                             data-1p-ignore="true"
                             readOnly={f.readOnly}
                             disabled={f.disabled}
+                            min={f.min}
+                            max={f.max}
                             className={`w-full bg-transparent text-[13.5px] font-semibold text-slate-100 placeholder:text-slate-500 focus:outline-none ${f.readOnly || f.disabled ? 'cursor-not-allowed' : ''}`}
                           />
                         </div>
