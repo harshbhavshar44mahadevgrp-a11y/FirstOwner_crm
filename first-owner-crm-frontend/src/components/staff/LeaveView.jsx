@@ -5,15 +5,15 @@ import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import FormModal from '../ui/FormModal'
 import { Toolbar, Avatar, Pill, ActionBtn, approvalTone } from './ui'
-import { employees } from '../../data/staff'
+import { useCrmCollection } from '../../lib/useCrmCollection'
 import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 import { useOwnScope } from '../../lib/useOwnScope'
 import { useRequests } from '../../context/Requests'
+import { useAuth } from '../../context/Auth'
 
 const GRID = 'grid-cols-[1.5fr_1.1fr_1fr_1fr_0.6fr_1.7fr_1fr_1.5fr]'
 
-const EMP_NAMES = employees.map((e) => e.name)
 const LEAVE_TYPES = ['Half Day', 'Sick Leave']
 const leaveTypeTone = { 'Half Day': 'amber', 'Sick Leave': 'rose' }
 
@@ -32,7 +32,7 @@ const minLeaveDate = () => {
 }
 
 const LEAVE_FIELDS = [
-  { key: 'emp', label: 'Employee', type: 'select', options: EMP_NAMES, icon: User },
+  { key: 'emp', label: 'Employee', type: 'select', options: [], icon: User },
   { key: 'type', label: 'Leave Type', type: 'select', options: LEAVE_TYPES },
   { key: 'from', label: 'From', type: 'date', icon: CalendarArrowDown },
   { key: 'to', label: 'To', type: 'date', icon: CalendarArrowUp },
@@ -59,19 +59,37 @@ const dateCell = (Icon, v) => (
 export default function LeaveView() {
   const { toast, setExporter } = useCrmUI()
   const { leaves: allRows, addLeave, setLeaveStatus } = useRequests()
+  // Employee list live CRM se — pehle ye ek khali seed array par chal rahi thi,
+  // isliye admin ko dropdown me "Koi option nahi" dikhta tha.
+  const { rows: staffRows = [] } = useCrmCollection('staff', [])
+  const { rows: userRows = [] } = useCrmCollection('users', [])
+  const { currentUser } = useAuth()
   // Employee ko sirf apni leave applications dikhti hain
   const scope = useOwnScope()
   const data = useMemo(() => scope(allRows), [scope, allRows])
   // Employee apne hi naam par entry bana sakta hai — dropdown lock
   // Employee: naam lock + 48h se pehle ki date pick hi na ho paaye.
   // Admin / super-admin backdated entry kar sakte hain (audit corrections).
+  const empNames = useMemo(() => {
+    const seen = new Map()
+    const push = (n) => {
+      const name = String(n || '').trim()
+      if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name)
+    }
+    staffRows.forEach((r) => push(r?.name))
+    userRows.forEach((r) => push(r?.name || r?.username))
+    // Khud ka naam bhi — admin apni leave bhi to daal sakta hai.
+    push(currentUser?.name || currentUser?.username)
+    return [...seen.values()].sort((a, b) => a.localeCompare(b))
+  }, [staffRows, userRows, currentUser])
+
   const formFields = useMemo(() => (scope.isOwnOnly
     ? LEAVE_FIELDS.map((f) => {
         if (f.key === 'emp') return { ...f, options: [scope.name] }
         if (f.key === 'from' || f.key === 'to') return { ...f, min: minLeaveDate() }
         return f
       })
-    : LEAVE_FIELDS), [scope])
+    : LEAVE_FIELDS.map((f) => (f.key === 'emp' ? { ...f, options: empNames } : f))), [scope, empNames])
   const formInitial = useMemo(() => ({ ...{ type: 'Half Day', days: 1 }, ...(scope.lockedEmp ? { emp: scope.lockedEmp } : {}) }), [scope])
   const [search, setSearch] = useState('')
   const [addOpen, setAddOpen] = useState(false)
