@@ -151,6 +151,7 @@ export default function LeadDetails({ lead, onClose, onStage }) {
                 {/* Notes */}
                 <Section title="Notes" delay={0.2}>
                   <Field label="Notes" full>{val(lead.notes)}</Field>
+                  {canSeeTime && <Field label="Employee Notes" full>{val(lead.employeeNotes)}</Field>}
                 </Section>
               </div>
             </div>

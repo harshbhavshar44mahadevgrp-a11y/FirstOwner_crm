@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { motion } from 'motion/react'
 import { Search, Plus, MessageSquareText, Users2, User, Phone, MapPin, CalendarClock, Upload } from 'lucide-react'
 import LeadFilters from '../components/leads/LeadFilters'
@@ -25,6 +25,7 @@ const LEAD_FIELDS = [
   { key: 'leadBy', label: 'Lead By', type: 'select', options: EMPLOYEES },
   { key: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS },
   { key: 'notes', label: 'Notes', type: 'textarea', full: true },
+  { key: 'employeeNotes', label: 'Employee Notes (sirf Admin dekh sakte hain)', type: 'textarea', full: true, placeholder: 'Client se baat ka apna note…' },
 ]
 
 const EXPORT_COLS = [
@@ -52,6 +53,19 @@ export default function LeadMaster() {
     () => [...new Set(staffRows.map((e) => e.name).filter(Boolean))],
     [staffRows]
   )
+  // Lead By ka dropdown asli staff roster se bhare — EMPLOYEES me sirf
+  // 'Super Admin' pada tha, isliye kisi aur ka naam chuna hi nahi ja sakta tha.
+  // Lead ka maujooda value bhi rakho, warna Meta campaign wale naam gayab ho jaate.
+  const leadFieldsFor = useCallback((lead) => {
+    const roster = [...new Set([
+      ...assignees,
+      ...(meName ? [meName] : []),
+      ...(lead?.leadBy ? [lead.leadBy] : []),
+      ...EMPLOYEES,
+    ].filter(Boolean))]
+    return LEAD_FIELDS.map((f) => (f.key === 'leadBy' ? { ...f, options: roster } : f))
+  }, [assignees, meName])
+
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState(null)
   const [quoteLead, setQuoteLead] = useState(null)
@@ -298,7 +312,7 @@ export default function LeadMaster() {
         open={addOpen}
         title="Add New Lead"
         subtitle="Create a fresh inquiry in the pipeline"
-        fields={canAssign ? LEAD_FIELDS : LEAD_FIELDS.map((f) => (f.key === 'leadBy' ? { ...f, options: [meName] } : f))}
+        fields={canAssign ? leadFieldsFor(null) : LEAD_FIELDS.map((f) => (f.key === 'leadBy' ? { ...f, options: [meName] } : f))}
         initial={{ leadDate: todayISO(), status: 'Warm', ...(meName ? { leadBy: meName } : {}) }}
         saveLabel="Add Lead"
         onSave={handleAdd}
@@ -310,7 +324,7 @@ export default function LeadMaster() {
         open={!!editLead}
         title={`Edit Lead — ${editLead?.name || ''}`}
         subtitle="Update inquiry details"
-        fields={LEAD_FIELDS}
+        fields={leadFieldsFor(editLead)}
         initial={editLead || {}}
         saveLabel="Save Changes"
         onSave={handleEditSave}
