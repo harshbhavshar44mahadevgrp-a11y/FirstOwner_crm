@@ -40,6 +40,7 @@ import SystemHealth from './pages/SystemHealth'
 import UserManagement from './pages/UserManagement'
 import WhatsAppButton from './components/WhatsAppButton'
 import ErrorBoundary from './components/ErrorBoundary'
+import FollowUpReminder from './components/leads/FollowUpReminder'
 import IntroOverlay from './components/IntroOverlay'
 import { navMain, navGroups } from './data/mockData'
 import { useEffect } from 'react'
@@ -213,6 +214,9 @@ export default function App() {
       </div>
 
       {active !== 'whatsapp-agent' && <WhatsAppButton />}
+
+      {/* Lead ka follow-up time aate hi pop-up — page koi bhi khula ho. */}
+      <FollowUpReminder />
     </div>
   )
 }
