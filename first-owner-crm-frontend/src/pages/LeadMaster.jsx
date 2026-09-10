@@ -21,10 +21,9 @@ const LEAD_FIELDS = [
   { key: 'service', label: 'Service / Requirement', type: 'select', options: SERVICES, icon: MapPin },
   { key: 'leadDate', label: 'Lead Date', type: 'date', icon: CalendarClock },
   { key: 'followUp', label: 'Follow-up Date', type: 'date', icon: CalendarClock },
+  { key: 'followUpTime', label: 'Meeting Time', type: 'time', icon: CalendarClock },
   { key: 'leadBy', label: 'Lead By', type: 'select', options: EMPLOYEES },
   { key: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS },
-  { key: 'persons', label: 'No. of Persons', type: 'number' },
-  { key: 'deliveryMode', label: 'Delivery Mode' },
   { key: 'notes', label: 'Notes', type: 'textarea', full: true },
 ]
 

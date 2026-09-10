@@ -4,6 +4,7 @@ import {
 } from 'lucide-react'
 import StageSelect from './StageSelect'
 import AssignSelect from './AssignSelect'
+import { useAuth } from '../../context/Auth'
 
 const COLS =
   'grid-cols-[1.25fr_1fr_1.35fr_1fr_170px_1.15fr_150px_1.7fr]'
@@ -65,7 +66,7 @@ function ActionButton({ icon: Icon, label, tone, onClick }) {
   )
 }
 
-function LeadRow({ lead, index, onStage, onView, onQuote, onEdit, onDelete, onShare, onChat, onAssign, assignees }) {
+function LeadRow({ lead, index, onStage, onView, onQuote, onEdit, onDelete, onShare, onChat, onAssign, assignees, canSeeTime }) {
   const src = String(lead.source || '')
   const leadByLabel = lead.leadBy || (src.startsWith('Meta · ') ? src.slice(7) : '')
   return (
@@ -116,10 +117,15 @@ function LeadRow({ lead, index, onStage, onView, onQuote, onEdit, onDelete, onSh
           </span>
         </div>
 
-        {/* Follow-up */}
+        {/* Follow-up — meeting time sirf admin / super admin dekh paate hain */}
         <div className="flex items-center gap-1.5 text-slate-600" role="cell">
-          <CalendarClock size={13} className="text-brand-500" />
-          <span className="tnum text-[12.5px] font-semibold">{lead.followUp}</span>
+          <CalendarClock size={13} className="shrink-0 text-brand-500" />
+          <div className="min-w-0">
+            <span className="tnum block text-[12.5px] font-semibold">{lead.followUp}</span>
+            {canSeeTime && lead.followUpTime && (
+              <span className="tnum block text-[11px] font-bold text-brand-600">{String(lead.followUpTime).slice(0, 5)}</span>
+            )}
+          </div>
         </div>
 
         {/* Stage */}
@@ -161,6 +167,9 @@ function LeadRow({ lead, index, onStage, onView, onQuote, onEdit, onDelete, onSh
 }
 
 export default function LeadTable({ leads, onStage, onView, onQuote, onEdit, onDelete, onShare, onChat, onAssign, assignees }) {
+  const { roleId } = useAuth()
+  const canSeeTime = roleId === 'super-admin' || roleId === 'admin'
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 24 }}
@@ -187,7 +196,7 @@ export default function LeadTable({ leads, onStage, onView, onQuote, onEdit, onD
             <AnimatePresence mode="popLayout">
               {leads.length > 0 ? (
                 leads.map((lead, i) => (
-                  <LeadRow key={lead.id} lead={lead} index={i} onStage={onStage} onView={onView} onQuote={onQuote} onEdit={onEdit} onDelete={onDelete} onShare={onShare} onChat={onChat} onAssign={onAssign} assignees={assignees} />
+                  <LeadRow key={lead.id} lead={lead} index={i} onStage={onStage} onView={onView} onQuote={onQuote} onEdit={onEdit} onDelete={onDelete} onShare={onShare} onChat={onChat} onAssign={onAssign} assignees={assignees} canSeeTime={canSeeTime} />
                 ))
               ) : (
                 <motion.div

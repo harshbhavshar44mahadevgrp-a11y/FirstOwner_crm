@@ -3,6 +3,7 @@ import { X, Phone } from 'lucide-react'
 import StageSelect from './StageSelect'
 import { STAGES } from '../../data/leads'
 import { formatINR } from '../../lib/format'
+import { useAuth } from '../../context/Auth'
 
 const val = (v) => (v === 0 ? '0' : v ? v : '—')
 const money = (v) => `₹${formatINR(v || 0)}`
@@ -43,6 +44,8 @@ function Stat({ label, value }) {
 }
 
 export default function LeadDetails({ lead, onClose, onStage }) {
+  const { roleId } = useAuth()
+  const canSeeTime = roleId === 'super-admin' || roleId === 'admin'
   const stageLabel = STAGES.find((s) => s.id === lead?.stage)?.label || 'New Lead'
 
   return (
@@ -123,8 +126,6 @@ export default function LeadDetails({ lead, onClose, onStage }) {
                     <Field label="Registration No">{val(lead.registrationNo)}</Field>
                     <Field label="Interested Service"><span className="text-teal-800">{val(lead.service)}</span></Field>
                     <Field label="Service Date">{val(lead.startDate)}</Field>
-                    <Field label="Delivery Mode">{val(lead.deliveryMode)}</Field>
-                    <Field label="No. of Persons">{val(lead.persons)}</Field>
                     <Field label="Package Total">{money(lead.packageTotal)}</Field>
                     <Field label="Source">{val(lead.source)}</Field>
                   </div>
@@ -140,7 +141,7 @@ export default function LeadDetails({ lead, onClose, onStage }) {
                       </div>
                     </div>
                     <Field label="Follow-up Date">{val(lead.followUp)}</Field>
-                    <Field label="Time"><span className="tnum">{val(lead.followUpTime)}</span></Field>
+                    {canSeeTime && <Field label="Meeting Time"><span className="tnum">{val(lead.followUpTime)}</span></Field>}
                     <Field label="Lead By"><span className="capitalize">{val(lead.leadBy)}</span></Field>
                     <Field label="Assigned To"><span className="capitalize">{val(lead.assignedTo)}</span></Field>
                     <Field label="Updated By"><span className="capitalize">{val(lead.updatedBy)}</span></Field>
