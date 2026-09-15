@@ -4,18 +4,18 @@ import { motion, AnimatePresence } from 'motion/react'
 import { ChevronDown, Check } from 'lucide-react'
 import { STAGES } from '../../data/leads'
 import { accentMap } from '../../lib/format'
+import { placeMenu } from '../../lib/placeMenu'
 
 export default function StageSelect({ value, onChange }) {
   const [open, setOpen] = useState(false)
-  const [coords, setCoords] = useState({ top: 0, left: 0, width: 180 })
+  const [coords, setCoords] = useState(null)
   const btnRef = useRef(null)
   const menuRef = useRef(null)
   const current = STAGES.find((s) => s.id === value) || STAGES[0]
   const a = accentMap[current.accent] || accentMap.indigo
 
   const place = useCallback(() => {
-    const r = btnRef.current?.getBoundingClientRect()
-    if (r) setCoords({ top: r.bottom + 8, left: r.left, width: Math.max(180, r.width) })
+    setCoords(placeMenu(btnRef.current, { minWidth: 180, itemCount: STAGES.length }))
   }, [])
 
   const toggle = () => {
@@ -62,15 +62,20 @@ export default function StageSelect({ value, onChange }) {
 
       {createPortal(
         <AnimatePresence>
-          {open && (
+          {open && coords && (
             <motion.ul
               ref={menuRef}
-              initial={{ opacity: 0, y: -8, scale: 0.96 }}
+              initial={{ opacity: 0, y: coords.flip ? 8 : -8, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.96 }}
+              exit={{ opacity: 0, y: coords.flip ? 8 : -8, scale: 0.96 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              style={{ position: 'fixed', top: coords.top, left: coords.left, width: coords.width, transformOrigin: 'top' }}
-              className="z-[999] overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 p-1.5 shadow-2xl backdrop-blur-xl"
+              style={{
+                position: 'fixed',
+                top: coords.top, bottom: coords.bottom, left: coords.left,
+                width: coords.width, maxHeight: coords.maxHeight,
+                transformOrigin: coords.flip ? 'bottom' : 'top',
+              }}
+              className="scroll-area z-[999] overflow-y-auto rounded-2xl border border-slate-200/80 bg-white/95 p-1.5 shadow-2xl backdrop-blur-xl"
             >
               {STAGES.map((s, i) => {
                 const sa = accentMap[s.accent] || accentMap.indigo

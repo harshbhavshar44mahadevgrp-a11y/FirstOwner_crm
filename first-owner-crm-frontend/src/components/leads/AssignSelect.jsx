@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom'
+import { placeMenu } from '../../lib/placeMenu'
 import { motion, AnimatePresence } from 'motion/react'
 import { ChevronDown, Check, Search, UserRound } from 'lucide-react'
 import { EMPLOYEES } from '../../data/leads'
@@ -15,13 +16,12 @@ const gradFor = (name) => GRADS[(String(name || '?').charCodeAt(0) || 0) % GRADS
 export default function AssignSelect({ value, onChange, assignees }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
-  const [coords, setCoords] = useState({ top: 0, left: 0, width: 220 })
+  const [coords, setCoords] = useState(null)
   const btnRef = useRef(null)
   const menuRef = useRef(null)
 
   const place = useCallback(() => {
-    const r = btnRef.current?.getBoundingClientRect()
-    if (r) setCoords({ top: r.bottom + 8, left: r.left, width: Math.max(220, r.width) })
+    setCoords(placeMenu(btnRef.current, { minWidth: 220, itemCount: 8, maxHeight: 340 }))
   }, [])
 
   const toggle = () => {
@@ -77,15 +77,20 @@ export default function AssignSelect({ value, onChange, assignees }) {
 
       {createPortal(
         <AnimatePresence>
-          {open && (
+          {open && coords && (
             <motion.div
               ref={menuRef}
-              initial={{ opacity: 0, y: -8, scale: 0.96 }}
+              initial={{ opacity: 0, y: coords.flip ? 8 : -8, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.96 }}
+              exit={{ opacity: 0, y: coords.flip ? 8 : -8, scale: 0.96 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              style={{ position: 'fixed', top: coords.top, left: coords.left, width: coords.width, transformOrigin: 'top' }}
-              className="z-[999] overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-2xl backdrop-blur-xl"
+              style={{
+                position: 'fixed',
+                top: coords.top, bottom: coords.bottom, left: coords.left,
+                width: coords.width, maxHeight: coords.maxHeight,
+                transformOrigin: coords.flip ? 'bottom' : 'top',
+              }}
+              className="z-[999] flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-2xl backdrop-blur-xl"
             >
               <div className="flex items-center gap-2 border-b border-slate-200/70 px-3 py-2">
                 <Search size={14} className="text-slate-400" />
@@ -95,7 +100,7 @@ export default function AssignSelect({ value, onChange, assignees }) {
                   className="w-full bg-transparent text-[12.5px] font-medium text-slate-700 placeholder:text-slate-400 focus:outline-none"
                 />
               </div>
-              <ul className="scroll-area max-h-56 overflow-y-auto p-1.5">
+              <ul className="scroll-area min-h-0 flex-1 overflow-y-auto p-1.5">
                 {list.length > 0 ? list.map((name, i) => {
                   const active = name === value
                   return (
