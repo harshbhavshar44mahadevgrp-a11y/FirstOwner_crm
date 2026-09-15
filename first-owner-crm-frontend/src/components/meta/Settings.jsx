@@ -187,7 +187,7 @@ export default function Settings({ account, setAccount, connected, setConnected 
       </Card>
 
       {/* Wallet / billing settings */}
-      <Card icon={Wallet} title="Wallet &amp; Billing Values" subtitle="Manual values — jab tak live sync na ho tab tak ye numbers dikhte hain" grad="from-cyan-500 to-sky-500">
+      <Card icon={Wallet} title="Wallet &amp; Billing Values" subtitle="Prepaid account ka wallet balance Meta API nahi deta — Wallet Balance yahan khud bharna padta hai" grad="from-cyan-500 to-sky-500">
         <div className="grid gap-3.5 sm:grid-cols-3">
           {[
             { k: 'balance', label: 'Wallet Balance' },

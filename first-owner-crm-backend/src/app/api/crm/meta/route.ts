@@ -154,7 +154,7 @@ export async function GET(req: NextRequest) {
     if (resource === "insights") {
       if (!token || !id) return withCors(req, NextResponse.json({ ok: true, connected: false, error: "Meta token missing or unreadable — reconnect in Settings" }));
       const [acct, ins] = await Promise.all([
-        graph(`/${id}`, token, { fields: "name,currency,account_status,amount_spent,balance,spend_cap" }),
+        graph(`/${id}`, token, { fields: "name,currency,account_status,amount_spent,balance,spend_cap,is_prepay_account" }),
         graph(`/${id}/insights`, token, {
           fields: "spend,reach,impressions,clicks,ctr,cpc,actions",
           date_preset: "this_month",
@@ -173,8 +173,12 @@ export async function GET(req: NextRequest) {
           ctr: Number(row.ctr) || 0,
           cpc: Number(row.cpc) || 0,
           leads: leadsFrom(row.actions),
-          balance: money(acct.balance),
-          spendCap: money(acct.spend_cap),
+          // Meta ka "balance" prepaid wallet nahi, bill amount due hai — prepaid
+          // account ke available funds Graph API deta hi nahi. Isliye prepaid par
+          // Settings me bhara hua manual balance dikhate hain.
+          balance: acct.is_prepay_account ? acc.balance : (money(acct.balance) || acc.balance),
+          spendCap: money(acct.spend_cap) || acc.spendCap,
+          isPrepay: Boolean(acct.is_prepay_account),
         },
       }));
     }
