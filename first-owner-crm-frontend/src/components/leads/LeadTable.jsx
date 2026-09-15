@@ -6,8 +6,10 @@ import StageSelect from './StageSelect'
 import AssignSelect from './AssignSelect'
 import { useAuth } from '../../context/Auth'
 
+// minmax(0,…) zaroori hai — warna `fr` track ka min-width auto hota hai aur lamba
+// naam column ko chauda kar deta hai, jisse har row ka alignment alag ho jata hai.
 const COLS =
-  'grid-cols-[1.25fr_1fr_1.35fr_1fr_170px_1.15fr_150px_1.7fr]'
+  'grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)_170px_minmax(0,1.15fr)_150px_minmax(0,1.7fr)]'
 
 const AVATAR_GRADS = [
   'from-indigo-500 to-violet-500',
@@ -105,20 +107,20 @@ function LeadRow({ lead, index, onStage, onView, onQuote, onEdit, onDelete, onSh
         </div>
 
         {/* Mobile */}
-        <div className="flex items-center gap-1.5 text-slate-600" role="cell">
-          <Phone size={13} className="text-slate-400" />
-          <span className="tnum text-[13px] font-semibold">{lead.mobile}</span>
+        <div className="flex min-w-0 items-center gap-1.5 text-slate-600" role="cell">
+          <Phone size={13} className="shrink-0 text-slate-400" />
+          <span className="tnum truncate text-[13px] font-semibold">{lead.mobile}</span>
         </div>
 
         {/* Service */}
-        <div role="cell">
-          <span className="inline-block rounded-lg bg-gradient-to-r from-brand-500/10 to-accent-500/10 px-2.5 py-1 text-[12px] font-semibold text-slate-700">
+        <div className="min-w-0" role="cell">
+          <span className="block truncate rounded-lg bg-gradient-to-r from-brand-500/10 to-accent-500/10 px-2.5 py-1 text-[12px] font-semibold text-slate-700" title={lead.service}>
             {lead.service}
           </span>
         </div>
 
         {/* Follow-up — meeting time sirf admin / super admin dekh paate hain */}
-        <div className="flex items-center gap-1.5 text-slate-600" role="cell">
+        <div className="flex min-w-0 items-center gap-1.5 text-slate-600" role="cell">
           <CalendarClock size={13} className="shrink-0 text-brand-500" />
           <div className="min-w-0">
             <span className="tnum block text-[12.5px] font-semibold">{lead.followUp}</span>
@@ -166,6 +168,69 @@ function LeadRow({ lead, index, onStage, onView, onQuote, onEdit, onDelete, onSh
   )
 }
 
+/* Phone par grid ki jagah card — 1200px wali table mobile me na scroll hoti thi
+   na buttons tap ho paate the. */
+function LeadCard({ lead, onStage, onView, onQuote, onEdit, onDelete, onShare, onChat, onAssign, assignees, canSeeTime }) {
+  const src = String(lead.source || '')
+  const leadByLabel = lead.leadBy || (src.startsWith('Meta · ') ? src.slice(7) : '')
+  return (
+    <div className="rounded-2xl border border-white/60 bg-white/55 p-3.5 shadow-sm">
+      <div className="flex items-start gap-2.5">
+        <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br ${gradFor(lead.name)} text-[13px] font-bold text-white shadow-sm`}>
+          {String(lead.name || '?').charAt(0).toUpperCase()}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[14px] font-bold capitalize text-slate-800">{lead.name}</p>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className={`rounded-full px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide ${statusStyle[lead.status]}`}>
+              {lead.status}
+            </span>
+            <a href={`tel:${lead.mobile}`} className="tnum text-[12.5px] font-semibold text-slate-600">{lead.mobile}</a>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[12px] text-slate-600">
+        <span className="rounded-lg bg-gradient-to-r from-brand-500/10 to-accent-500/10 px-2 py-1 font-semibold text-slate-700">{lead.service}</span>
+        <span className="flex items-center gap-1 font-semibold">
+          <CalendarClock size={12} className="text-brand-500" />
+          <span className="tnum">{lead.followUp}{canSeeTime && lead.followUpTime ? ` · ${String(lead.followUpTime).slice(0, 5)}` : ''}</span>
+        </span>
+      </div>
+
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <StageSelect value={lead.stage} onChange={(v) => onStage(lead.id, v)} />
+        {onAssign ? (
+          <AssignSelect value={leadByLabel} assignees={assignees} onChange={(name) => onAssign(lead.id, name)} />
+        ) : (
+          leadByLabel && <span className="truncate text-[12.5px] font-semibold capitalize text-slate-600">{leadByLabel}</span>
+        )}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-900/5 pt-2.5">
+        <WAButton variant="filled" icon={Share2} label="Share" onClick={() => onShare?.(lead)} />
+        <WAButton variant="outline" icon={MessageCircle} label="Chat" onClick={() => onChat?.(lead)} />
+        <ActionButton icon={Eye} label="View" tone="view" onClick={() => onView?.(lead)} />
+        <ActionButton icon={Pencil} label="Edit" tone="edit" onClick={() => onEdit?.(lead)} />
+        <ActionButton icon={FileText} label="Quote" tone="quote" onClick={() => onQuote?.(lead)} />
+        <ActionButton icon={Trash2} label="Delete" tone="delete" onClick={() => onDelete?.(lead)} />
+      </div>
+    </div>
+  )
+}
+
+function EmptyState() {
+  return (
+    <div className="flex flex-col items-center gap-3 py-16 text-center">
+      <div className="grid h-16 w-16 place-items-center rounded-3xl bg-slate-500/10 text-slate-400">
+        <Inbox size={30} />
+      </div>
+      <p className="text-[15px] font-bold text-slate-600">No leads match these filters</p>
+      <p className="text-[13px] text-slate-400">Try clearing the filters to see all leads.</p>
+    </div>
+  )
+}
+
 export default function LeadTable({ leads, onStage, onView, onQuote, onEdit, onDelete, onShare, onChat, onAssign, assignees }) {
   const { roleId } = useAuth()
   const canSeeTime = roleId === 'super-admin' || roleId === 'admin'
@@ -177,10 +242,24 @@ export default function LeadTable({ leads, onStage, onView, onQuote, onEdit, onD
       transition={{ duration: 0.55, delay: 0.12 }}
       className="glass-strong glass-sheen depth-2 overflow-hidden rounded-3xl"
     >
-      <div className="scroll-area overflow-x-auto">
+      {/* Mobile / tablet — cards */}
+      <div className="space-y-2.5 p-2.5 lg:hidden">
+        {leads.length > 0 ? (
+          leads.map((lead) => (
+            <LeadCard key={lead.id} lead={lead} onStage={onStage} onView={onView} onQuote={onQuote} onEdit={onEdit} onDelete={onDelete} onShare={onShare} onChat={onChat} onAssign={onAssign} assignees={assignees} canSeeTime={canSeeTime} />
+          ))
+        ) : (
+          <EmptyState />
+        )}
+      </div>
+
+      {/* Desktop — table */}
+      <div className="scroll-area hidden overflow-x-auto lg:block">
         <div className="min-w-[1200px]">
           {/* Header */}
-          <div className={`${COLS} sticky top-0 z-10 grid items-center gap-3 border-b border-white/50 bg-white/50 px-4 py-3.5 text-[11px] font-bold uppercase tracking-wide text-slate-500 backdrop-blur`}>
+          {/* px-[26px] = rows wrapper ka p-2.5 + row ka px-4 — tabhi header cell
+              aur row cell ek line me aate hain */}
+          <div className={`${COLS} sticky top-0 z-10 grid items-center gap-3 border-b border-white/50 bg-white/50 px-[26px] py-3.5 text-[11px] font-bold uppercase tracking-wide text-slate-500 backdrop-blur`}>
             <span>Customer Name</span>
             <span>Mobile</span>
             <span>Interested Service</span>
@@ -199,17 +278,7 @@ export default function LeadTable({ leads, onStage, onView, onQuote, onEdit, onD
                   <LeadRow key={lead.id} lead={lead} index={i} onStage={onStage} onView={onView} onQuote={onQuote} onEdit={onEdit} onDelete={onDelete} onShare={onShare} onChat={onChat} onAssign={onAssign} assignees={assignees} canSeeTime={canSeeTime} />
                 ))
               ) : (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="flex flex-col items-center gap-3 py-16 text-center"
-                >
-                  <div className="grid h-16 w-16 place-items-center rounded-3xl bg-slate-500/10 text-slate-400">
-                    <Inbox size={30} />
-                  </div>
-                  <p className="text-[15px] font-bold text-slate-600">No leads match these filters</p>
-                  <p className="text-[13px] text-slate-400">Try clearing the filters to see all leads.</p>
-                </motion.div>
+                <EmptyState />
               )}
             </AnimatePresence>
           </div>

@@ -27,7 +27,8 @@ export function placeMenu(el, { minWidth = 180, itemCount = 6, maxHeight = 300 }
   const flip = below < needed && above > below
   const space = flip ? above : below
 
-  const width = Math.max(minWidth, r.width)
+  // Choti screen par minWidth bhi chauda pad sakta hai — viewport se clamp.
+  const width = Math.min(Math.max(minWidth, r.width), window.innerWidth - EDGE * 2)
   return {
     flip,
     width,

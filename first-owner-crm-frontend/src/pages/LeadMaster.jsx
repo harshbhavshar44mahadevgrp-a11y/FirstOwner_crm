@@ -199,7 +199,7 @@ export default function LeadMaster() {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, y: -12 }}
       transition={{ duration: 0.4 }}
-      className="space-y-5 px-6 pb-12"
+      className="space-y-5 px-3 pb-12 sm:px-6"
     >
       {/* Page heading */}
       <motion.div
