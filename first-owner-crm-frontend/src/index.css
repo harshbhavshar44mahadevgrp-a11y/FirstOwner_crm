@@ -551,3 +551,48 @@ tr.row-accent:hover > td:first-child::before { opacity: 1; }
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ============================================================
+   BATMAN MODE — sirf Super Admin. Class <html> pe BatmanTheme.jsx lagata hai.
+   Rang applyToApp() se aate hain; yahan sirf wo cheezein jo CSS-only hain.
+   ============================================================ */
+.batman {
+  --sidebar-bg: #08080a;
+  --bg-1: #0a0a0c;
+  --bg-2: #101013;
+  --bg-3: #17171b;
+  --glass-bg: rgba(14, 14, 17, 0.92);
+  --glass-bg-strong: rgba(20, 20, 24, 0.97);
+  --glass-border: rgba(245, 197, 24, 0.22);   /* sona kinara */
+  --text-strong: #f2f2f0;
+  --text-muted: #a8a8a4;
+}
+/* Bat-signal glow — buttons/cards ke peela accent ko halka chamka deta hai */
+.batman ::selection { background: #f5c518; color: #0a0a0c; }
+
+/* Udta hua bat. pointer-events none — click ke raaste me nahi aata. */
+.bat-fly {
+  position: fixed;
+  left: -14vw;
+  z-index: 9999;
+  pointer-events: none;
+  animation: bat-cross 1.15s linear forwards;
+  filter: drop-shadow(0 0 10px rgba(245, 197, 24, 0.45));
+}
+.bat-fly svg { animation: bat-flap 0.16s ease-in-out infinite; }
+
+@keyframes bat-cross {
+  from { transform: translateX(0) rotate(-4deg); opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  to   { transform: translateX(128vw) rotate(4deg); opacity: 0; }
+}
+@keyframes bat-flap {
+  0%, 100% { transform: scaleY(1); }
+  50%      { transform: scaleY(0.62); }
+}
+
+/* Jinko animation se dikkat hoti hai — bat chupchaap nikal jaye */
+@media (prefers-reduced-motion: reduce) {
+  .bat-fly { display: none; }
+}

@@ -42,6 +42,7 @@ import WhatsAppButton from './components/WhatsAppButton'
 import ErrorBoundary from './components/ErrorBoundary'
 import FollowUpReminder from './components/leads/FollowUpReminder'
 import IntroOverlay from './components/IntroOverlay'
+import BatmanTheme from './components/BatmanTheme'
 import { navMain, navGroups } from './data/mockData'
 import { useEffect } from 'react'
 
@@ -168,6 +169,9 @@ export default function App() {
   return (
     <div className="flex h-[100dvh] w-full overflow-hidden">
       <div className="app-bg" />
+
+      {/* Batman mode — andar khud check karta hai ki role super-admin hai ya nahi */}
+      <BatmanTheme />
 
       <IntroOverlay isOpen={showIntro} onClose={() => setShowIntro(false)} />
 
