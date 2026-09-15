@@ -3,7 +3,7 @@ import { ROLES, roleCanAccess, roleCanAccessTab, filterTabsForRole } from '../da
 import { clearOnceFlags } from '../lib/oncePerLogin'
 import { apiList } from '../lib/crmApi'
 import {
-  apiLogin, apiLogout, apiListUsers, apiSeedUsers, apiCreateUser, apiUpdateUser, apiDeleteUser,
+  apiLogin, apiVerifyOtp, apiLogout, apiListUsers, apiSeedUsers, apiCreateUser, apiUpdateUser, apiDeleteUser,
 } from '../lib/authApi'
 // [NEW] Face / Fingerprint login — asli verify device ke security chip me hota hai.
 import { loginWithPasskey } from '../lib/passkeyApi'
@@ -59,17 +59,35 @@ export function AuthProvider({ children }) {
     return () => { cancelled = true }
   }, [refreshUsers])
 
+  // Andar le jaane ka ek hi rasta — dono step isi se guzarte hain.
+  const enter = useCallback((u) => {
+    setCurrentUser(u)
+    try { localStorage.setItem(SESSION_KEY, String(u.id)) } catch { /* ignore */ }
+    refreshUsers()
+  }, [refreshUsers])
+
+  /* Step 1 — password. Sahi hua to server mobile par code bhejta hai aur yahan
+   * sirf `needsOtp` aata hai; CRM abhi bhi band hai. */
   const login = useCallback(async (username, password) => {
     try {
-      const u = await apiLogin(username, password)
-      setCurrentUser(u)
-      try { localStorage.setItem(SESSION_KEY, String(u.id)) } catch { /* ignore */ }
-      refreshUsers()
+      const r = await apiLogin(username, password)
+      if (r?.needsOtp) return { ok: true, needsOtp: true, challengeId: r.challengeId, masked: r.masked }
+      enter(r.user)
       return { ok: true }
     } catch (e) {
       return { ok: false, error: e.message || 'Login nahi ho paya' }
     }
-  }, [refreshUsers])
+  }, [enter])
+
+  /* Step 2 — mobile par aaya code. Yahi session banata hai. */
+  const verifyLoginOtp = useCallback(async (challengeId, code) => {
+    try {
+      enter(await apiVerifyOtp(challengeId, code))
+      return { ok: true }
+    } catch (e) {
+      return { ok: false, error: e.message || 'Code verify nahi hua' }
+    }
+  }, [enter])
 
   /* [NEW] Face / Fingerprint se login — username-password kuch nahi.
    * Device Windows Hello / Face ID se employee ko pehchanta hai aur server ka
@@ -212,6 +230,7 @@ export function AuthProvider({ children }) {
     ready,
     authError,
     login,
+    verifyLoginOtp,         // [NEW] login ka doosra step — mobile ka code
     loginPasskey,           // [NEW] Face / Fingerprint login
     logout,
     addUser,
@@ -224,7 +243,7 @@ export function AuthProvider({ children }) {
     // step, Staff Management ke tab, Special Group ke tab).
     canAccessTab: (pageId, tabId) => roleCanAccessTab(roleId, pageId, tabId),
     filterTabs: (pageId, tabs) => filterTabsForRole(roleId, pageId, tabs),
-  }), [users, currentUser, roleId, subRole, ready, authError, login, loginPasskey, logout, addUser, updateUser, deleteUser, refreshUsers])
+  }), [users, currentUser, roleId, subRole, ready, authError, login, verifyLoginOtp, loginPasskey, logout, addUser, updateUser, deleteUser, refreshUsers])
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }

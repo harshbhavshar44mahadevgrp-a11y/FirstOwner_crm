@@ -7,13 +7,13 @@ const KEY = import.meta.env.VITE_CRM_API_KEY || 'first-owner-crm-secret-key-2026
 const headers = () => ({ 'Content-Type': 'application/json', 'x-crm-key': KEY, ...authHeaders() })
 const URL_ = `${BASE}/api/crm/auth`
 
-// Management-only fallback. Employee accounts are intentionally excluded
-// so that employee login ALWAYS goes through server-side Office Wi-Fi verification.
-const MANAGEMENT_FALLBACK_USERS = [
-  { id: 'user_super_harsh', name: 'Harsh Bhavshar', username: 'Harsh', role: 'super-admin', status: 'Active', mobile: '9825011223', email: 'admin@firstowner.com', pass: 'Harsh@1234' },
-  { id: 'user_admin_charmi', name: 'Charmi Joshi', username: 'admin', role: 'admin', status: 'Active', mobile: '9737661584', email: 'charmi@firstowner.com', pass: 'admin@123' },
-  { id: 'user_ms33nxhfs3tvw7', name: 'Kirtan Vekariya', username: 'Kirtan18', role: 'admin', status: 'Active', mobile: '6356 363 199', email: 'kirtan@firstowner.com', pass: 'admin@123' }
-]
+/*
+ * SECURITY: yahan pehle MANAGEMENT_FALLBACK_USERS thi — super-admin/admin ke
+ * username-password SEEDHE browser bundle me. Server band ho to bhi us list se
+ * login ho jata tha, matlab koi bhi bundle padh kar admin ban sakta tha, aur
+ * naya OTP step bhi usse bypass ho jata. Poori list hata di gayi hai: login ab
+ * SIRF server karta hai.
+ */
 
 async function call(body) {
   const res = await fetch(URL_, { method: 'POST', headers: headers(), body: JSON.stringify(body) })
@@ -22,33 +22,25 @@ async function call(body) {
   return data
 }
 
+/*
+ * Step 1 — username + password. Do me se ek cheez wapas aati hai:
+ *   { needsOtp: true, challengeId, masked }  → mobile par code gaya, ab step 2
+ *   { user }                                 → OTP band hai, seedha andar
+ */
 export async function apiLogin(username, password) {
-  try {
-    const d = await call({ op: 'login', username, password })
-    // Server ki di hui session token — aage har API call iske saath jayegi.
-    if (d?.session) setToken(d.session)
-    if (d && d.user) return d.user
-  } catch (err) {
-    // For Management (Super Admin & Admin), allow fallback if server is unreachable
-    const u = String(username || '').trim().toLowerCase()
-    const p = String(password || '')
-    const match = MANAGEMENT_FALLBACK_USERS.find(x => x.username.toLowerCase() === u && x.pass === p)
-    if (match) {
-      const { pass, ...safeUser } = match
-      return safeUser
-    }
-    throw err
-  }
-
-  const u = String(username || '').trim().toLowerCase()
-  const p = String(password || '')
-  const match = MANAGEMENT_FALLBACK_USERS.find(x => x.username.toLowerCase() === u && x.pass === p)
-  if (match) {
-    const { pass, ...safeUser } = match
-    return safeUser
-  }
-
+  const d = await call({ op: 'login', username, password })
+  if (d?.needsOtp) return { needsOtp: true, challengeId: d.challengeId, masked: d.masked }
+  if (d?.session) setToken(d.session)
+  if (d?.user) return { user: d.user }
   throw new Error('Galat username ya password.')
+}
+
+/** Step 2 — mobile par aaya 6 digit ka code. Session yahin milti hai. */
+export async function apiVerifyOtp(challengeId, code) {
+  const d = await call({ op: 'verifyOtp', challengeId, code })
+  if (d?.session) setToken(d.session)
+  if (d?.user) return d.user
+  throw new Error('Code verify nahi hua.')
 }
 
 /** Logout — server par session khatam, browser se token saaf. */
