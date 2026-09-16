@@ -14,7 +14,7 @@ const BATS = Array.from({ length: 22 }, (_, i) => {
   return {
     sx: `${(Math.cos(angle) * dist).toFixed(1)}vw`,
     sy: `${(Math.sin(angle) * dist * 0.75).toFixed(1)}vh`,
-    size: 14 + ((i * 13) % 20),
+    size: 34 + ((i * 13) % 46),
     dur: 9 + ((i * 7) % 9),
     delay: -((i * 1.7) % 14),
     flap: 0.28 + ((i % 5) * 0.06),

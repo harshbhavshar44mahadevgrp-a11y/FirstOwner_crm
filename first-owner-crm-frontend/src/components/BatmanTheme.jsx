@@ -50,6 +50,11 @@ export default function BatmanTheme() {
     const root = document.documentElement
     root.classList.add('batman')
     applyToApp(BAT_COLORS, 'dark')
+    // applyToApp glass ko lagbhag opaque (0.96) kar deta hai aur wo INLINE style
+    // hai, isliye CSS se override nahi hota. Yahin patla kar do — tabhi peeche
+    // ka bat wallpaper cards ke aar-paar dikhta hai.
+    root.style.setProperty('--glass-bg', 'rgba(14, 14, 17, 0.62)')
+    root.style.setProperty('--glass-bg-strong', 'rgba(20, 20, 24, 0.70)')
 
     const onClick = (e) => flyBat(e.clientY)
     document.addEventListener('click', onClick)
