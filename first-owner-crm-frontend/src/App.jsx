@@ -42,6 +42,7 @@ import WhatsAppButton from './components/WhatsAppButton'
 import ErrorBoundary from './components/ErrorBoundary'
 import FollowUpReminder from './components/leads/FollowUpReminder'
 import IntroOverlay from './components/IntroOverlay'
+import BatSwarm from './components/BatSwarm'
 import { navMain, navGroups } from './data/mockData'
 import { useEffect } from 'react'
 
@@ -168,6 +169,7 @@ export default function App() {
   return (
     <div className="flex h-[100dvh] w-full overflow-hidden">
       <div className="app-bg" />
+      <BatSwarm />
 
       <IntroOverlay isOpen={showIntro} onClose={() => setShowIntro(false)} />
 

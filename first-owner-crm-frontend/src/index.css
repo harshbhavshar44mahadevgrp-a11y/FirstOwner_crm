@@ -206,6 +206,77 @@ body {
     linear-gradient(160deg, var(--bg-1), var(--bg-3));
 }
 
+/* ---- Batman wallpaper: bat-signal + udti hui chamgadad ---- */
+.bat-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Signal ki roshni — wahi point jahan saari bats aakar milti hain */
+.bat-signal {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 46vmax;
+  height: 46vmax;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.16), rgba(250, 204, 21, 0.05) 38%, transparent 66%);
+  animation: batGlow 5.5s ease-in-out infinite;
+}
+
+/* Har bat signal point par baithi hai aur --sx/--sy se bahar shift hoti hai,
+   phir wapas (0,0) — yaani point — par aakar sikud ke gayab. */
+.bat {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2);
+  color: #0b1218;
+  animation-name: batFly;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+.bat svg {
+  display: block;
+  animation-name: batFlap;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+html.dark .bat { color: #05080b; }
+html.dark .bat-signal {
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.22), rgba(250, 204, 21, 0.06) 38%, transparent 66%);
+}
+
+@keyframes batFly {
+  0%   { transform: translate(var(--sx), var(--sy)) rotate(-6deg) scale(1);   opacity: 0; }
+  12%  { opacity: 0.6; }
+  70%  { opacity: 0.5; }
+  92%  { opacity: 0.12; }
+  100% { transform: translate(0, 0) rotate(8deg) scale(0.08);                opacity: 0; }
+}
+@keyframes batFlap {
+  0%, 100% { transform: scaleY(1); }
+  50%      { transform: scaleY(0.35); }
+}
+@keyframes batGlow {
+  0%, 100% { opacity: 0.75; transform: translate(-50%, -50%) scale(1); }
+  50%      { opacity: 1;    transform: translate(-50%, -50%) scale(1.06); }
+}
+
+/* Motion band ho to sirf ek sthir background rahe */
+@media (prefers-reduced-motion: reduce) {
+  .bat, .bat svg, .bat-signal { animation: none; }
+  .bat { opacity: 0.18; transform: translate(var(--sx), var(--sy)); }
+}
+
 html.dark body {
   color: #f1f5f9;
 }
