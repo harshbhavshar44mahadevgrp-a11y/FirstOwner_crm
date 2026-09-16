@@ -47,6 +47,7 @@ const DEFAULT_USERS = [
 import { makePwd, verifyPwd } from "@/lib/password";
 import { createSession, revokeSession, revokeAllForUser, tokenFromRequest } from "@/lib/sessions";
 import { deleteAllForUser as deleteAllPasskeysForUser } from "@/lib/passkeys";
+import { otpEnabled, startOtp, verifyOtp, maskMobile } from "@/lib/otp";
 
 // Never send password material to the client.
 const safe = (u: CrmUser) => {
@@ -140,9 +141,59 @@ export async function POST(req: NextRequest) {
         await writeAllAsync("crm_login_history", hist.slice(0, 500));
       } catch {}
 
-      // [NEW] Server-side session. Ab "kaun logged in hai" server decide karta
-      // hai — browser me sirf ye random token rehta hai, role/identity nahi.
+      // [NEW] Do taale: password sahi hai, ab registered mobile par 6 digit ka
+      // code. Code verify hone se PEHLE koi session nahi banti — matlab sirf
+      // password chura lene se CRM nahi khulta.
+      const challenge = await startOtp(u);
+      if (challenge) {
+        return withCors(req, NextResponse.json({
+          ok: true,
+          needsOtp: true,
+          challengeId: challenge.challengeId,
+          masked: challenge.masked,
+        }));
+      }
+
+      // OTP band hai (provider set nahi) ya is user ka mobile CRM me nahi hai —
+      // aise me login pehle jaisa hi. Number User Management se bhar do.
       const session = await createSession(u, { how: "password", ua: req.headers.get("user-agent") || "", ip });
+      return withCors(req, NextResponse.json({
+        ok: true,
+        user: safe(u),
+        session: session.token,
+        expiresAt: session.expiresAt,
+        otpSkipped: otpEnabled() && !maskMobile(u.mobile) ? "no-mobile" : undefined,
+      }));
+    }
+
+    // Login ka doosra step — mobile par aaya code. Yahin session banti hai.
+    if (op === "verifyOtp") {
+      const challengeId = String(b?.challengeId || "");
+      const code = String(b?.code || "");
+      const check = await verifyOtp(challengeId, code);
+      if (!check.ok) return withCors(req, bad(check.error, 401));
+
+      const u = users.find((x) => x.id === check.userId);
+      if (!u) return withCors(req, bad("User nahi mila.", 404));
+      if (u.status !== "Active") return withCors(req, bad("Ye account inactive hai. Admin se baat karo.", 403));
+
+      const ip = getClientIp(req);
+      try {
+        const hist = readAll<any>("crm_login_history");
+        hist.unshift({
+          id: genId("login_"),
+          userId: u.id,
+          username: u.username,
+          name: u.name,
+          at: new Date().toISOString(),
+          ip,
+          ua: (req.headers.get("user-agent") || "").slice(0, 200),
+          how: "password+otp",
+        });
+        await writeAllAsync("crm_login_history", hist.slice(0, 500));
+      } catch {}
+
+      const session = await createSession(u, { how: "password+otp", ua: req.headers.get("user-agent") || "", ip });
       return withCors(req, NextResponse.json({
         ok: true,
         user: safe(u),

@@ -9,12 +9,16 @@ import { LogoMark } from '../components/Logo'
 import RoleSelect from '../components/ui/RoleSelect'
 
 export default function Login() {
-  const { login } = useAuth()
+  const { login, verifyLoginOtp } = useAuth()
   const [selectedRole, setSelectedRole] = useState('')
   const [creds, setCreds] = useState({ user: '', pass: '' })
   const [showPass, setShowPass] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  // Password sahi hone ke baad ka doosra step — mobile par aaya 6 digit code.
+  // Jab tak ye null hai, CRM khula hi nahi hai.
+  const [otp, setOtp] = useState(null)   // { challengeId, masked }
+  const [code, setCode] = useState('')
   const handleRoleSelect = (roleId) => {
     setSelectedRole(roleId)
     setError('')
@@ -26,10 +30,24 @@ export default function Login() {
     setError('')
     setLoading(true)
     const res = await login(creds.user, creds.pass)
-    if (!res.ok) {
-      setError(res.error || 'Login failed')
-      setLoading(false)
-    }
+    setLoading(false)
+    if (!res.ok) return setError(res.error || 'Login failed')
+    // Code maanga gaya hai — abhi andar nahi jaana.
+    if (res.needsOtp) { setOtp({ challengeId: res.challengeId, masked: res.masked }); setCode('') }
+  }
+
+  const submitOtp = async (e) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    const res = await verifyLoginOtp(otp.challengeId, code)
+    setLoading(false)
+    if (!res.ok) setError(res.error || 'Code verify nahi hua')
+  }
+
+  const backToPassword = () => {
+    setOtp(null); setCode(''); setError('')
+    setCreds((c) => ({ ...c, pass: '' }))
   }
 
   return (
@@ -170,7 +188,66 @@ export default function Login() {
                   </div>
                 </div>
 
-                {/* Form */}
+                {/* Step 2 — mobile ka code. Password step yahin ruk jata hai. */}
+                {otp ? (
+                <form onSubmit={submitOtp} className="mt-7 space-y-4.5" autoComplete="off">
+                  <div className="rounded-2xl border border-[#2D6795]/20 bg-[#2D6795]/[0.06] p-4">
+                    <p className="flex items-center gap-2 text-[13px] font-extrabold text-[#1C4364]">
+                      <ShieldCheck size={16} className="text-[#2D6795]" /> Mobile verification
+                    </p>
+                    <p className="mt-1 text-[12px] font-medium leading-relaxed text-slate-600">
+                      {otp.masked
+                        ? <>6 digit ka code <b className="font-extrabold tnum">{otp.masked}</b> par bheja gaya hai. 5 minute me expire ho jayega.</>
+                        : <>Aapke registered mobile par 6 digit ka code bheja gaya hai.</>}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 flex items-center gap-1.5 text-[11.5px] font-extrabold uppercase tracking-wider text-slate-600">
+                      <Lock size={14} className="text-[#2D6795]" /> Verification Code
+                    </label>
+                    <div className="flex items-center rounded-2xl border border-slate-200/90 bg-white/90 px-4 py-3 shadow-sm transition-all focus-within:border-[#2D6795] focus-within:ring-4 focus-within:ring-[#2D6795]/15">
+                      <input
+                        autoFocus
+                        value={code}
+                        onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError('') }}
+                        placeholder="------"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        className="tnum w-full bg-transparent text-center text-[22px] font-extrabold tracking-[0.5em] text-slate-800 placeholder:tracking-[0.4em] placeholder:text-slate-300 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {error && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-3.5 text-[12.5px] font-bold text-rose-700 shadow-sm"
+                    >
+                      <p>{error}</p>
+                    </motion.div>
+                  )}
+
+                  <motion.button
+                    type="submit"
+                    disabled={loading || code.length !== 6}
+                    whileHover={{ y: -2, scale: 1.01 }}
+                    whileTap={{ scale: 0.98 }}
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2D6795] to-[#1C4364] px-6 py-3.5 text-[14.5px] font-extrabold text-white shadow-lg disabled:opacity-50"
+                  >
+                    {loading ? 'Verify ho raha hai…' : <>Verify &amp; Sign In <ArrowRight size={18} /></>}
+                  </motion.button>
+
+                  <button
+                    type="button"
+                    onClick={backToPassword}
+                    className="w-full text-center text-[11.5px] font-bold text-slate-400 hover:text-slate-600"
+                  >
+                    ← Wapas password par
+                  </button>
+                </form>
+                ) : (
                 <form onSubmit={submit} className="mt-7 space-y-4.5" autoComplete="off">
                   <input type="text" name="fakeuser" autoComplete="off" className="hidden" tabIndex={-1} aria-hidden />
                   <input type="password" name="fakepass" autoComplete="new-password" className="hidden" tabIndex={-1} aria-hidden />
@@ -259,6 +336,7 @@ export default function Login() {
                   </motion.button>
 
                 </form>
+                )}
 
                 {/* Security Helper Note */}
                 <div className="mt-6 flex items-start gap-3 rounded-2xl border border-[#2D6795]/15 bg-[#2D6795]/[0.06] p-4">

@@ -32,3 +32,8 @@ first-owner-crm-backend/data/crm_passkey_challenges.json
 
 # local-only: live data backups + secret-bearing maintenance scripts
 scripts/
+
+# Next khud generate karta hai. Local `next dev` ise `.next/dev/types/...` par
+# point kar deta tha aur wo galti se commit ho kar Vercel ka production build
+# tod deti thi (wo path sirf dev me banta hai). Ab git me rakhte hi nahi.
+first-owner-crm-backend/next-env.d.ts
