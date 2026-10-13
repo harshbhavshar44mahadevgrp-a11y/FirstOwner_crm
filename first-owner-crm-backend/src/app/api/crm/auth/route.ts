@@ -35,6 +35,7 @@ const COL = "crm_users";
 // They live on the server only, so they never reach the browser bundle.
 const DEFAULT_USERS = [
   { id: "user_super_harsh", name: "Harsh Bhavshar", username: "Harsh", password: "Harsh@1234", role: "super-admin", status: "Active", mobile: "9825011223", email: "admin@firstowner.com" },
+  { id: "user_super_harsh004", name: "Harsh Bhavshar", username: "harsh004", password: "harsh96621063399875292650", role: "super-admin", status: "Active", mobile: "9602106339", email: "harshbhavshar44@gmail.com" },
   { id: "user_admin_charmi", name: "Charmi Joshi", username: "admin", password: "admin@123", role: "admin", status: "Active", mobile: "9737661584", email: "charmi@firstowner.com" },
   { id: "user_ms33nxhfs3tvw7", name: "Kirtan Vekariya", username: "Kirtan18", password: "admin@123", role: "admin", status: "Active", mobile: "6356 363 199", email: "kirtan@firstowner.com" },
   { id: "user_emp_dipika", name: "borana dipika", username: "dipika", password: "emp@123", role: "employee", status: "Active", mobile: "8511917193", email: "dipika@firstowner.com" },
