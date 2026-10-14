@@ -1,6 +1,6 @@
 import {
   Users, ClipboardList, CalendarCheck2,
-  PlaneTakeoff, Wallet, Trophy, ClipboardCheck, Scissors,
+  PlaneTakeoff, Wallet, Trophy, ClipboardCheck, Scissors, BadgeIndianRupee,
 } from 'lucide-react'
 
 /* ---- Staff tabs (order matches the screenshot) ---- */
@@ -13,6 +13,8 @@ export const STAFF_TABS = [
   { id: 'leaves',     label: 'Leave Applications',  icon: PlaneTakeoff },
   { id: 'advance',    label: 'Advance Salary',     icon: Wallet },
   { id: 'salary-cut', label: 'Salary Cut / Deduction', icon: Scissors },
+  // Mahine-wise salary — sabki ek hi screen par, month chun kar
+  { id: 'payroll',    label: 'Monthly Payroll',     icon: BadgeIndianRupee },
   { id: 'incentive',  label: 'Incentive Report',   icon: Trophy },
 ]
 

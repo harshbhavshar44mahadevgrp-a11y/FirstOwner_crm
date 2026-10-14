@@ -13,6 +13,7 @@ import { formatINR } from '../lib/format'
 import { useAuth } from '../context/Auth'
 import { useRequests } from '../context/Requests'
 import { useCrmCollection } from '../lib/useCrmCollection'
+import { currentMonth } from '../lib/payroll'
 
 const statusTone = {
   Pending:  'bg-amber-500/12 text-amber-600',
@@ -104,7 +105,11 @@ export default function MyProfile() {
   }, [staffList, me])
 
   const baseSalary = Number(myStaff?.salary) || 0
-  const salaryCut = Number(myStaff?.salaryCut || 0)
+  // salaryCut ISI MAHINE ka hota hai. Purane mahine ka padaa hua cut aaj ki
+  // salary me se nahi katna chahiye — mahina badla, hisaab saaf.
+  const salaryCut = myStaff?.cutMonth && myStaff.cutMonth !== currentMonth()
+    ? 0
+    : Number(myStaff?.salaryCut || 0)
   const netSalary = Math.max(0, baseSalary - salaryCut)
 
   const [profile, setProfile] = useState({

@@ -13,6 +13,7 @@ import LeaveView from '../components/staff/LeaveView'
 import AdvanceView from '../components/staff/AdvanceView'
 import IncentiveView from '../components/staff/IncentiveView'
 import SalaryCutView from '../components/staff/SalaryCutView'
+import PayrollView from '../components/staff/PayrollView'
 
 const VIEWS = {
   employees:  EmployeeView,
@@ -22,6 +23,7 @@ const VIEWS = {
   leaves:     LeaveView,
   advance:    AdvanceView,
   'salary-cut': SalaryCutView,
+  payroll:    PayrollView,
   incentive:  IncentiveView,
 }
 

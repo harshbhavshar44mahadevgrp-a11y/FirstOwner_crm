@@ -9,6 +9,7 @@ import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useAuth } from '../../context/Auth'
+import { samePerson, rowMonth, currentMonth, monthLabel } from '../../lib/payroll'
 
 // Half/full day cut mahine ke 30 din par nikalta hai — jo Meta/HR me aam
 // tareeka hai. Salary pata na ho to amount haath se hi bharna padega.
@@ -30,16 +31,24 @@ const dayCut = (salary, type) => {
   return 0
 }
 
-const SEED_CUTS = [
-  {
-    id: 'cut_riddhi_1',
-    emp: 'riddhi',
-    amount: 200,
-    reason: 'Late arrival / Advance adjustment',
-    date: new Date().toISOString().split('T')[0],
-    createdAt: new Date().toISOString()
-  }
-]
+/*
+ * Kisi ek bande ke, EK MAHINE ke cut ka total.
+ *
+ * Pehle yahan us bande ke SAARE mahino ke cut jod diye jaate the aur net
+ * salary usi se banti thi — isliye do-teen mahine baad net 0 pe atak jaata
+ * tha aur naya mahina shuru hone par bhi wahi 0 dikhta rehta tha. Cut us hi
+ * mahine ka lagna chahiye jis mahine ki entry hai.
+ *
+ * Naam ka milaan bhi EXACT hai (case chhod kar) — pehle substring se milta
+ * tha, jisse "Ravi" ka cut "Ravi Patel" ki salary me kat jaata tha.
+ */
+const monthCutTotal = (cuts, empName, month, skipId) =>
+  (cuts || [])
+    .filter((c) =>
+      String(c.id) !== String(skipId) &&
+      samePerson(c, { name: empName }) &&
+      rowMonth(c) === month)
+    .reduce((s, c) => s + (Number(c.amount) || 0), 0)
 
 export default function SalaryCutView() {
   const { toast, setExporter, confirm } = useCrmUI()
@@ -48,11 +57,15 @@ export default function SalaryCutView() {
 
   const { rows: staffRows, update: updateStaff } = useCrmCollection('staff')
   const { rows: userRows } = useCrmCollection('users')
-  const { rows: cutsData, add: addCut, remove: removeCut } = useCrmCollection('salary_cuts', SEED_CUTS)
+  const { rows: cutsData, add: addCut, remove: removeCut } = useCrmCollection('salary_cuts')
 
   const [search, setSearch] = useState('')
   const [addOpen, setAddOpen] = useState(false)
   const [expanded, setExpanded] = useState(null)
+  const thisMonth = currentMonth()
+  // Screen ek hi mahine ka hisaab dikhata hai — naya mahina = saaf slate.
+  // Purana mahina dekhna ho to upar month picker se.
+  const [month, setMonth] = useState(thisMonth)
 
   // Clean employee names dropdown
   const empList = useMemo(() => {
@@ -101,10 +114,11 @@ export default function SalaryCutView() {
       })
     }
 
+    list = list.filter((c) => rowMonth(c) === month)
     const q = search.trim().toLowerCase()
     if (!q) return list
     return list.filter((c) => `${c.emp || ''} ${c.reason || ''}`.toLowerCase().includes(q))
-  }, [cutsData, search, isSuperAdmin, currentUser])
+  }, [cutsData, search, isSuperAdmin, currentUser, month])
 
   // Stat Cards
   const cards = useMemo(() => {
@@ -118,23 +132,20 @@ export default function SalaryCutView() {
         return emp === myName || emp === myUser
       })
     }
+    list = list.filter((c) => rowMonth(c) === month)
 
     const totalAmount = list.reduce((s, c) => s + (Number(c.amount) || 0), 0)
     const affectedEmps = new Set(list.map((c) => c.emp)).size
-    const month = new Date().toISOString().slice(0, 7)
-    const monthAmount = list
-      .filter((c) => String(c.date || '').startsWith(month))
-      .reduce((s, c) => s + (Number(c.amount) || 0), 0)
     const leaveDays = list.filter((c) => c.cutType && c.cutType !== CUT_TYPES[0])
       .reduce((s, c) => s + (c.cutType === 'Half Day' ? 0.5 : 1) * (Number(c.days) || 1), 0)
 
     return [
-      { id: 'totalAmt',  label: 'Total Amount Cut',   value: totalAmount,  prefix: '₹', icon: Coins,    grad: 'from-rose-500 to-pink-500',     glow: 'rgba(244,63,94,0.32)' },
-      { id: 'monthAmt',  label: 'Is Mahine Ka Cut',   value: monthAmount,  prefix: '₹', icon: CalendarDays, grad: 'from-amber-500 to-orange-500', glow: 'rgba(245,158,11,0.32)' },
+      { id: 'monthAmt',  label: `${monthLabel(month)} Cut`, value: totalAmount, prefix: '₹', icon: CalendarDays, grad: 'from-amber-500 to-orange-500', glow: 'rgba(245,158,11,0.32)' },
+      { id: 'cuts',      label: 'Cut Entries',        value: list.length,  icon: Coins,    grad: 'from-rose-500 to-pink-500',     glow: 'rgba(244,63,94,0.32)' },
       { id: 'leaveDays', label: 'Leave Days Cut',     value: leaveDays,    decimals: leaveDays % 1 ? 1 : 0, icon: Scissors, grad: 'from-sky-500 to-cyan-500', glow: 'rgba(14,165,233,0.32)' },
       { id: 'affected',  label: 'Employees Affected', value: affectedEmps, icon: User,     grad: 'from-indigo-500 to-violet-500', glow: 'rgba(99,102,241,0.32)' },
     ]
-  }, [cutsData, isSuperAdmin, currentUser])
+  }, [cutsData, isSuperAdmin, currentUser, month])
 
   useEffect(() => {
     setExporter(() => exportCSV('first-owner-salary-cuts', filteredCuts, [
@@ -184,27 +195,29 @@ export default function SalaryCutView() {
         createdAt: new Date().toISOString()
       })
 
-      const empExistingCuts = (cutsData || []).filter((c) => {
-        const cEmp = String(c.emp || '').toLowerCase()
-        const targetEmp = String(empName).toLowerCase()
-        return cEmp === targetEmp || cEmp.includes(targetEmp) || targetEmp.includes(cEmp)
-      })
-      const existingCutsSum = empExistingCuts.reduce((s, c) => s + (Number(c.amount) || 0), 0)
-      const totalCut = existingCutsSum + amount
+      // Employee row par jo salaryCut/netSalary dikhta hai wo ISI MAHINE ka
+      // hisaab hai. Agar koi purane mahine ki entry peeche se bhar raha hai to
+      // aaj ka payable chhedna galat hoga — us mahine ka record Monthly Payroll
+      // me apne aap sahi dikhta hai.
+      const cutMonth = rowMonth({ date })
+      const totalCut = monthCutTotal(cutsData, empName, cutMonth) + amount
       const newNet = Math.max(0, baseSalary - totalCut)
+      const isThisMonth = cutMonth === currentMonth()
 
-      if (targetUser && updateUser) {
+      if (targetUser && updateUser && isThisMonth) {
         await updateUser(targetUser.id, {
           salaryCut: totalCut,
           netSalary: newNet,
+          cutMonth,
           cutReason: reason
         })
       }
 
-      if (targetStaff) {
+      if (targetStaff && isThisMonth) {
         await updateStaff(targetStaff.id, {
           salaryCut: totalCut,
           netSalary: newNet,
+          cutMonth,
           cutReason: reason
         })
       }
@@ -231,16 +244,14 @@ export default function SalaryCutView() {
       const targetStaff = (staffRows || []).find((s) => s?.name?.toLowerCase() === c.emp?.toLowerCase() || s?.username?.toLowerCase() === c.emp?.toLowerCase())
 
       const baseSalary = salaryOf(c.emp)
-      const empRemainingCuts = (cutsData || []).filter((cut) => {
-        if (String(cut.id) === String(c.id)) return false
-        const cutEmp = String(cut.emp || '').toLowerCase()
-        const targetEmp = String(c.emp || '').toLowerCase()
-        return cutEmp === targetEmp || cutEmp.includes(targetEmp) || targetEmp.includes(cutEmp)
-      })
-      const totalRemainingCut = empRemainingCuts.reduce((s, cut) => s + (Number(cut.amount) || 0), 0)
+      // Sirf usi mahine ka hisaab dobara banta hai jis mahine ka cut hataya —
+      // baaki mahine jaise the waise rehte hain.
+      const cutMonth = rowMonth(c)
+      const totalRemainingCut = monthCutTotal(cutsData, c.emp, cutMonth, c.id)
       const newNet = Math.max(0, baseSalary - totalRemainingCut)
+      const isThisMonth = cutMonth === currentMonth()
 
-      if (targetUser && updateUser) {
+      if (targetUser && updateUser && isThisMonth) {
         await updateUser(targetUser.id, {
           salaryCut: totalRemainingCut,
           netSalary: newNet,
@@ -248,10 +259,11 @@ export default function SalaryCutView() {
         })
       }
 
-      if (targetStaff) {
+      if (targetStaff && isThisMonth) {
         await updateStaff(targetStaff.id, {
           salaryCut: totalRemainingCut,
           netSalary: newNet,
+          cutMonth,
           cutReason: totalRemainingCut > 0 ? targetStaff.cutReason : ''
         })
       }
@@ -294,6 +306,14 @@ export default function SalaryCutView() {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
       <StatCards cards={cards} />
+      <label className="glass depth-1 flex w-fit items-center gap-2 rounded-2xl px-4 py-2.5 text-[12px] font-bold text-slate-600">
+        <CalendarDays size={15} className="text-[#2D6795]" /> Mahina
+        <input
+          type="month" value={month} max={thisMonth}
+          onChange={(e) => { setMonth(e.target.value || thisMonth); setExpanded(null) }}
+          className="bg-transparent font-extrabold text-slate-800 focus:outline-none"
+        />
+      </label>
       <Toolbar
         title="Salary Cut / Deduction"
         search={search}
@@ -305,7 +325,7 @@ export default function SalaryCutView() {
       />
       {groups.length === 0 ? (
         <div className="glass depth-1 rounded-3xl px-6 py-14 text-center text-[13px] font-semibold text-slate-400">
-          No salary cut records found
+          {monthLabel(month)} me koi salary cut nahi
         </div>
       ) : (
         <div className="space-y-3">
@@ -333,7 +353,7 @@ export default function SalaryCutView() {
                     <p className="tnum text-[13px] font-bold text-slate-700">{base ? `₹${formatINR(base)}` : '—'}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">Total Cut</p>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">{monthLabel(month)} Cut</p>
                     <p className="tnum text-[13.5px] font-extrabold text-rose-600">-₹{formatINR(g.total)}</p>
                   </div>
                   <div className="hidden text-right sm:block">

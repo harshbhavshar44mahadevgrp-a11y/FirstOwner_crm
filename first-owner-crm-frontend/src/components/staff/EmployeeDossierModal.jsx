@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { formatINR } from '../../lib/format'
+import { currentMonth, rowMonth } from '../../lib/payroll'
 
 export default function EmployeeDossierModal({ open, employee, onClose }) {
   const [tab, setTab] = useState('tasks')
@@ -93,8 +94,13 @@ export default function EmployeeDossierModal({ open, employee, onClose }) {
   const presentDays = filteredAttendance.filter((a) => a.status === 'Present' || a.status === 'Late').length
   const absentDays = filteredAttendance.filter((a) => a.status === 'Absent').length
 
-  // Calculate salary cut ONLY from this employee's cuts log
-  const totalCutAmount = filteredCuts.reduce((s, c) => s + Number(c.amount || 0), 0)
+  // Net payable ISI MAHINE ke cut se banta hai — upar wala date filter sirf
+  // list dikhane ke liye hai. Pehle "All" par saare mahino ke cut jud kar net
+  // 0 dikha dete the, chahe is mahine ek bhi cut na ho.
+  const thisMonth = currentMonth()
+  const totalCutAmount = empCuts
+    .filter((c) => rowMonth(c) === thisMonth)
+    .reduce((s, c) => s + Number(c.amount || 0), 0)
   const baseSalary = Number(employee.salary) || 0
   const netSalary = Math.max(0, baseSalary - totalCutAmount)
 

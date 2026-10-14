@@ -5,19 +5,19 @@ import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import FormModal from '../ui/FormModal'
 import { Toolbar, Avatar, Pill, ActionBtn, approvalTone } from './ui'
-import { employees } from '../../data/staff'
 import { formatINR } from '../../lib/format'
 import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 import { useOwnScope } from '../../lib/useOwnScope'
 import { useRequests } from '../../context/Requests'
+import { useCrmCollection } from '../../lib/useCrmCollection'
+import { peopleFrom } from '../../lib/payroll'
+import { todayISO } from '../../lib/employeeRules'
 
 const GRID = 'grid-cols-[1.6fr_1fr_1fr_1.9fr_1fr_1.5fr]'
 
-const EMP_NAMES = employees.map((e) => e.name)
-
 const ADV_FIELDS = [
-  { key: 'emp', label: 'Employee', type: 'select', options: EMP_NAMES, icon: User },
+  { key: 'emp', label: 'Employee', type: 'select', options: [], icon: User },
   { key: 'amount', label: 'Amount (₹)', type: 'number', icon: Coins },
   { key: 'date', label: 'Request Date', type: 'date', icon: CalendarDays },
   { key: 'reason', label: 'Reason', type: 'textarea', full: true },
@@ -37,11 +37,29 @@ export default function AdvanceView() {
   // Employee ko sirf apni advance salary requests dikhti hain
   const scope = useOwnScope()
   const data = useMemo(() => scope(allRows), [scope, allRows])
+
+  // Employee list SERVER se. Pehle ye data/staff.js ke hardcoded array se
+  // aati thi, jo khaali ho chuka hai — isliye admin ke liye dropdown bilkul
+  // khaali rehta tha aur advance ki entry ban hi nahi paati thi.
+  const { rows: staffRows } = useCrmCollection('staff')
+  const { rows: userRows } = useCrmCollection('users')
+  const empNames = useMemo(
+    () => peopleFrom(staffRows, userRows).map((p) => p.name),
+    [staffRows, userRows],
+  )
+
   // Employee apne hi naam par entry bana sakta hai — dropdown lock
-  const formFields = useMemo(() => (scope.isOwnOnly
-    ? ADV_FIELDS.map((f) => (f.key === 'emp' ? { ...f, options: [scope.name] } : f))
-    : ADV_FIELDS), [scope])
-  const formInitial = useMemo(() => ({ ...{ date: '' }, ...(scope.lockedEmp ? { emp: scope.lockedEmp } : {}) }), [scope])
+  const formFields = useMemo(() => ADV_FIELDS.map((f) => (
+    f.key === 'emp'
+      ? { ...f, options: scope.isOwnOnly ? [scope.name] : empNames }
+      : f
+  )), [scope, empNames])
+  // Date khaali chhodne par entry kis mahine me gini jaaye — ye saaf na ho,
+  // isliye default aaj ki date.
+  const formInitial = useMemo(() => ({
+    date: todayISO(),
+    ...(scope.lockedEmp ? { emp: scope.lockedEmp } : {}),
+  }), [scope])
   const [search, setSearch] = useState('')
   const [addOpen, setAddOpen] = useState(false)
 
@@ -74,7 +92,7 @@ export default function AdvanceView() {
   }
 
   const handleAdd = (v) => {
-    addAdvance(v)
+    addAdvance({ ...v, date: v.date || todayISO() })
     setAddOpen(false)
     toast('Advance request submit ho gayi', 'success')
   }

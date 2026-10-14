@@ -14,6 +14,18 @@ import {
    ============================================================ */
 
 import { SERVICE_OPTIONS as SERVICES } from './services'
+import { currentMonth } from '../lib/payroll'
+
+const n = (v) => Number(v) || 0
+
+/* Aaj se peeche `n` mahine — "2026-10", "2026-09", … (naye se purane) */
+function lastMonths(n) {
+  const [y, m] = currentMonth().split('-').map(Number)
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(y, m - 1 - i, 1)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  })
+}
 
 /* ---------- 1. Client & Service Requirement Report ---------- */
 const participant = {
@@ -164,14 +176,18 @@ const salary = {
   accent: 'emerald',
   stats: (rows) => {
     return [
+      // n() ke bina ek bhi khaali field poore total ko NaN kar deti thi.
       { label: 'Employees', value: rows.length, accent: 'blue', icon: Briefcase },
-      { label: 'Total Advance', value: rows.reduce((s, r) => s + r.advance, 0), prefix: '₹', accent: 'amber', icon: TrendingUp },
-      { label: 'Total Net Salary', value: rows.reduce((s, r) => s + r.net, 0), prefix: '₹', accent: 'emerald', icon: BadgeIndianRupee },
-      { label: 'Gross Payroll', value: rows.reduce((s, r) => s + r.basic + r.allowance + r.incentive + r.overtime, 0), prefix: '₹', accent: 'indigo', icon: Wallet },
+      { label: 'Total Advance', value: rows.reduce((s, r) => s + n(r.advance), 0), prefix: '₹', accent: 'amber', icon: TrendingUp },
+      { label: 'Total Net Salary', value: rows.reduce((s, r) => s + n(r.net), 0), prefix: '₹', accent: 'emerald', icon: BadgeIndianRupee },
+      { label: 'Gross Payroll', value: rows.reduce((s, r) => s + n(r.basic) + n(r.allowance) + n(r.incentive) + n(r.overtime), 0), prefix: '₹', accent: 'indigo', icon: Wallet },
     ]
   },
   filters: [
-    { key: 'month', label: 'Month', icon: CalendarDays, type: 'select', options: ['2026-07'], hint: 'Payroll cycle month.' },
+    // Pehle yahan sirf '2026-07' hardcoded tha — isliye kisi bhi dusre mahine
+    // ki entry filter me chun hi nahi sakti thi. Ab aaj se peeche 24 mahine,
+    // naye se purane.
+    { key: 'month', label: 'Month', icon: CalendarDays, type: 'select', options: lastMonths(24), hint: 'Payroll cycle month.' },
   ],
   columns: [
     { key: 'name', label: 'Employee', type: 'avatar' },
