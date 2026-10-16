@@ -1,13 +1,10 @@
-import { useState } from 'react'
 import { AuthProvider, useAuth } from './context/Auth'
 import Login from './pages/Login'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
-import CleanIntroVideo from './components/CleanIntroVideo'
 
 function Gate() {
   const { isAuthed, ready, authError } = useAuth()
-  const [introDone, setIntroDone] = useState(false)
 
   if (!ready) {
     return (
@@ -25,12 +22,6 @@ function Gate() {
     )
   }
 
-  // 1. First play pure Intro Video (no stop buttons fitted on top)
-  if (!introDone) {
-    return <CleanIntroVideo onComplete={() => setIntroDone(true)} />
-  }
-
-  // 2. Afterwards show Login screen
   if (!isAuthed) return <Login />
 
   return (

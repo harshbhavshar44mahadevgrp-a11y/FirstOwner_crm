@@ -3,7 +3,11 @@
     "allow": [
       "PowerShell(git fetch -q)",
       "PowerShell(git pull --no-rebase -q)",
-      "PowerShell(git push -q 2>&1)"
+      "PowerShell(git push -q 2>&1)",
+      "PowerShell(git config user.email \"harshbhavshar44@gmail.com\")",
+      "PowerShell(vercel whoami 2>&1)",
+      "PowerShell(vercel --prod --yes 2>&1)",
+      "PowerShell(git config user.email \"harshbhavshar44.mahadevgrp@gmail.com\")"
     ]
   }
 }
