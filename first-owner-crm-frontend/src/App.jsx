@@ -105,7 +105,7 @@ export default function App() {
   const { canAccess } = useAuth()
   const [active, setActive] = useState('dashboard')
   const [audience, setAudience] = useState('All Team')
-  const [period, setPeriod] = useState('This Month')
+  const [period, setPeriod] = useState('Overall')
   const [refreshing, setRefreshing] = useState(false)
   const [showIntro, setShowIntro] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)

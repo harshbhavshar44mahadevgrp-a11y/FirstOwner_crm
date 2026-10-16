@@ -75,6 +75,10 @@ const pct = (now, before) => {
 
 /* Period ki range + uska pichhla barabar period (trend % ke liye) */
 function ranges(period, today = new Date()) {
+  if (period === 'Overall') {
+    // poora hisaab — koi date limit nahi, isliye trend bhi nahi
+    return { from: '0000', to: '9999', prevFrom: '9999', prevTo: '0000', label: 'All Time', overall: true }
+  }
   if (period === 'Today') {
     const y = new Date(today); y.setDate(y.getDate() - 1)
     const t = localISO(today)
@@ -255,11 +259,13 @@ function computeAll(data, audience, period, currentUser) {
   const clientCount = customers.length
 
   /* — Primary KPI cards (upar wali grid) — */
+  const tr = (a, b) => (R.overall ? undefined : pct(a, b))
+  const P = R.overall ? 'Total' : period === 'Today' ? 'Today' : 'Month'
   const primaryKpis = [
-    { id: 'collection', label: 'Month Collection',   value: collection,   prefix: '₹', accent: 'cyan',    trend: pct(collection, prevCollection) },
+    { id: 'collection', label: `${P} Collection`,    value: collection,   prefix: '₹', accent: 'cyan',    trend: tr(collection, prevCollection) },
     { id: 'custpending', label: 'Customer Baaki',    value: customerPendingAmt, prefix: '₹', accent: 'rose' },
-    { id: 'expense',    label: 'Monthly Expense',    value: expense,      prefix: '₹', accent: 'amber',   trend: pct(expense, prevExpense) },
-    { id: 'netcash',    label: 'Net Cash',           value: netCash,      prefix: '₹', accent: 'emerald', trend: pct(netCash, prevNetCash) },
+    { id: 'expense',    label: `${P} Expense`,       value: expense,      prefix: '₹', accent: 'amber',   trend: tr(expense, prevExpense) },
+    { id: 'netcash',    label: 'Net Cash',           value: netCash,      prefix: '₹', accent: 'emerald', trend: tr(netCash, prevNetCash) },
     { id: 'approval',   label: 'Pending Approval',   value: pendingApproval, accent: 'violet' },
     { id: 'balance',    label: 'Total Balance',      value: ledger, decimals: 2, prefix: '₹', accent: 'teal' },
     { id: 'leads',      label: 'Team Today Leads',   value: todayLeads.length, accent: 'fuchsia' },
@@ -269,8 +275,8 @@ function computeAll(data, audience, period, currentUser) {
 
   /* — Command Center ke mini KPI — */
   const commandKpis = [
-    { id: 'c-collection', label: 'Month Collection',   value: collection, prefix: '₹', accent: 'cyan',    sub: 'Received payment entries' },
-    { id: 'c-expense',    label: 'Monthly Expense',    value: expense,    prefix: '₹', accent: 'amber',   sub: 'Expenses + payment out' },
+    { id: 'c-collection', label: `${P} Collection`,    value: collection, prefix: '₹', accent: 'cyan',    sub: 'Received payment entries' },
+    { id: 'c-expense',    label: `${P} Expense`,   value: expense,    prefix: '₹', accent: 'amber',   sub: 'Expenses + payment out' },
     { id: 'c-netcash',    label: 'Net Cash',           value: netCash,    prefix: '₹', accent: 'emerald', sub: 'Collection - expense' },
     { id: 'c-work',       label: 'Pending Work',       value: pendingWorkTotal, accent: 'fuchsia', sub: 'All pending work queues' },
     { id: 'c-approval',   label: 'Pending Approval',   value: pendingApproval,  accent: 'orange',  sub: 'Approval-only queues' },

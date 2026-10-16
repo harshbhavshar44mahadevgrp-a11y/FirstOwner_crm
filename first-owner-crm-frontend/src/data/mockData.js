@@ -82,7 +82,7 @@ export const navGroups = [
 
 /* ----- Scope filter chips ----- */
 export const scopeAudience = ['My Data', 'All Team']
-export const scopePeriod = ['Today', 'This Month']
+export const scopePeriod = ['Today', 'This Month', 'Overall']
 
 /* ----- Primary KPI cards (top grid) ----- */
 export const primaryKpis = []
