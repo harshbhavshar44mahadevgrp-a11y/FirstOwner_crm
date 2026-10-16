@@ -133,6 +133,52 @@ function DayBar({ rows, day, setDay }) {
   )
 }
 
+// ponytail: fixed daily target, per-BDE setting banana ho to staff record me daalo
+const DAILY_TARGET = 20
+const DONE = ['Converted', 'Not Interested']
+const digits = (m) => String(m || '').replace(/\D/g, '').slice(-10)
+
+/* Sirf BDE ke liye — aaj ka target aur aaj/overdue follow-ups. */
+function BdeToday({ rows, onOpen }) {
+  const t = today()
+  const done = rows.filter((r) => entryDay(r) === t).length
+  const pct = Math.min(100, Math.round((done / DAILY_TARGET) * 100))
+  const due = rows
+    .filter((r) => r.nextFollowUp && r.nextFollowUp <= t && !DONE.includes(r.status))
+    .sort((a, b) => (a.nextFollowUp < b.nextFollowUp ? -1 : 1))
+  return (
+    <div className="grid gap-3 lg:grid-cols-[1fr_2fr]">
+      <div className="glass-strong depth-1 rounded-3xl p-5">
+        <p className="text-[12px] font-bold uppercase tracking-wide text-slate-500">Aaj ka target</p>
+        <p className="mt-1 text-[22px] font-extrabold text-slate-800">{done} / {DAILY_TARGET}</p>
+        <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/60">
+          <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+      <div className="glass-strong depth-1 rounded-3xl p-5">
+        <p className="text-[12px] font-bold uppercase tracking-wide text-slate-500">Aaj ke follow-ups · {due.length}</p>
+        {due.length === 0 ? (
+          <p className="mt-2 text-[13px] font-semibold text-slate-500">Aaj koi follow-up baaki nahi 🎉</p>
+        ) : (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {due.map((r) => (
+              <button
+                key={r.id}
+                onClick={() => onOpen(r)}
+                className={`rounded-2xl px-3 py-1.5 text-[12.5px] font-bold ${
+                  r.nextFollowUp < t ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'
+                }`}
+              >
+                {r.clientName || '—'} · {r.nextFollowUp < t ? `overdue ${r.nextFollowUp}` : 'aaj'}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function EntryTable({ rows, showBde, onOpen }) {
   if (!rows.length) {
     return (
@@ -153,9 +199,12 @@ function EntryTable({ rows, showBde, onOpen }) {
           <span>Follow-up</span>
         </div>
         {rows.map((r) => (
-          <button
+          <div
             key={r.id}
+            role="button"
+            tabIndex={0}
             onClick={() => onOpen?.(r)}
+            onKeyDown={(e) => e.key === 'Enter' && onOpen?.(r)}
             className={`grid w-full ${GRID} items-center gap-3 border-b border-white/25 px-5 py-3.5 text-left text-[13px] font-semibold text-slate-700 last:border-0 hover:bg-white/40 ${
               r.adminSeen === false ? 'bg-amber-200/45 ring-1 ring-inset ring-amber-400/50' : ''
             }`}
@@ -166,7 +215,19 @@ function EntryTable({ rows, showBde, onOpen }) {
                 {showBde ? r.bdeName : (r.talkedOn || String(r.createdAt || '').slice(0, 10) || '—')}
               </p>
             </div>
-            <span className="truncate">{r.mobile || '—'}</span>
+            <div className="min-w-0">
+              <p className="truncate">{r.mobile || '—'}</p>
+              {!showBde && digits(r.mobile) && (
+                <p className="flex gap-2 text-[11.5px] font-bold" onClick={(e) => e.stopPropagation()}>
+                  <a href={`tel:${r.mobile}`} className="text-brand-600 hover:underline">Call</a>
+                  <a
+                    href={`https://wa.me/91${digits(r.mobile)}?text=${encodeURIComponent(`Hello ${r.clientName || ''}, First Owner se baat kar raha hoon.`)}`}
+                    target="_blank" rel="noreferrer"
+                    className="text-emerald-600 hover:underline"
+                  >WhatsApp</a>
+                </p>
+              )}
+            </div>
             <div className="min-w-0">
               <p className="truncate">{r.company || '—'}</p>
               <p className="truncate text-[11.5px] font-medium text-slate-500">{r.requirement || '—'}</p>
@@ -181,7 +242,7 @@ function EntryTable({ rows, showBde, onOpen }) {
               <p className="truncate">{r.nextFollowUp || '—'}</p>
               {r.assignedTo && <p className="truncate text-[11.5px] font-medium text-slate-500">→ {r.assignedTo}</p>}
             </div>
-          </button>
+          </div>
         ))}
       </div>
     </div>
@@ -245,6 +306,8 @@ export default function BdeDesk() {
 
   const handleAdd = async (v) => {
     if (!String(v.clientName || '').trim()) return toast('Lead ka naam to daaliye', 'error')
+    const dup = digits(v.mobile) && rows.find((r) => digits(r.mobile) === digits(v.mobile))
+    if (dup) return toast(`Ye number pehle se ${dup.bdeName || 'kisi BDE'} ke paas hai (${dup.clientName})`, 'error')
     try {
       await add({
         ...v,
@@ -364,6 +427,9 @@ export default function BdeDesk() {
             </div>
           ) : (
             <>
+              {isBde && !isBoss && (
+                <BdeToday rows={rows.filter((r) => String(r.bdeId) === String(currentUser?.id))} onOpen={openDetail} />
+              )}
               <DayBar
                 rows={isBoss
                   ? rows.filter((r) => !openBde || String(r.bdeId || r.bdeName) === String(openBde.key))
