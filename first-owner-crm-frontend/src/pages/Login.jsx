@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../context/Auth'
 import { LogoMark } from '../components/Logo'
 import RoleSelect from '../components/ui/RoleSelect'
+import ForgotPassword from '../components/account/ForgotPassword'
 
 export default function Login() {
   const { login, verifyLoginOtp } = useAuth()
@@ -19,6 +20,8 @@ export default function Login() {
   // Jab tak ye null hai, CRM khula hi nahi hai.
   const [otp, setOtp] = useState(null)   // { challengeId, masked }
   const [code, setCode] = useState('')
+  // Super admin ka password reset — email par code.
+  const [forgot, setForgot] = useState(false)
   const handleRoleSelect = (roleId) => {
     setSelectedRole(roleId)
     setError('')
@@ -188,8 +191,10 @@ export default function Login() {
                   </div>
                 </div>
 
-                {/* Step 2 — mobile ka code. Password step yahin ruk jata hai. */}
-                {otp ? (
+                {/* Password bhool gaye (super admin) — email par reset code */}
+                {forgot ? (
+                <ForgotPassword onBack={() => { setForgot(false); setError('') }} />
+                ) : otp ? (
                 <form onSubmit={submitOtp} className="mt-7 space-y-4.5" autoComplete="off">
                   <div className="rounded-2xl border border-[#2D6795]/20 bg-[#2D6795]/[0.06] p-4">
                     <p className="flex items-center gap-2 text-[13px] font-extrabold text-[#1C4364]">
@@ -334,6 +339,14 @@ export default function Login() {
                       </>
                     )}
                   </motion.button>
+
+                  <button
+                    type="button"
+                    onClick={() => { setForgot(true); setError('') }}
+                    className="w-full text-center text-[11.5px] font-bold text-slate-400 hover:text-[#2D6795]"
+                  >
+                    Password bhool gaye? (Super Admin)
+                  </button>
 
                 </form>
                 )}

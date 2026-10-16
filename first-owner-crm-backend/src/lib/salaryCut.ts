@@ -5,10 +5,13 @@
 //   10:10 ke baad  → ₹200 cut, status Present (LATE mark)
 //   10:20 ke baad  → Half Day, cut = (salary / 30) / 2
 //
-// CUMULATIVE: naya cut hamesha BACHE HUE paise me se katta hai, base salary me
-// se nahi. Matlab agar 25,000 me se pehle 200 kat chuke hain, to agla 417 ka cut
-// 24,800 me se katega → net 24,383. Isi liye har baar saare purane cut jod kar
+// CUMULATIVE, PAR SIRF US MAHINE KE ANDAR: naya cut bache hue paise me se
+// katta hai. 25,000 me se is mahine 200 kat chuke hain, to agla 417 ka cut
+// 24,800 me se katega → net 24,383. Isi liye us MAHINE ke saare cut jod kar
 // `totalCut` banta hai aur net = base − totalCut.
+//
+// Mahina khatam, hisaab khatam — agle mahine ka net phir poori base salary se
+// shuru hota hai. (Pehle sab mahine jud jaate the, to net 0 pe atak jaata tha.)
 //
 // Ek din me ek hi late-cut lagta hai — subah camera se aur phir manual check-in
 // dono karne par dobara nahi katega (dono ka reason "For Late Attendance" hai,
@@ -29,6 +32,9 @@ export const LATE_CUT_REASON = "For Late Attendance";
 export const DEFAULT_SALARY = 0;
 
 const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
+
+/** Row kis mahine ki hai — "2026-10" */
+const monthOf = (row: any) => String(row?.date || row?.createdAt || "").slice(0, 7);
 
 /** Ye row isi bande ka hai? — naam ya username, exact (case chhod kar). */
 const isSamePerson = (row: any, name: string, username?: string) => {
@@ -84,7 +90,13 @@ export async function applyLateCut(opts: {
   const { amount } = lateCutFor(minutes, baseSalary);
 
   const cuts = await readAllAsync<any>(CUTS);
-  const mine = cuts.filter((c) => isSamePerson(c, name, username));
+  // Sirf ISI MAHINE ke cut jodte hain. Pehle saare mahine jud jaate the,
+  // isliye do-teen mahine late aane par net 0 pe atak jaata tha aur naya
+  // mahina shuru hone par bhi wahi 0 dikhta rehta tha.
+  const month = String(date).slice(0, 7);
+  const mine = cuts.filter(
+    (c) => isSamePerson(c, name, username) && monthOf(c) === month,
+  );
   const existingSum = mine.reduce((s, c) => s + (Number(c.amount) || 0), 0);
 
   if (amount <= 0) {
@@ -125,8 +137,8 @@ export async function applyLateCut(opts: {
 
   // User aur staff dono rows par wahi hisaab, taaki har screen ek jaisa dikhe.
   await Promise.all([
-    patchRows(USERS, name, username, { salaryCut: totalCut, netSalary, cutReason: LATE_CUT_REASON }),
-    patchRows(STAFF, name, username, { salaryCut: totalCut, netSalary, cutReason: LATE_CUT_REASON }),
+    patchRows(USERS, name, username, { salaryCut: totalCut, netSalary, cutMonth: month, cutReason: LATE_CUT_REASON }),
+    patchRows(STAFF, name, username, { salaryCut: totalCut, netSalary, cutMonth: month, cutReason: LATE_CUT_REASON }),
   ]);
 
   return { applied: true, amount, totalCut, netSalary, baseSalary };

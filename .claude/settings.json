@@ -3,4 +3,7 @@
     "allow": [
       "PowerShell(git fetch -q)",
       "PowerShell(git pull --no-rebase -q)",
-      "Powe
+      "PowerShell(git push -q 2>&1)"
+    ]
+  }
+}

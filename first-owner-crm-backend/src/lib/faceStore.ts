@@ -18,8 +18,9 @@ const PROFILE_COL = "crm_face_profiles";
 const CHALLENGE_COL = "crm_face_challenges";
 
 /* Supabase — wahi project jo db.ts use karta hai. */
-const SUPABASE_URL = process.env.SUPABASE_URL || "https://uhfycmfxrlheyjqwjpxh.supabase.co";
-const SUPABASE_KEY = process.env.SUPABASE_KEY || "sb_secret_BV9alMe95p0755aB7n7ebQ_OcdUZToz";
+// Sirf env se — purani hardcoded key rotate ho chuki hai (db.ts me note).
+const SUPABASE_URL = process.env.SUPABASE_URL || "";
+const SUPABASE_KEY = process.env.SUPABASE_KEY || "";
 const PHOTO_BUCKET = "crm-faces";
 
 /** Capture ke baad itni der me submit ho jana chahiye. */

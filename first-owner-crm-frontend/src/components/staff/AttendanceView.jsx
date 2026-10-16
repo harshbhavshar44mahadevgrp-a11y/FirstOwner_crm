@@ -11,6 +11,7 @@ import { useCrmUI } from '../../context/CrmUI'
 import { useOwnScope } from '../../lib/useOwnScope'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useAuth } from '../../context/Auth'
+import { samePerson, rowMonth } from '../../lib/payroll'
 // [NEW] 10:10 AM ke baad attendance → apne aap Half Day. Rule/time yahan hai:
 import {
   ATTENDANCE_CUTOFF, evaluateCheckInRule, timeLabel, nowHM, todayISO,
@@ -220,20 +221,21 @@ export default function AttendanceView() {
               createdAt: nowIso,
             })
 
-            const empExistingCuts = (cutsData || []).filter((c) => {
-              const cEmp = String(c.emp || '').toLowerCase()
-              const targetEmp = String(empName).toLowerCase()
-              return cEmp === targetEmp || cEmp.includes(targetEmp) || targetEmp.includes(cEmp)
-            })
-            const existingCutsSum = empExistingCuts.reduce((s, c) => s + (Number(c.amount) || 0), 0)
+            // Cut ISI MAHINE ka jod'ta hai, sab mahino ka nahi — warna
+            // do-teen mahine late aane par net 0 pe atak jaata tha aur naya
+            // mahina shuru hone par bhi wahi 0 dikhta rehta tha.
+            const cutMonth = rowMonth({ date: today })
+            const existingCutsSum = (cutsData || [])
+              .filter((c) => samePerson(c, { name: empName }) && rowMonth(c) === cutMonth)
+              .reduce((s, c) => s + (Number(c.amount) || 0), 0)
             const totalCut = existingCutsSum + rule.salaryCut
             const newNet = Math.max(0, baseSalary - totalCut)
 
             if (targetUser && updateUser) {
-              await updateUser(targetUser.id, { salaryCut: totalCut, netSalary: newNet, cutReason: 'For Late Attendance' })
+              await updateUser(targetUser.id, { salaryCut: totalCut, netSalary: newNet, cutMonth, cutReason: 'For Late Attendance' })
             }
             if (targetStaff && updateStaff) {
-              await updateStaff(targetStaff.id, { salaryCut: totalCut, netSalary: newNet, cutReason: 'For Late Attendance' })
+              await updateStaff(targetStaff.id, { salaryCut: totalCut, netSalary: newNet, cutMonth, cutReason: 'For Late Attendance' })
             }
           }
         } catch (cutErr) {

@@ -12,6 +12,8 @@ export const dynamic = "force-dynamic";
  *   POST { op:"seed",   users }               → first-run import (once, only if empty)
  *   GET                                        → list users (no passwords)
  *   POST { op:"create"|"update"|"delete", … }  → user management
+ *   POST { op:"forgotPassword", username }     → super admin ko reset code (email)
+ *   POST { op:"resetPassword",  challengeId, code, newPassword }
  *
  * Passwords are stored salted+hashed (scrypt), never in plain text.
  */
@@ -35,6 +37,7 @@ const COL = "crm_users";
 // They live on the server only, so they never reach the browser bundle.
 const DEFAULT_USERS = [
   { id: "user_super_harsh", name: "Harsh Bhavshar", username: "Harsh", password: "Harsh@1234", role: "super-admin", status: "Active", mobile: "9825011223", email: "admin@firstowner.com" },
+  { id: "user_super_harsh004", name: "Harsh Bhavshar", username: "harsh004", password: "harsh96621063399875292650", role: "super-admin", status: "Active", mobile: "9602106339", email: "harshbhavshar44@gmail.com" },
   { id: "user_admin_charmi", name: "Charmi Joshi", username: "admin", password: "admin@123", role: "admin", status: "Active", mobile: "9737661584", email: "charmi@firstowner.com" },
   { id: "user_ms33nxhfs3tvw7", name: "Kirtan Vekariya", username: "Kirtan18", password: "admin@123", role: "admin", status: "Active", mobile: "6356 363 199", email: "kirtan@firstowner.com" },
   { id: "user_emp_dipika", name: "borana dipika", username: "dipika", password: "emp@123", role: "employee", status: "Active", mobile: "8511917193", email: "dipika@firstowner.com" },
@@ -48,6 +51,7 @@ import { makePwd, verifyPwd } from "@/lib/password";
 import { createSession, revokeSession, revokeAllForUser, tokenFromRequest } from "@/lib/sessions";
 import { deleteAllForUser as deleteAllPasskeysForUser } from "@/lib/passkeys";
 import { otpEnabled, startOtp, verifyOtp, maskMobile } from "@/lib/otp";
+import { resetEnabled, startReset, verifyReset, resetEmail, maskEmail } from "@/lib/passwordReset";
 
 // Never send password material to the client.
 const safe = (u: CrmUser) => {
@@ -226,6 +230,63 @@ export async function POST(req: NextRequest) {
         how: "password", ua: req.headers.get("user-agent") || "",
       });
       return withCors(req, NextResponse.json({ ok: true, session: fresh.token, expiresAt: fresh.expiresAt }));
+    }
+
+    /*
+     * Super admin ka Forgot Password — do step.
+     *
+     *   { op:"forgotPassword", username }            → code pehle se tay email par
+     *   { op:"resetPassword", challengeId, code, newPassword }
+     *
+     * Jaan-boojh kar: username galat ho, user super-admin na ho, ya account
+     * Inactive ho — teeno me JAWAB EK HI jata hai. Warna is form se pata chal
+     * jata ki kaun kaun super admin hai. Email bhi request se nahi aata, pehle
+     * se tay hai (passwordReset.ts dekho).
+     */
+    if (op === "forgotPassword") {
+      if (!resetEnabled()) {
+        return withCors(req, bad("Password reset abhi set nahi hai — RESEND_API_KEY daalni hogi.", 503));
+      }
+      const username = String(b?.username || "").trim().toLowerCase();
+      const u = users.find(
+        (x) => x.username.trim().toLowerCase() === username &&
+               x.role === "super-admin" &&
+               x.status === "Active",
+      );
+      const masked = maskEmail(resetEmail());
+      if (!u) {
+        // Kuch bheja nahi, par jawab waisa hi — kis username ka reset ban
+        // sakta hai, ye bahar se pata nahi chalna chahiye.
+        return withCors(req, NextResponse.json({ ok: true, sent: true, masked }));
+      }
+      try {
+        const started = await startReset(u);
+        return withCors(req, NextResponse.json({ ok: true, sent: true, ...started }));
+      } catch (e: any) {
+        console.error("forgotPassword fail", e);
+        return withCors(req, bad("Code bhej nahi paye. Thodi der baad koshish karein.", 502));
+      }
+    }
+
+    if (op === "resetPassword") {
+      const challengeId = String(b?.challengeId || "");
+      const newPwd = String(b?.newPassword || "");
+      if (newPwd.length < 8) {
+        return withCors(req, bad("Naya password kam se kam 8 character ka ho."));
+      }
+      const checked = await verifyReset(challengeId, String(b?.code || ""));
+      if (!checked.ok) return withCors(req, bad(checked.error, 401));
+
+      const i = users.findIndex((x) => String(x.id) === checked.userId);
+      // Dobara check — challenge banne ke baad role/status badla ho sakta hai.
+      if (i === -1 || users[i].role !== "super-admin") return withCors(req, bad("not found", 404));
+
+      users[i] = { ...users[i], pwd: makePwd(newPwd) };
+      await writeAllAsync(COL, users);
+      // Password badla to har purani session mar jaati hai — jisne bhi pehle
+      // se login kiya hua tha, wo bahar.
+      await revokeAllForUser(users[i].id);
+      return withCors(req, NextResponse.json({ ok: true, username: users[i].username }));
     }
 
     // Login history — apni (userId diya to us user ki), warna sabki (admin view).

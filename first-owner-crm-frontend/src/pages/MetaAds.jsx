@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { motion } from 'motion/react'
 import {
   Facebook, LayoutDashboard, Megaphone, PlusCircle, Users, Images, Wallet as WalletIcon,
@@ -114,7 +114,14 @@ export default function MetaAds() {
 
   // Pull a campaign's lead-form submissions straight into Lead Master.
   // Skips anything already imported (matched on the Meta lead id).
+  const importingRef = useRef(false)
   const importLeads = useCallback(async (c) => {
+    // Do click / do tab se import ek saath chal jaata tha aur dono ko wahi
+    // purani list dikhti thi — isliye har lead do baar banti thi. Ab ek waqt
+    // me ek hi import. (Asli taala server par hai; ye sirf bekaar ka call
+    // bachata hai.)
+    if (importingRef.current) return
+    importingRef.current = true
     try {
       const { leads: rows, note } = await fetchCampaignLeads(c.id)
       if (!rows.length) { toast(note || 'Is campaign me abhi koi lead form submission nahi hai', 'info'); return }
@@ -123,7 +130,12 @@ export default function MetaAds() {
       const today = new Date().toISOString().slice(0, 10)
       let added = 0
       let fixed = 0
+      const doneThisRun = new Set()
       for (const r of rows) {
+        // Meta ek hi lead do node se de de (ad + page form) to wo rows me do
+        // baar aa sakti hai — ek run me ek hi baar banao.
+        if (doneThisRun.has(String(r.id))) continue
+        doneThisRun.add(String(r.id))
         const old = existing.get(String(r.id))
         if (old) {
           // Pehle import kiye leads me leadBy tha hi nahi — dobara dabane par
@@ -161,6 +173,8 @@ export default function MetaAds() {
       toast(msg, added || fixed ? 'success' : 'info')
     } catch (e) {
       toast(e.message || 'Leads nahi mile — token check karo', 'error')
+    } finally {
+      importingRef.current = false
     }
   }, [crmLeads, addCrmLead, updateCrmLead, toast])
 

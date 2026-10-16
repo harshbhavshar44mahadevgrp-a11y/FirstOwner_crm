@@ -87,6 +87,26 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ collection
 
     const data = body?.data ?? body;
     if (!data || typeof data !== "object") return withCors(req, bad("no data"));
+
+    /*
+     * Ek hi bahar ki cheez = ek hi row. Meta se leads import karte waqt
+     * duplicate ban jaate the: client apni purani list se check karta tha,
+     * aur do import saath me chal jayein (double click / do tab) to dono ko
+     * wahi purani list dikhti thi aur dono lead bana dete the.
+     *
+     * Ab check SERVER par hai. Row par metaLeadId (ya sourceId) ho aur wo
+     * pehle se maujood ho, to nayi row banti hi nahi — purani hi wapas jaati
+     * hai. Client kitni baar bhi bheje, lead ek hi rahegi.
+     */
+    for (const key of ["metaLeadId", "sourceId"] as const) {
+      const val = String((data as any)[key] ?? "").trim();
+      if (!val) continue;
+      const dup = (await listRowsAsync(col)).find(
+        (r: any) => String(r?.[key] ?? "").trim() === val,
+      );
+      if (dup) return withCors(req, NextResponse.json({ ok: true, row: dup, duplicate: true }));
+    }
+
     const row = await createRow(col, data);
     // Important sections pe in-app notification (notify.ts decide karta hai
     // kaunse collection pe kya banti hai — baaki no-op).
