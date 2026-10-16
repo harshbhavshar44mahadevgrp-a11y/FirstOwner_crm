@@ -76,6 +76,10 @@ export function roleCanAccess(roleId, navId, subRole = '') {
    Yahan wahi rule dohraya gaya hai. `null` = saare tabs allowed.
    ============================================================ */
 const SUB_TABS = {
+  // Super-admin ko koi kaam assign nahi karta — "Mera Kaam" bekaar hai
+  'super-admin': {
+    'daily-tasks': ['team', 'report'],
+  },
   // Monthly Payroll = poori team ki salary ek screen par. Ye SIRF super-admin
   // ka kaam hai, admin ka bhi nahi — isliye admin ke staff tabs yahan ginaye
   // gaye hain (payroll list me nahi hai).
