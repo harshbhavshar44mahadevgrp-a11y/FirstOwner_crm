@@ -9,7 +9,6 @@ export const STAFF_TABS = [
   { id: 'reporting',  label: 'Daily Reporting',    icon: ClipboardList },
   // Daily Work Update — 12:40 PM aur 6:40 PM ke do slot
   { id: 'daily-update', label: 'Daily Update',     icon: ClipboardCheck },
-  { id: 'attendance', label: 'Attendance',         icon: CalendarCheck2 },
   { id: 'leaves',     label: 'Leave Applications',  icon: PlaneTakeoff },
   { id: 'advance',    label: 'Advance Salary',     icon: Wallet },
   { id: 'salary-cut', label: 'Salary Cut / Deduction', icon: Scissors },

@@ -6,7 +6,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { useMemo } from 'react'
 import { ROLE_ORDER, ROLES } from '../../data/roles'
+import { CalendarCheck2 } from 'lucide-react'
 import Select from './Select'
+
+// Role nahi, ek alag darwaza — login ke baad sirf Attendance Portal khulta hai
+export const PORTAL_OPTION = 'attendance'
 
 export default function RoleSelect({ value, onChange, placeholder = 'Select your role' }) {
   const options = useMemo(() => ROLE_ORDER.map((id) => ({
@@ -15,7 +19,13 @@ export default function RoleSelect({ value, onChange, placeholder = 'Select your
     desc: ROLES[id].desc,
     icon: ROLES[id].icon,
     badge: ROLES[id].badge,
-  })), [])
+  })).concat({
+    value: PORTAL_OPTION,
+    label: 'Attendance Portal',
+    desc: 'Sirf attendance — Check-In / Check-Out, Half Day aur salary cut.',
+    icon: CalendarCheck2,
+    badge: ROLES[ROLE_ORDER[ROLE_ORDER.length - 1]].badge,
+  }), [])
 
   return (
     <Select

@@ -8,7 +8,6 @@ import EmployeeView from '../components/staff/EmployeeView'
 import ReportingView from '../components/staff/ReportingView'
 // [NEW] Daily Work Update (12:40 PM / 6:40 PM) — employee submit, admin review
 import DailyUpdateView from '../components/staff/DailyUpdateView'
-import AttendanceView from '../components/staff/AttendanceView'
 import LeaveView from '../components/staff/LeaveView'
 import AdvanceView from '../components/staff/AdvanceView'
 import IncentiveView from '../components/staff/IncentiveView'
@@ -19,7 +18,6 @@ const VIEWS = {
   employees:  EmployeeView,
   reporting:  ReportingView,
   'daily-update': DailyUpdateView,   // [NEW]
-  attendance: AttendanceView,
   leaves:     LeaveView,
   advance:    AdvanceView,
   'salary-cut': SalaryCutView,

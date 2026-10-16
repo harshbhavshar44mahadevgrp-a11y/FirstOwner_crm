@@ -206,6 +206,48 @@ body {
     linear-gradient(160deg, var(--bg-1), var(--bg-3));
 }
 
+/* ---- Popup / modal: saare dark-design popups ko #CFE9FF / #9FD3FF theme me palat do ----
+   Har popup `fixed inset-0 z-[..]` wrapper me hai. Uske andar slate palette ulta kar dete
+   hain: dark background → halka neela, halka text → gehra. Ek jagah se poore CRM ke popup. */
+.fixed.inset-0[class*="z-["] {
+  --color-slate-950: #ffffff;
+  --color-slate-900: #cfe9ff;
+  --color-slate-800: #9fd3ff;
+  --color-slate-700: #8ec4ec;
+  --color-slate-600: #5d7a94;
+  --color-slate-500: #41576c;
+  --color-slate-400: #2a3e52;
+  --color-slate-300: #1d2c3b;
+  --color-slate-200: #15222e;
+  --color-slate-100: #0f1922;
+  --color-slate-50: #0f1922;
+  --color-white: #122434;
+  /* dark pe bana halka brand text → light pe gehra */
+  --color-brand-100: #1c4364;
+  --color-brand-200: #24547c;
+  --color-brand-300: #2d6795;
+  color: #122434;
+}
+/* Backdrop halka rahe, kaala nahi */
+.fixed.inset-0[class*="z-["] > .absolute.inset-0:first-child {
+  background: rgba(45, 103, 149, 0.28);
+}
+/* Brand rang wale button/chip pe text safed hi rahe */
+.fixed.inset-0[class*="z-["] [class*="bg-brand-"],
+.fixed.inset-0[class*="z-["] [class*="from-brand-"]:not([class*="to-slate-9"]),
+.fixed.inset-0[class*="z-["] [class*="bg-amber-"],
+.fixed.inset-0[class*="z-["] [class*="bg-rose-"] {
+  --color-white: #ffffff;
+}
+.fixed.inset-0[class*="z-["] .bg-white { background-color: #ffffff; }
+/* Header ki dark gradient → dono shade ki gradient */
+.fixed.inset-0[class*="z-["] [class*="bg-gradient"][class*="to-slate-9"] {
+  background: linear-gradient(90deg, #9fd3ff, #cfe9ff);
+}
+.fixed.inset-0[class*="z-["] :has(> [class*="bg-gradient"][class*="to-slate-9"]) {
+  --color-brand-100: #24547c;
+}
+
 /* ---- Batman wallpaper: bat-signal + udti hui chamgadad ---- */
 .bat-layer {
   position: fixed;
@@ -559,39 +601,32 @@ option {
  * dark color har text utility ko override kar deta tha. Ye uska dark jodidar
  * hai — wahi shape, wahi focus ring, bas ulti value.                          */
 .field-dark {
-  background: rgba(8, 15, 22, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  color: #e6eef6;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 2px 10px rgba(0, 0, 0, 0.28);
-  transition: box-shadow .25s ease, border-color .25s ease, background .25s ease;
-  /* Native date / time picker ka icon bhi light render ho */
-  color-scheme: dark;
+  background: #ffffff;
+  border: 1px solid rgba(45, 103, 149, 0.22);
+  color: #122434;
+  box-shadow: 0 2px 8px rgba(28, 67, 100, 0.06);
+  transition: box-shadow .25s ease, border-color .25s ease;
+  color-scheme: light;
 }
-.field-dark:hover { border-color: rgba(255, 255, 255, 0.16); }
+.field-dark:hover { border-color: rgba(45, 103, 149, 0.4); }
 .field-dark:focus-within {
-  background: rgba(8, 15, 22, 0.72);
-  border-color: rgba(89, 147, 191, 0.85);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 0 0 4px rgba(45, 103, 149, 0.30),
-    0 10px 26px rgba(0, 0, 0, 0.38);
+  border-color: #5993bf;
+  box-shadow: 0 0 0 4px rgba(159, 211, 255, 0.55);
 }
 .field-dark input,
 .field-dark select,
 .field-dark textarea {
-  color: #e6eef6;
-  color-scheme: dark;
+  color: #122434;
+  color-scheme: light;
 }
 .field-dark input::placeholder,
-.field-dark textarea::placeholder { color: #5f7d9a; }
+.field-dark textarea::placeholder { color: #7690a8; }
 
 /* Andar ki halki uthi hui parat — section card / hero ke liye */
 .inset-card {
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(45, 103, 149, 0.14);
+  box-shadow: 0 2px 8px rgba(28, 67, 100, 0.04);
 }
 
 .tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }

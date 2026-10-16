@@ -10,7 +10,6 @@ import CustomerDuesModal from '../../components/dashboard/CustomerDuesModal'
 import UpcomingDues from '../../components/dashboard/UpcomingDues'
 import ApprovalMaster from '../../components/ApprovalMaster'
 import TeamPerformance from '../../components/dashboard/TeamPerformance'
-import TeamAttendance from '../../components/dashboard/TeamAttendance'
 import BirthdayPanel from '../../components/dashboard/BirthdayPanel'
 import TodayTasksPanel from '../../components/dashboard/TodayTasksPanel'
 import DailyEmployeeWorkSummary from '../../components/dashboard/DailyEmployeeWorkSummary'
@@ -107,7 +106,6 @@ export default function SuperAdminDashboard({ audience, setAudience, period, set
 
       <BirthdayPanel />
       <TeamPerformance team={t.team?.team} totals={t.team?.totals} onNavigate={onNavigate} />
-      <TeamAttendance att={t.team?.attendanceToday} onNavigate={onNavigate} />
       <CustomerDuesPanel rows={d.customerDues} onNavigate={onNavigate} onSaved={d.reload} />
 
       <PendingApprovalSummary rows={d.pendingApprovalRows} onNavigate={onNavigate} />

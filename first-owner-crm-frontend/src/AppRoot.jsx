@@ -2,9 +2,13 @@ import { AuthProvider, useAuth } from './context/Auth'
 import Login from './pages/Login'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
+import { useState } from 'react'
+import AttendancePortal from './pages/AttendancePortal'
+import { portalToken } from './lib/crmApi'
 
 function Gate() {
   const { isAuthed, ready, authError } = useAuth()
+  const [portal, setPortal] = useState(() => !!portalToken())
 
   if (!ready) {
     return (
@@ -22,7 +26,9 @@ function Gate() {
     )
   }
 
-  if (!isAuthed) return <Login />
+  // Attendance Portal — CRM login se alag, apne token pe chalta hai
+  if (portal) return <AttendancePortal onExit={() => setPortal(false)} />
+  if (!isAuthed) return <Login onPortal={() => setPortal(true)} />
 
   return (
     <ErrorBoundary>

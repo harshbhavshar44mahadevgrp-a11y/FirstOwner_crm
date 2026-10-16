@@ -24,7 +24,7 @@ import { readAllAsync, writeAllAsync, genId } from "@/lib/db";
 import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
 import { getClientIp } from "@/lib/clientIp";
 import { identify, isValidEmbedding, MATCH_THRESHOLD, MATCH_MARGIN } from "@/lib/faceMatch";
-import { applyLateCut, LATE_CUT_REASON } from "@/lib/salaryCut";
+import { applyLateCut, LATE_CUT_REASON, earlyCutFor, baseSalaryOf, EARLY_CUT_REASON } from "@/lib/salaryCut";
 import {
   issueChallenge, consumeChallenge, listProfiles, listProfilesSafe,
   saveProfile, deleteProfile, uploadFacePhoto, fetchFacePhoto,
@@ -45,8 +45,8 @@ const MIN_LIVENESS = 0.5;    // isse neeche = zinda chehra nahi lagta
 /* Late aane ka rule — wahi jo manual Check-In par lagta hai (employeeRules.js).
  * Face se aane par bhi lagna zaroori hai, warna log cut se bachne ke liye camera
  * hi use karne lagenge. */
-const CUTOFF_LATE = 10 * 60 + 10;      // 10:10 — iske baad "late"
-const CUTOFF_HALFDAY = 10 * 60 + 20;   // 10:20 — iske baad Half Day
+const CUTOFF_LATE = 10 * 60 + 10;      // 10:10 — iske baad late
+const CUTOFF_HALFDAY = 10 * 60 + 10;   // 10:10 — iske baad seedha Half Day
 
 /* Office ka timezone. Vercel UTC par chalta hai, isliye server ke apne ghante
  * se 10:10 kabhi match nahi hota — dailyTaskRules.ts me bhi yahi dikkat thi. */
@@ -238,6 +238,12 @@ export async function POST(req: NextRequest) {
           ? { ...r, outTime: hm, hours, checkOutMarkedAt: now.toISOString(), outFace: meta, updatedAt: now.toISOString() }
           : r);
         await writeAllAsync(ATTENDANCE, next);
+        // 7 PM se pehle gaya → utne minute ki salary cut
+        try {
+          const base = await baseSalaryOf(user.name, user.username);
+          const amt = earlyCutFor(office.minutes, base, Number(open.salaryCut) || 0);
+          if (amt > 0) await applyLateCut({ name: user.name, username: user.username, minutes: office.minutes, date: today, amount: amt, reason: EARLY_CUT_REASON });
+        } catch (e) { console.error("face check-out: early cut fail", e); }
         return withCors(req, NextResponse.json({
           ok: true, action: "check-out", name: user.name, userId: user.id,
           time: hm, hours, score: meta.faceScore, photo: photoPath,

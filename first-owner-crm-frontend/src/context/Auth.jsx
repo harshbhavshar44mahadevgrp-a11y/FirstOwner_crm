@@ -114,62 +114,6 @@ export function AuthProvider({ children }) {
     clearOnceFlags()
   }, [])
 
-  /* ------------------------------------------------------------
-   * 1-Minute Away Auto-Logout:
-   * Jab user CRM tab se kisi aur jagah / tab par jaye (hidden / blur),
-   * toh 1 minute (60 seconds) ka timer start hota hai.
-   * Agar 1 minute ke andar user wapas CRM tab par aa jaye, toh timer
-   * cancel ho jata hai. Agar 1 min tak wapas na aaye, toh account logout.
-   * ------------------------------------------------------------ */
-  useEffect(() => {
-    if (!currentUser) return
-
-    // User requirement: 1-minute away auto logout applies ONLY to 'employee' role (NOT admin or super-admin)
-    const userRole = String(currentUser?.role || '').trim().toLowerCase()
-    if (userRole !== 'employee') return
-
-    const startAwayTimer = () => {
-      if (!awayTimer) {
-        awayTimer = setTimeout(() => {
-          logout()
-        }, 60 * 1000) // 60 seconds = 1 minute
-      }
-    }
-
-    const clearAwayTimer = () => {
-      if (awayTimer) {
-        clearTimeout(awayTimer)
-        awayTimer = null
-      }
-    }
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        startAwayTimer()
-      } else if (document.visibilityState === 'visible') {
-        clearAwayTimer()
-      }
-    }
-
-    const handleBlur = () => {
-      startAwayTimer()
-    }
-
-    const handleFocus = () => {
-      clearAwayTimer()
-    }
-
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-    window.addEventListener('blur', handleBlur)
-    window.addEventListener('focus', handleFocus)
-
-    return () => {
-      clearAwayTimer()
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-      window.removeEventListener('blur', handleBlur)
-      window.removeEventListener('focus', handleFocus)
-    }
-  }, [currentUser, logout])
 
   /* ---- Super-Admin user management (server-backed) ---- */
   const addUser = useCallback(async (data) => {

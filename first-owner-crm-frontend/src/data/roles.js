@@ -84,12 +84,12 @@ const SUB_TABS = {
   // ka kaam hai, admin ka bhi nahi — isliye admin ke staff tabs yahan ginaye
   // gaye hain (payroll list me nahi hai).
   admin: {
-    staff: ['employees', 'reporting', 'daily-update', 'attendance', 'leaves', 'advance', 'salary-cut', 'incentive'],
+    staff: ['employees', 'reporting', 'daily-update', 'leaves', 'advance', 'salary-cut', 'incentive'],
   },
   employee: {
     // Employee List / Incentive Report = super-admin only
     // 'daily-update' — din me 2 baar ka work update employee khud deta hai
-    staff: ['reporting', 'daily-update', 'attendance', 'leaves', 'advance', 'salary-cut'],
+    staff: ['reporting', 'daily-update', 'leaves', 'advance', 'salary-cut'],
     // Special Form aur uski report super-admin only; sirf Invoice Master khula
     'special-group': ['invoice'],
     // Daily Work Tasks — employee sirf apna kaam dekhta/submit karta hai.

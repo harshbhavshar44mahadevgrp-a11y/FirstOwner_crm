@@ -2,8 +2,8 @@
 // salaryCut.ts — late aane par salary cut  (SERVER ONLY)
 //
 // Wahi rule jo pehle se chal raha hai (employeeRules.js):
-//   10:10 ke baad  → ₹200 cut, status Present (LATE mark)
-//   10:20 ke baad  → Half Day, cut = (salary / 30) / 2
+//   10:10 ke baad check-in   → Half Day, cut = (salary / 30) / 2
+//   7:00 PM se pehle check-out → utne minute ki salary cut
 //
 // CUMULATIVE, PAR SIRF US MAHINE KE ANDAR: naya cut bache hue paise me se
 // katta hai. 25,000 me se is mahine 200 kat chuke hain, to agla 417 ka cut
@@ -43,15 +43,33 @@ const isSamePerson = (row: any, name: string, username?: string) => {
   return keys.some((k) => want.includes(k));
 };
 
+/* Office timing 10:00 AM – 7:00 PM (9 ghante). */
+export const OFFICE_START = 10 * 60;        // 10:00
+export const HALFDAY_AFTER = 10 * 60 + 10;  // 10:10 ke baad check-in → Half Day
+export const OFFICE_END = 19 * 60;          // 7:00 PM
+export const EARLY_CUT_REASON = "For Early Check-Out";
+
 /**
  * Late aane par kitna katega.
  *   minutes  — office time, aadhi raat se minute (10:15 → 615)
+ *   10:10 tak theek, uske baad Half Day = (salary / 30) / 2
  */
 export function lateCutFor(minutes: number, baseSalary: number): { amount: number; halfDay: boolean } {
-  if (minutes <= 610) return { amount: 0, halfDay: false };           // 10:10 tak — theek hai
-  if (minutes <= 620) return { amount: 200, halfDay: false };         // 10:10–10:20 — ₹200
-  const daily = (Number(baseSalary) || DEFAULT_SALARY) / 30;          // 10:20 ke baad — aadhe din ki salary
+  if (minutes <= HALFDAY_AFTER) return { amount: 0, halfDay: false };
+  const daily = (Number(baseSalary) || DEFAULT_SALARY) / 30;
   return { amount: Math.round(daily / 2), halfDay: true };
+}
+
+/**
+ * 7 PM se pehle check-out → jitne minute pehle gaya utne ki salary cut.
+ * Ek minute = (salary / 30) / 540. Us din ka kul cut ek din ki salary se zyada nahi.
+ */
+export function earlyCutFor(outMinutes: number, baseSalary: number, alreadyToday = 0): number {
+  if (outMinutes >= OFFICE_END) return 0;
+  const daily = (Number(baseSalary) || DEFAULT_SALARY) / 30;
+  const short = OFFICE_END - Math.max(outMinutes, OFFICE_START);
+  const amount = Math.round((daily * short) / (OFFICE_END - OFFICE_START));
+  return Math.max(0, Math.min(amount, Math.round(daily) - alreadyToday));
 }
 
 /** Us bande ki base salary — user row, warna staff row, warna default. */
@@ -83,11 +101,16 @@ export async function applyLateCut(opts: {
   username?: string;
   minutes: number;      // office time, minutes
   date: string;         // YYYY-MM-DD
+  /* Early check-out ke liye: amount pehle se nikala hua aur alag reason */
+  amount?: number;
+  reason?: string;
+  via?: string;
 }): Promise<CutResult> {
   const { name, username, minutes, date } = opts;
+  const reason = opts.reason || LATE_CUT_REASON;
 
   const baseSalary = await baseSalaryOf(name, username);
-  const { amount } = lateCutFor(minutes, baseSalary);
+  const amount = opts.amount ?? lateCutFor(minutes, baseSalary).amount;
 
   const cuts = await readAllAsync<any>(CUTS);
   // Sirf ISI MAHINE ke cut jodte hain. Pehle saare mahine jud jaate the,
@@ -106,9 +129,9 @@ export async function applyLateCut(opts: {
     };
   }
 
-  // Aaj ka late-cut pehle se laga hai? (camera + manual dono se dobara na kate)
+  // Aaj isi reason ka cut pehle se laga hai? (dobara na kate)
   const alreadyToday = mine.some((c) =>
-    String(c.date) === date && norm(c.reason).includes("late attendance"));
+    String(c.date) === date && norm(c.reason) === norm(reason));
   if (alreadyToday) {
     return {
       applied: false, reason: "already-cut-today", amount: 0,
@@ -122,9 +145,9 @@ export async function applyLateCut(opts: {
     id: genId("salary_cuts_"),
     emp: name,
     amount,
-    reason: LATE_CUT_REASON,
+    reason,
     date,
-    via: "face",
+    via: opts.via || "face",
     createdAt: now,
     updatedAt: now,
   };
@@ -137,8 +160,8 @@ export async function applyLateCut(opts: {
 
   // User aur staff dono rows par wahi hisaab, taaki har screen ek jaisa dikhe.
   await Promise.all([
-    patchRows(USERS, name, username, { salaryCut: totalCut, netSalary, cutMonth: month, cutReason: LATE_CUT_REASON }),
-    patchRows(STAFF, name, username, { salaryCut: totalCut, netSalary, cutMonth: month, cutReason: LATE_CUT_REASON }),
+    patchRows(USERS, name, username, { salaryCut: totalCut, netSalary, cutMonth: month, cutReason: reason }),
+    patchRows(STAFF, name, username, { salaryCut: totalCut, netSalary, cutMonth: month, cutReason: reason }),
   ]);
 
   return { applied: true, amount, totalCut, netSalary, baseSalary };

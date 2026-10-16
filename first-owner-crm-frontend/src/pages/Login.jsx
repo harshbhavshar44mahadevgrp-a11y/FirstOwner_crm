@@ -7,9 +7,10 @@ import {
 import { useAuth } from '../context/Auth'
 import { LogoMark } from '../components/Logo'
 import RoleSelect from '../components/ui/RoleSelect'
+import { portalLogin } from '../lib/crmApi'
 import ForgotPassword from '../components/account/ForgotPassword'
 
-export default function Login() {
+export default function Login({ onPortal }) {
   const { login, verifyLoginOtp } = useAuth()
   const [selectedRole, setSelectedRole] = useState('')
   const [creds, setCreds] = useState({ user: '', pass: '' })
@@ -32,6 +33,12 @@ export default function Login() {
     e.preventDefault()
     setError('')
     setLoading(true)
+    // Attendance Portal ka apna ek login hai — CRM account nahi
+    if (selectedRole === 'attendance') {
+      try { await portalLogin(creds.user, creds.pass); onPortal?.() }
+      catch (err) { setError(err.message) }
+      return setLoading(false)
+    }
     const res = await login(creds.user, creds.pass)
     setLoading(false)
     if (!res.ok) return setError(res.error || 'Login failed')

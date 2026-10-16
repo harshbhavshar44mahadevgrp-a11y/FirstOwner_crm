@@ -11,7 +11,6 @@ import CustomerDuesPanel from '../../components/dashboard/CustomerDuesPanel'
 import CustomerDuesModal from '../../components/dashboard/CustomerDuesModal'
 import UpcomingDues from '../../components/dashboard/UpcomingDues'
 import TeamPerformance from '../../components/dashboard/TeamPerformance'
-import TeamAttendance from '../../components/dashboard/TeamAttendance'
 import QuickActions from '../../components/dashboard/QuickActions'
 import BirthdayPanel from '../../components/dashboard/BirthdayPanel'
 import TodayTasksPanel from '../../components/dashboard/TodayTasksPanel'
@@ -83,7 +82,6 @@ export default function AdminDashboard({ audience, setAudience, period, setPerio
 
       <BirthdayPanel />
       <TeamPerformance team={t.team?.team} totals={t.team?.totals} onNavigate={onNavigate} />
-      <TeamAttendance att={t.team?.attendanceToday} onNavigate={onNavigate} />
 
       <QuickActions
         actions={actions}

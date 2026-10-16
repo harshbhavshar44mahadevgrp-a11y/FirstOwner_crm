@@ -4,7 +4,6 @@ import RoleHeader from '../../components/dashboard/RoleHeader'
 import StatCard from '../../components/dashboard/StatCard'
 import DailyPerformance from '../../components/dashboard/DailyPerformance'
 import QuickActions from '../../components/dashboard/QuickActions'
-import AttendancePanel from '../../components/dashboard/AttendancePanel'
 import TargetProgress from '../../components/dashboard/TargetProgress'
 import MyPendingWork from '../../components/dashboard/MyPendingWork'
 import TodayTasksPanel from '../../components/dashboard/TodayTasksPanel'
@@ -22,7 +21,6 @@ const ACTIONS = [
   { id: 'my-leads',   label: 'My Leads',        page: 'leads',          icon: PhoneCall,     grad: 'from-fuchsia-500 to-pink-500' },
   { id: 'customer',   label: 'Customers',       page: 'customer',       icon: Users,         grad: 'from-emerald-500 to-teal-500' },
   { id: 'reporting',  label: 'Daily Reporting', page: 'staff',          icon: FileBarChart,  grad: 'from-violet-500 to-purple-500' },
-  { id: 'attendance', label: 'Attendance',      page: 'staff',          icon: CalendarCheck, grad: 'from-teal-500 to-emerald-500' },
   { id: 'profile',    label: 'My Profile',      page: 'my-profile',     icon: UserRound,     grad: 'from-slate-500 to-slate-600' },
 ]
 
@@ -65,7 +63,6 @@ export default function EmployeeDashboard({ onNavigate }) {
 
       {/* Attendance + target side by side */}
       <div className="mx-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <AttendancePanel att={e?.attendance} onNavigate={onNavigate} page={staffPage} />
         <TargetProgress inc={e?.incentive} />
       </div>
 

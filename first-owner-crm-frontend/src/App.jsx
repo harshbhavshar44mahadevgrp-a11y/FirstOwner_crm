@@ -31,7 +31,6 @@ import ExpenseCategories from './pages/ExpenseCategories'
 import OwnerVouchers from './pages/OwnerVouchers'
 import MyProfile from './pages/MyProfile'
 import TotalCompany from './pages/TotalCompany'
-import { applyStoredTheme } from './pages/Appearance'
 import ActivityLog from './pages/ActivityLog'
 import SystemHealth from './pages/SystemHealth'
 import UserManagement from './pages/UserManagement'
@@ -39,7 +38,6 @@ import WhatsAppButton from './components/WhatsAppButton'
 import ErrorBoundary from './components/ErrorBoundary'
 import FollowUpReminder from './components/leads/FollowUpReminder'
 import IntroOverlay from './components/IntroOverlay'
-import BatmanTheme from './components/BatmanTheme'
 import { navMain, navGroups } from './data/mockData'
 import { useEffect } from 'react'
 
@@ -107,7 +105,8 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
-    applyStoredTheme()
+    // Ek hi theme (#CFE9FF / #9FD3FF) — purana save kiya custom theme saaf
+    try { localStorage.removeItem('first-owner-crm-appearance') } catch {}
   }, [])
 
   const handleRefresh = () => {
@@ -163,8 +162,6 @@ export default function App() {
     <div className="flex h-[100dvh] w-full overflow-hidden">
       <div className="app-bg" />
 
-      {/* Batman mode — andar khud check karta hai ki role super-admin hai ya nahi */}
-      <BatmanTheme />
 
       <IntroOverlay isOpen={showIntro} onClose={() => setShowIntro(false)} />
 

@@ -12,6 +12,26 @@ async function handle(res) {
   return data
 }
 
+/* Attendance Portal — apna alag ek login (CRM accounts se alag). Check-in /
+ * check-out ka time aur salary cut SERVER lagata hai. */
+const PORTAL_KEY = 'first-owner-portal-token'
+export const portalToken = () => { try { return localStorage.getItem(PORTAL_KEY) || '' } catch { return '' } }
+export const clearPortal = () => { try { localStorage.removeItem(PORTAL_KEY) } catch { /* ignore */ } }
+const portalHeaders = () => ({ 'Content-Type': 'application/json', 'x-crm-key': KEY, 'x-portal-token': portalToken() })
+
+export async function portalLogin(username, password) {
+  const d = await handle(await fetch(`${BASE}/api/crm/punch`, { method: 'POST', headers: portalHeaders(), body: JSON.stringify({ op: 'login', username, password }) }))
+  try { localStorage.setItem(PORTAL_KEY, d.token) } catch { /* ignore */ }
+}
+export async function portalGet(userId, month) {
+  const qs = new URLSearchParams({ userId: userId || '', month: month || '' })
+  return handle(await fetch(`${BASE}/api/crm/punch?${qs}`, { headers: portalHeaders(), cache: 'no-store' }))
+}
+export async function portalPunch(op, userId) {
+  const d = await handle(await fetch(`${BASE}/api/crm/punch`, { method: 'POST', headers: portalHeaders(), body: JSON.stringify({ op, userId }) }))
+  return d.row
+}
+
 export async function apiList(col, filter) {
   try {
     const qs = new URLSearchParams()
