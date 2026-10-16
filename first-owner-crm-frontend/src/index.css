@@ -158,9 +158,9 @@
 
 :root {
   /* Steel Ocean Blue (#2D6795) & Pure White Surface Tokens */
-  --bg-1: #d4e6f7;
-  --bg-2: #b2d4f2;
-  --bg-3: #90c2ed;
+  --bg-1: #cfe9ff;
+  --bg-2: #b7defa;
+  --bg-3: #9fd3ff;
 
   --glass-bg: rgba(255, 255, 255, 0.90);
   --glass-bg-strong: rgba(255, 255, 255, 0.97);
