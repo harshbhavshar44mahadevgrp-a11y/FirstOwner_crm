@@ -256,7 +256,8 @@ export default function TeamTasksView() {
       await update(reviewRow.id, {
         review: decision,
         // Rework maanga to kaam wapas employee ke paas khula ho jaata hai
-        status: decision === 'Approved' ? 'Approved' : decision === 'Rework' ? 'Rework' : 'Submitted',
+        // Pending pe status mat chhedo — warna admins ko dobara "submit hua" alert jaata hai
+        ...(decision === 'Approved' || decision === 'Rework' ? { status: decision } : {}),
         reviewNote: String(v.reviewNote || '').trim(),
         reviewedBy: currentUser?.name || '',
         reviewedAt: new Date().toISOString(),

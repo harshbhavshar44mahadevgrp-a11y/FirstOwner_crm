@@ -27,7 +27,7 @@ import {
   X, Check, Users, CalendarDays, Clock, Flag, Repeat, ListTodo, Search,
   ChevronDown, ChevronLeft, ChevronRight, Settings2, Zap, PenLine, Trash2,
   Tag, Award, Timer, Plus, Eye, AlignLeft, Camera, Loader2,
-  Phone, RefreshCw, MapPin, Users2, Palette, Share2, FileBarChart2, FileText, Sparkles,
+  Phone, RefreshCw, MapPin, Users2, Palette, Share2, FileBarChart2, FileText, Sparkles, Code2,
 } from 'lucide-react'
 import Select from '../ui/Select'
 import UserAvatar from '../ui/UserAvatar'
@@ -49,6 +49,7 @@ const TYPE_ICON = {
   'Social Media': Share2,
   'Report': FileBarChart2,
   'Documentation': FileText,
+  'Coding': Code2,
   'Other': Sparkles,
 }
 

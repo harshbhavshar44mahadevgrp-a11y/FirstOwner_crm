@@ -31,7 +31,7 @@ export const TASK_REVIEWS = ['Pending', 'Approved', 'Rework']
  * pata chalta hai ki kis bande ne kis tarah ka kitna kaam kiya. */
 export const TASK_TYPES = [
   'Calling', 'Follow-up', 'Site Visit', 'Meeting', 'Design',
-  'Social Media', 'Report', 'Documentation', 'Other',
+  'Social Media', 'Report', 'Documentation', 'Coding', 'Other',
 ]
 
 export const taskTypeTone = (t) => ({
@@ -43,6 +43,7 @@ export const taskTypeTone = (t) => ({
   'Social Media': 'emerald',
   'Report': 'brand',
   'Documentation': 'slate',
+  'Coding': 'indigo',
   'Other': 'slate',
 }[t] || 'slate')
 
@@ -95,6 +96,7 @@ export const isClosed = (row) => row?.status === 'Approved'
 export function isTaskLate(row) {
   if (!isSubmitted(row)) return false
   if (typeof row?.late === 'boolean') return row.late
+  if (row?.date && row?.submittedAt && String(row.submittedAt).slice(0, 10) > row.date) return true
   const stamp = hmFromISO(row?.submittedAt) || row?.submittedTime
   const t = hmToMin(stamp)
   const due = hmToMin(row?.dueTime || TASK_DUE_DEFAULT)
@@ -239,6 +241,8 @@ export function repeatPayload(row, date, by) {
     date,
     dueTime: row.dueTime || TASK_DUE_DEFAULT,
     priority: row.priority || 'Medium',
+    taskType: row.taskType || '',
+    points: Number(row.points) || 0,
     estHours: Number(row.estHours) || 0,
     repeat: 'daily',
     status: 'Pending',

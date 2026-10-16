@@ -107,7 +107,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ collection
       if (dup) return withCors(req, NextResponse.json({ ok: true, row: dup, duplicate: true }));
     }
 
-    const row = await createRow(col, data);
+    const row = await createRow(col, col === "daily_tasks" ? applyDailyTaskRules(undefined, data) : data);
     // Important sections pe in-app notification (notify.ts decide karta hai
     // kaunse collection pe kya banti hai — baaki no-op).
     if (col !== "notifications") { try { notifyOnCreate(col, row); } catch {} }
