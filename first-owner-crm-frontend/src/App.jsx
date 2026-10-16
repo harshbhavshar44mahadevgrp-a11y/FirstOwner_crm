@@ -19,13 +19,10 @@ import Staff from './pages/Staff'
 import BdeDesk from './pages/BdeDesk'
 import InvoiceMaster from './pages/InvoiceMaster'
 import Reports from './pages/Reports'
-import WhatsAppAgent from './pages/WhatsAppAgent'
-import InternalChat from './pages/InternalChat'
 import MetaAds from './pages/MetaAds'
 import ReceiveMaster from './pages/ReceiveMaster'
 import PaymentMaster from './pages/PaymentMaster'
 import BankingMaster from './pages/BankingMaster'
-import OwnerPartner from './pages/OwnerPartner'
 import Vendor from './pages/Vendor'
 import CashBank from './pages/CashBank'
 import AccountReports from './pages/AccountReports'
@@ -34,7 +31,7 @@ import ExpenseCategories from './pages/ExpenseCategories'
 import OwnerVouchers from './pages/OwnerVouchers'
 import MyProfile from './pages/MyProfile'
 import TotalCompany from './pages/TotalCompany'
-import Appearance, { applyStoredTheme } from './pages/Appearance'
+import { applyStoredTheme } from './pages/Appearance'
 import ActivityLog from './pages/ActivityLog'
 import SystemHealth from './pages/SystemHealth'
 import UserManagement from './pages/UserManagement'
@@ -142,15 +139,12 @@ export default function App() {
       case 'invoice-master':     return <InvoiceMaster />
       case 'blog-studio':        return <BlogStudio />
       case 'team-profile':       return <TeamProfile />
-      case 'whatsapp-agent':     return <WhatsAppAgent />
-      case 'internal-chat':      return <InternalChat />
       case 'master-data':        return <MasterData />
       case 'meta-ads':           return <MetaAds />
       case 'reports':            return <Reports />
       case 'receive-master':     return <ReceiveMaster />
       case 'payment-master':     return <PaymentMaster />
       case 'banking-master':     return <BankingMaster />
-      case 'owner-partner':      return <OwnerPartner />
       case 'vendor':             return <Vendor />
       case 'cash-bank':          return <CashBank />
       case 'account-reports':    return <AccountReports />
@@ -158,7 +152,6 @@ export default function App() {
       case 'owner-vouchers':     return <OwnerVouchers />
       case 'my-profile':         return <MyProfile />
       case 'total-companies':    return <TotalCompany />
-      case 'appearance':         return <Appearance />
       case 'activity-log':       return <ActivityLog />
       case 'system-health':      return <SystemHealth />
       case 'user-management':    return <UserManagement />

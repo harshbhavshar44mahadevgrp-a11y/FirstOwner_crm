@@ -25,8 +25,7 @@ export const ROLES = {
     nav: [
       'dashboard', 'daily-tasks', 'leads', 'special-group',
       'approval', 'customer', 'bde-desk', 'invoice-master', 'brochure', 'blog-studio', 'team-profile', 'staff', 'reports',
-      'expense-categories', 'meta-ads', 'whatsapp-agent', 'master-data', 'activity-log', 'appearance', 'my-profile',
-      'internal-chat',
+      'expense-categories', 'meta-ads', 'master-data', 'activity-log', 'my-profile',
       // Account module (owner-partner stays super-admin only — capital & drawings)
       'receive-master', 'payment-master', 'banking-master', 'vendor', 'account-reports', 'cash-bank',
     ],
@@ -46,7 +45,6 @@ export const ROLES = {
       'brochure',       // → client ko service brochure bana ke WhatsApp pe bhejna
       'staff',          // → sirf Daily Reporting / Attendance / Leave / Advance tabs
       'special-group',  // → sirf Invoice Master tab
-      'internal-chat',
       'blog-studio', 'team-profile', 'my-profile',
     ],
   },

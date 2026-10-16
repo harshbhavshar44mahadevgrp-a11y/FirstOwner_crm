@@ -42,7 +42,6 @@ export const navGroups = [
       { id: 'receive-master',     label: 'Client Invoices (Receive)', icon: Inbox },
       { id: 'payment-master',     label: 'Payment Master',           icon: Send },
       { id: 'banking-master',     label: 'Company Bank Accounts',     icon: Landmark },
-      { id: 'owner-partner',      label: 'Directors & Partners',     icon: Handshake },
       { id: 'account-reports',    label: 'Financial Reports',        icon: ClipboardList },
       { id: 'expense-categories', label: 'Expense Categories',      icon: ReceiptText },
       { id: 'owner-vouchers',     label: 'Super Admin Vouchers',     icon: ReceiptText },
@@ -62,8 +61,6 @@ export const navGroups = [
     label: 'Automation',
     icon: Database,
     items: [
-      { id: 'whatsapp-agent', label: 'WhatsApp Agent', icon: Bot },
-      { id: 'internal-chat', label: 'Internal Chat', icon: MessagesSquare },
       { id: 'master-data', label: 'Master Data', icon: Database },
     ],
   },
@@ -73,7 +70,6 @@ export const navGroups = [
     icon: Settings,
     items: [
       { id: 'user-management', label: 'User Management',    icon: UsersRound },
-      { id: 'appearance',      label: 'Appearance Settings', icon: Palette },
       { id: 'activity-log',    label: 'Activity Log',        icon: Activity },
       { id: 'my-profile',      label: 'My Profile',          icon: CircleUser },
     ],
