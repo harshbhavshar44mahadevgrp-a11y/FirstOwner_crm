@@ -28,7 +28,7 @@ import { useAuth } from '../../context/Auth'
 import { exportCSV } from '../../lib/exportCSV'
 import {
   decorateTask, taskStats, taskState, STATE_META, priorityTone, statusTone,
-  isSubmitted, taskTypeTone, todayISO, timeLabel, TASK_DUE_DEFAULT,
+  isSubmitted, taskTypeTone, todayISO, timeLabel, TASK_DUE_DEFAULT, isTechType,
 } from '../../lib/dailyTaskRules'
 
 const GRID = 'grid-cols-[1.5fr_0.8fr_0.7fr_0.5fr_0.8fr_0.8fr_0.9fr_0.8fr]'
@@ -53,7 +53,7 @@ const TECH_FIELDS = [
     placeholder: 'Agla step — kaunsa module, kya bacha hai' },
 ]
 const TECH_KEYS = TECH_FIELDS.map((f) => f.key)
-const isTechTask = (r) => !!(r && (r.project || r.module || r.repoUrl || r.taskType === 'Coding'))
+const isTechTask = (r) => !!(r && (r.project || r.module || r.repoUrl || isTechType(r.taskType)))
 
 /* Details me project / GitHub ki lines — har view me same */
 export const techDetailItems = (r) => (isTechTask(r) ? [

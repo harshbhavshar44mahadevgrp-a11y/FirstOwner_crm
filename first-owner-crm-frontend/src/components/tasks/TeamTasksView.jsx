@@ -577,6 +577,7 @@ export default function TeamTasksView() {
         users={targets}
         defaultDate={date}
         recentTitles={recentTitles}
+        team={team || (canSwitchTeam ? '' : subRole)}
         projects={uniq(data.map((r) => r.project))}
         modules={uniq(data.map((r) => r.module))}
         onSave={saveAssign}
