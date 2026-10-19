@@ -121,31 +121,32 @@ export default function TeamTasksView() {
     setExporter(() => exportCSV(`team-daily-work-${date}`, rows, EXPORT_COLS))
   }, [rows, date, setExporter])
 
-  /* Jinko is din koi kaam mila hi nahi */
-  const noWork = useMemo(
-    () => targets.filter((u) => !dayRows.some((r) => String(r.assignedToId) === String(u.id) || r.assignedTo === u.name)),
-    [targets, dayRows],
-  )
 
   /* Board ke column — Super Admin: Tech | Sales (+ bina team wale), CTO/BDM: sirf apni team */
   const [view, setView] = useState('board')
   const columnsBoard = useMemo(() => {
     const who = (r) => teamOf({ id: r.assignedToId, name: r.assignedTo })
+    // Squad strip: har bande ka aaj ka hisaab (search se chhupta nahi)
+    const squad = (people) => people.map((u) => {
+      const mine = dayRows.filter((r) => String(r.assignedToId) === String(u.id) || r.assignedTo === u.name)
+      const done = mine.filter(isSubmitted).length
+      return { ...u, total: mine.length, done, state: !mine.length ? 'idle' : done === mine.length ? 'done' : 'busy' }
+    })
     const tabs = canSwitchTeam ? TEAM_TABS : TEAM_TABS.filter((t) => t.id === subRole)
     const cols = tabs.map((t) => ({
       ...t,
       tasks: canSwitchTeam ? rows.filter((r) => who(r) === t.id) : rows,
-      idle: canSwitchTeam ? noWork.filter((u) => teamOf(u) === t.id) : noWork,
+      members: squad(canSwitchTeam ? targets.filter((u) => teamOf(u) === t.id) : targets),
     }))
     if (canSwitchTeam) {
       const tasks = rows.filter((r) => !who(r))
-      const idle = noWork.filter((u) => !teamOf(u))
-      if (tasks.length || idle.length) {
-        cols.push({ id: '', label: 'Baaki Log', sub: 'Kisi team me nahi', icon: Users, grad: 'from-slate-500 to-slate-600', tasks, idle })
+      const members = squad(targets.filter((u) => !teamOf(u)))
+      if (tasks.length || members.length) {
+        cols.push({ id: '', label: 'Baaki Log', sub: 'Kisi team me nahi', icon: Users, grad: 'from-slate-500 to-slate-600', tasks, members })
       }
     }
     return cols
-  }, [rows, noWork, teamOf, canSwitchTeam, subRole])
+  }, [rows, dayRows, targets, teamOf, canSwitchTeam, subRole])
 
   /* Roz wale kaam jo is din ke liye abhi banaye nahi gaye */
   const repeats = useMemo(() => pendingDailyRepeats(data, date), [data, date])
@@ -467,10 +468,20 @@ export default function TeamTasksView() {
                   <Icon size={96} strokeWidth={1.2} className="pointer-events-none absolute -right-4 -bottom-6 text-white/15" />
                   <div className="relative flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="grid h-11 w-11 place-items-center rounded-2xl bg-white/20"><Icon size={21} /></div>
+                      {/* Progress ring — kitna kaam submit hua */}
+                      <div className="relative grid h-14 w-14 shrink-0 place-items-center">
+                        <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
+                          <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="3.5" />
+                          <motion.circle cx="18" cy="18" r="15.5" fill="none" stroke="white" strokeWidth="3.5" strokeLinecap="round"
+                            strokeDasharray="97.4" initial={{ strokeDashoffset: 97.4 }}
+                            animate={{ strokeDashoffset: 97.4 * (1 - pct / 100) }} transition={{ duration: 0.8, ease: 'easeOut' }} />
+                        </svg>
+                        <span className="tnum text-[12.5px] font-extrabold">{pct}%</span>
+                      </div>
                       <div>
-                        <p className="text-[17px] font-extrabold leading-tight">{col.label}</p>
+                        <p className="flex items-center gap-1.5 text-[17px] font-extrabold leading-tight"><Icon size={17} />{col.label}</p>
                         <p className="text-[11.5px] font-semibold text-white/80">{col.sub}</p>
+                        <p className="tnum mt-0.5 text-[11.5px] font-bold text-white/90">{done}/{col.tasks.length} kaam submit</p>
                       </div>
                     </div>
                     {col.id && (
@@ -481,12 +492,43 @@ export default function TeamTasksView() {
                       </motion.button>
                     )}
                   </div>
-                  <div className="relative mt-3.5 flex items-center gap-3">
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/25">
-                      <motion.div className="h-full rounded-full bg-white" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.6 }} />
+                  {/* Squad strip — har banda ek avatar; ring = aaj ka haal, click = usi ko kaam do */}
+                  {col.members.length > 0 && (
+                    <div className="relative mt-4 rounded-2xl bg-black/15 px-3 py-2.5">
+                      <div className="flex flex-wrap gap-2.5">
+                        {col.members.map((u) => {
+                          const ring = u.state === 'done' ? 'ring-[2.5px] ring-emerald-300'
+                            : u.state === 'busy' ? 'ring-[2.5px] ring-amber-300'
+                            : 'outline-dashed outline-2 outline-offset-2 outline-rose-300'
+                          const tip = u.state === 'idle' ? `${u.name} — aaj koi kaam nahi, click karke do`
+                            : `${u.name} — ${u.done}/${u.total} submit`
+                          const photo = mediaSrc(u.photo || '')
+                          return (
+                            <motion.button key={u.id} type="button" title={tip} whileHover={{ y: -3, scale: 1.08 }} whileTap={{ scale: 0.92 }}
+                              disabled={busy}
+                              onClick={() => { setTeam(col.id); setAssign({ mode: 'add', initial: { assignedToId: u.id } }) }}
+                              className="group relative flex flex-col items-center gap-1">
+                              <span className={`relative grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-white/25 text-[13px] font-extrabold ring-offset-2 ring-offset-transparent ${ring} ${u.state === 'idle' ? 'opacity-70' : ''}`}>
+                                {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : String(u.name || '?').charAt(0).toUpperCase()}
+                              </span>
+                              {u.state === 'busy' && (
+                                <span className="tnum absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9.5px] font-extrabold text-slate-900">
+                                  {u.total - u.done}
+                                </span>
+                              )}
+                              {u.state === 'done' && (
+                                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-emerald-400 text-slate-900"><Check size={10} strokeWidth={3} /></span>
+                              )}
+                              <span className="max-w-[56px] truncate text-[10px] font-bold text-white/85">{String(u.name || '').split(' ')[0]}</span>
+                            </motion.button>
+                          )
+                        })}
+                      </div>
+                      <p className="mt-2 flex flex-wrap gap-x-3 text-[10px] font-semibold text-white/70">
+                        <span>🟢 kaam pura</span><span>🟠 chal raha</span><span>🔴 kaam nahi mila</span><span className="text-white/90">• avatar dabao → kaam do</span>
+                      </p>
                     </div>
-                    <span className="tnum text-[12px] font-bold">{done}/{col.tasks.length} submit</span>
-                  </div>
+                  )}
                 </div>
 
                 {/* Task cards */}
@@ -536,19 +578,6 @@ export default function TeamTasksView() {
                   })}
                 </div>
 
-                {/* Jinko kaam nahi mila */}
-                {col.idle.length > 0 && (
-                  <div className="border-t border-slate-200/70 bg-rose-500/[0.04] px-4 py-3">
-                    <p className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-rose-500">
-                      <UserX size={13} /> Kaam nahi mila ({col.idle.length})
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {col.idle.map((u) => (
-                        <span key={u.id} className="rounded-full bg-white px-2.5 py-1 text-[11.5px] font-bold text-rose-600 ring-1 ring-rose-500/25">{u.name}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </motion.section>
             )
           })}
