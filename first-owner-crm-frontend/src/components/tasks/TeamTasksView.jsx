@@ -11,7 +11,7 @@
 //     uske card pe dikhta hai aur notification bhi jaati hai.
 //   • "Roz ka kaam" (repeat: daily) ek click me aaj ke liye dobara ban jaate hain.
 // ─────────────────────────────────────────────────────────────────────────────
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { motion } from 'motion/react'
 import {
   ListTodo, CheckCircle2, Clock, AlertTriangle, CalendarDays, Eye, Check,
@@ -36,6 +36,12 @@ import {
 } from '../../lib/dailyTaskRules'
 
 const GRID = 'grid-cols-[1.1fr_1.5fr_0.7fr_0.6fr_0.8fr_0.8fr_0.7fr_0.9fr]'
+
+/* id = ADMIN_TEAMS ka key (roles.js) */
+const TEAM_TABS = [
+  { id: 'CTO', label: 'Tech Team (CTO)' },
+  { id: 'BDM', label: 'Sales Team (BDM)' },
+]
 
 /* Admin ka review form */
 const REVIEW_FIELDS = [
@@ -67,7 +73,12 @@ const EXPORT_COLS = [
 export default function TeamTasksView() {
   const { toast, confirm, setExporter } = useCrmUI()
   const { rows: allRows, add, update, remove, loading } = useCrmCollection('daily_tasks')
-  const { users, currentUser, roleId, updateUser, inMyTeam } = useAuth()
+  const { users, currentUser, roleId, updateUser, inMyTeam, teamOf, subRole } = useAuth()
+
+  // Super Admin ke liye team switch — CTO / BDM ko apni team pehle se fixed hai
+  const canSwitchTeam = !(roleId === 'admin' && TEAM_TABS.some((t) => t.id === subRole))
+  const [team, setTeam] = useState('')
+  const inTeam = useCallback((p) => inMyTeam(p) && (!team || teamOf(p) === team), [inMyTeam, teamOf, team])
 
   const [date, setDate] = useState(todayISO())
   const [emp, setEmp] = useState('')          // employee filter
@@ -78,14 +89,14 @@ export default function TeamTasksView() {
   const [busy, setBusy] = useState(false)
 
   const targets = useMemo(
-    () => assignableUsers(users, roleId, currentUser).filter(inMyTeam),
-    [users, roleId, currentUser, inMyTeam],
+    () => assignableUsers(users, roleId, currentUser).filter(inTeam),
+    [users, roleId, currentUser, inTeam],
   )
 
-  // CTO / BDM ko sirf apni team ke task
+  // CTO / BDM ko sirf apni team ke task; Super Admin chuni hui team ke
   const data = useMemo(() => (allRows || [])
-    .filter((r) => inMyTeam({ id: r.assignedToId, name: r.assignedTo }))
-    .map(decorateTask), [allRows, inMyTeam])
+    .filter((r) => inTeam({ id: r.assignedToId, name: r.assignedTo }))
+    .map(decorateTask), [allRows, inTeam])
   const dayRows = useMemo(() => data.filter((r) => r.date === date), [data, date])
 
   const rows = useMemo(() => {
@@ -371,6 +382,19 @@ export default function TeamTasksView() {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
       <StatCards cards={cards} />
+
+      {canSwitchTeam && (
+        <div className="flex flex-wrap gap-2.5">
+          {[{ id: '', label: 'Sab' }, ...TEAM_TABS].map((t) => (
+            <button key={t.id || 'all'} onClick={() => { setTeam(t.id); setEmp('') }}
+              className={`rounded-2xl px-4 py-2.5 text-[13px] font-bold transition-colors ${team === t.id
+                ? 'bg-gradient-to-r from-brand-500 to-accent-500 text-white shadow-lg'
+                : 'glass text-slate-600 hover:text-slate-900'}`}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* ── Date + filters ──────────────────────────────────────────────────── */}
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
