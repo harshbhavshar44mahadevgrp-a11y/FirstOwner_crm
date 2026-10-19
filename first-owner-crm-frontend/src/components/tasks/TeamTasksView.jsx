@@ -15,7 +15,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react'
 import { motion } from 'motion/react'
 import {
   ListTodo, CheckCircle2, Clock, AlertTriangle, CalendarDays, Eye, Check,
-  Pencil, Trash2, Repeat, UserX, BadgeCheck, Users, Plus, Award,
+  Pencil, Trash2, Repeat, UserX, BadgeCheck, Users, Plus, Award, Code2, Briefcase,
 } from 'lucide-react'
 import StatCards from '../staff/StatCards'
 import StaffTable from '../staff/StaffTable'
@@ -39,8 +39,8 @@ const GRID = 'grid-cols-[1.1fr_1.5fr_0.7fr_0.6fr_0.8fr_0.8fr_0.7fr_0.9fr]'
 
 /* id = ADMIN_TEAMS ka key (roles.js) */
 const TEAM_TABS = [
-  { id: 'CTO', label: 'Tech Team (CTO)' },
-  { id: 'BDM', label: 'Sales Team (BDM)' },
+  { id: 'CTO', label: 'Tech Team', sub: 'CTO • Developer, MetaAds', icon: Code2, grad: 'from-indigo-500 to-violet-600' },
+  { id: 'BDM', label: 'Sales Team', sub: 'BDM • BDE, Sales, Telecaller', icon: Briefcase, grad: 'from-emerald-500 to-teal-600' },
 ]
 
 /* Admin ka review form */
@@ -98,6 +98,20 @@ export default function TeamTasksView() {
     .filter((r) => inTeam({ id: r.assignedToId, name: r.assignedTo }))
     .map(decorateTask), [allRows, inTeam])
   const dayRows = useMemo(() => data.filter((r) => r.date === date), [data, date])
+
+  // Team card ke number — chuni hui team se alag, dono team ke hamesha
+  const teamSummary = useMemo(() => {
+    const all = assignableUsers(users, roleId, currentUser)
+    const day = (allRows || []).map(decorateTask).filter((r) => r.date === date)
+    return Object.fromEntries(TEAM_TABS.map((t) => {
+      const tasks = day.filter((r) => teamOf({ id: r.assignedToId, name: r.assignedTo }) === t.id)
+      return [t.id, {
+        people: all.filter((u) => teamOf(u) === t.id).length,
+        total: tasks.length,
+        done: tasks.filter(isSubmitted).length,
+      }]
+    }))
+  }, [users, roleId, currentUser, allRows, date, teamOf])
 
   const rows = useMemo(() => {
     let list = dayRows
@@ -381,20 +395,72 @@ export default function TeamTasksView() {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
-      <StatCards cards={cards} />
-
+      {/* ── Pehle team chuno: Tech (CTO) ya Sales (BDE / BDM) ─────────────────── */}
       {canSwitchTeam && (
-        <div className="flex flex-wrap gap-2.5">
-          {[{ id: '', label: 'Sab' }, ...TEAM_TABS].map((t) => (
-            <button key={t.id || 'all'} onClick={() => { setTeam(t.id); setEmp('') }}
-              className={`rounded-2xl px-4 py-2.5 text-[13px] font-bold transition-colors ${team === t.id
-                ? 'bg-gradient-to-r from-brand-500 to-accent-500 text-white shadow-lg'
-                : 'glass text-slate-600 hover:text-slate-900'}`}>
-              {t.label}
+        <div className="space-y-3">
+          <div className="grid gap-4 md:grid-cols-2">
+            {TEAM_TABS.map((t, i) => {
+              const s = teamSummary[t.id]
+              const on = team === t.id
+              const Icon = t.icon
+              return (
+                <motion.div key={t.id}
+                  initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08, duration: 0.4 }}
+                  whileHover={{ y: -4 }}
+                  onClick={() => { setTeam(on ? '' : t.id); setEmp('') }}
+                  className={`relative cursor-pointer overflow-hidden rounded-3xl p-5 transition-shadow ${on
+                    ? `bg-gradient-to-br ${t.grad} text-white shadow-2xl ring-4 ring-white/70`
+                    : 'glass-strong depth-1 text-slate-700 hover:shadow-xl'}`}>
+                  <Icon size={120} strokeWidth={1.2}
+                    className={`pointer-events-none absolute -right-6 -bottom-8 ${on ? 'text-white/15' : 'text-slate-300/40'}`} />
+                  <div className="relative flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className={`grid h-12 w-12 place-items-center rounded-2xl ${on ? 'bg-white/20' : `bg-gradient-to-br ${t.grad} text-white shadow-lg`}`}>
+                        <Icon size={22} />
+                      </div>
+                      <div>
+                        <p className="text-[18px] font-extrabold leading-tight">{t.label}</p>
+                        <p className={`text-[12px] font-semibold ${on ? 'text-white/80' : 'text-slate-400'}`}>{t.sub}</p>
+                      </div>
+                    </div>
+                    {on && <span className="rounded-full bg-white/25 px-3 py-1 text-[11px] font-bold">✓ Selected</span>}
+                  </div>
+
+                  <div className="relative mt-5 grid grid-cols-4 gap-2 text-center">
+                    {[['Log', s.people], ['Assign', s.total], ['Submit', s.done], ['Baaki', s.total - s.done]].map(([k, v]) => (
+                      <div key={k} className={`rounded-2xl py-2 ${on ? 'bg-white/15' : 'bg-white/60'}`}>
+                        <p className="text-[20px] font-extrabold leading-none">{v}</p>
+                        <p className={`mt-1 text-[10.5px] font-bold uppercase tracking-wider ${on ? 'text-white/75' : 'text-slate-400'}`}>{k}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="relative mt-4 flex items-center justify-between gap-3">
+                    <div className={`h-2 flex-1 overflow-hidden rounded-full ${on ? 'bg-white/25' : 'bg-slate-200'}`}>
+                      <div className={`h-full rounded-full ${on ? 'bg-white' : `bg-gradient-to-r ${t.grad}`}`}
+                        style={{ width: `${s.total ? Math.round((s.done / s.total) * 100) : 0}%` }} />
+                    </div>
+                    <button disabled={busy}
+                      onClick={(e) => { e.stopPropagation(); setTeam(t.id); setEmp(''); setAssign({ mode: 'add' }) }}
+                      className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold shadow-md disabled:opacity-60 ${on
+                        ? 'bg-white text-slate-800' : `bg-gradient-to-r ${t.grad} text-white`}`}>
+                      <Plus size={15} /> Kaam Assign
+                    </button>
+                  </div>
+                </motion.div>
+              )
+            })}
+          </div>
+          {team && (
+            <button onClick={() => { setTeam(''); setEmp('') }}
+              className="glass rounded-xl px-3 py-1.5 text-[12px] font-bold text-slate-500 hover:text-slate-800">
+              ← Poori company dekho
             </button>
-          ))}
+          )}
         </div>
       )}
+
+      <StatCards cards={cards} />
 
       {/* ── Date + filters ──────────────────────────────────────────────────── */}
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
