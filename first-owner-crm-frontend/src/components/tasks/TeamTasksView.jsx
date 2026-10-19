@@ -15,13 +15,11 @@ import { useState, useMemo, useEffect, useCallback } from 'react'
 import { motion } from 'motion/react'
 import {
   ListTodo, CheckCircle2, Clock, AlertTriangle, CalendarDays, Eye, Check,
-  Pencil, Trash2, Repeat, UserX, BadgeCheck, Users, Plus, Award, Code2, Briefcase, FolderGit2, Boxes,
+  Pencil, Trash2, Repeat, UserX, BadgeCheck, Users, Plus, Award, Code2, Briefcase, FolderGit2, Boxes, Search,
 } from 'lucide-react'
-import StatCards from '../staff/StatCards'
 import StaffTable from '../staff/StaffTable'
 import DetailModal from '../staff/DetailModal'
 import FormModal from '../ui/FormModal'
-import Select from '../ui/Select'
 import AssignTaskModal from './AssignTaskModal'
 import { techDetailItems } from './MyTasksView'
 import { Toolbar, Avatar, Pill, ActionBtn } from '../staff/ui'
@@ -89,7 +87,6 @@ export default function TeamTasksView() {
   const inTeam = useCallback((p) => inMyTeam(p) && (!team || teamOf(p) === team), [inMyTeam, teamOf, team])
 
   const [date, setDate] = useState(todayISO())
-  const [emp, setEmp] = useState('')          // employee filter
   const [search, setSearch] = useState('')
   const [assign, setAssign] = useState(null)  // { mode, initial? }
   const [reviewRow, setReviewRow] = useState(null)
@@ -97,78 +94,58 @@ export default function TeamTasksView() {
   const [busy, setBusy] = useState(false)
 
   const targets = useMemo(
-    () => assignableUsers(users, roleId, currentUser).filter(inTeam),
-    [users, roleId, currentUser, inTeam],
+    () => assignableUsers(users, roleId, currentUser).filter(inMyTeam),
+    [users, roleId, currentUser, inMyTeam],
   )
+  // Assign popup me sirf us team ke log jiska "+" dabaya
+  const modalUsers = useMemo(() => targets.filter(inTeam), [targets, inTeam])
 
-  // CTO / BDM ko sirf apni team ke task; Super Admin chuni hui team ke
+  // CTO / BDM ko sirf apni team ke task (board dono team ke column khud banata hai)
   const data = useMemo(() => (allRows || [])
-    .filter((r) => inTeam({ id: r.assignedToId, name: r.assignedTo }))
-    .map(decorateTask), [allRows, inTeam])
+    .filter((r) => inMyTeam({ id: r.assignedToId, name: r.assignedTo }))
+    .map(decorateTask), [allRows, inMyTeam])
   const dayRows = useMemo(() => data.filter((r) => r.date === date), [data, date])
 
-  // Team card ke number — chuni hui team se alag, dono team ke hamesha
-  const teamSummary = useMemo(() => {
-    const all = assignableUsers(users, roleId, currentUser)
-    const day = (allRows || []).map(decorateTask).filter((r) => r.date === date)
-    return Object.fromEntries(TEAM_TABS.map((t) => {
-      const tasks = day.filter((r) => teamOf({ id: r.assignedToId, name: r.assignedTo }) === t.id)
-      return [t.id, {
-        people: all.filter((u) => teamOf(u) === t.id).length,
-        total: tasks.length,
-        done: tasks.filter(isSubmitted).length,
-      }]
-    }))
-  }, [users, roleId, currentUser, allRows, date, teamOf])
 
   const rows = useMemo(() => {
     let list = dayRows
-    if (emp) list = list.filter((r) => r.assignedTo === emp)
     const q = search.trim().toLowerCase()
     if (q) list = list.filter((r) =>
       `${r.assignedTo} ${r.title} ${r.details || ''} ${r.status} ${r.priority} ${r.workDone || ''}`.toLowerCase().includes(q))
     return [...list].sort((a, b) => String(a.assignedTo || '').localeCompare(String(b.assignedTo || '')))
-  }, [dayRows, emp, search])
+  }, [dayRows, search])
 
   const stats = useMemo(() => taskStats(dayRows), [dayRows])
-  const cards = [
-    { id: 'total',   label: 'Assign Kiya (is din)', value: stats.total,
-      icon: ListTodo, grad: 'from-indigo-500 to-violet-500', glow: 'rgba(61,128,85,0.32)' },
-    { id: 'done',    label: 'Submit Ho Gaya', value: stats.submitted,
-      icon: CheckCircle2, grad: 'from-emerald-500 to-teal-500', glow: 'rgba(53,148,99,0.32)' },
-    { id: 'pending', label: 'Abhi Baaki', value: stats.pending,
-      icon: Clock, grad: 'from-amber-500 to-orange-500', glow: 'rgba(179,154,99,0.32)' },
-    { id: 'review',  label: 'Review Pending', value: stats.reviewPending,
-      icon: AlertTriangle, grad: 'from-rose-500 to-pink-500', glow: 'rgba(244,63,94,0.32)' },
-    { id: 'points',  label: 'Point (mile / diye)', value: `${stats.pointsEarned}/${stats.points}`,
-      icon: Award, grad: 'from-amber-500 to-orange-500', glow: 'rgba(179,154,99,0.32)' },
-  ]
 
   useEffect(() => {
     setExporter(() => exportCSV(`team-daily-work-${date}`, rows, EXPORT_COLS))
   }, [rows, date, setExporter])
-
-  /* Har employee ka is din ka score — chips */
-  const perEmployee = useMemo(() => {
-    const map = new Map()
-    dayRows.forEach((r) => {
-      const k = r.assignedTo || '—'
-      const rec = map.get(k) || { name: k, total: 0, done: 0, late: 0, points: 0, earned: 0 }
-      rec.total += 1
-      if (isSubmitted(r)) rec.done += 1
-      if (r.late) rec.late += 1
-      rec.points += Number(r.points) || 0
-      if (r.status === 'Approved') rec.earned += Number(r.points) || 0
-      map.set(k, rec)
-    })
-    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name))
-  }, [dayRows])
 
   /* Jinko is din koi kaam mila hi nahi */
   const noWork = useMemo(
     () => targets.filter((u) => !dayRows.some((r) => String(r.assignedToId) === String(u.id) || r.assignedTo === u.name)),
     [targets, dayRows],
   )
+
+  /* Board ke column — Super Admin: Tech | Sales (+ bina team wale), CTO/BDM: sirf apni team */
+  const [view, setView] = useState('board')
+  const columnsBoard = useMemo(() => {
+    const who = (r) => teamOf({ id: r.assignedToId, name: r.assignedTo })
+    const tabs = canSwitchTeam ? TEAM_TABS : TEAM_TABS.filter((t) => t.id === subRole)
+    const cols = tabs.map((t) => ({
+      ...t,
+      tasks: canSwitchTeam ? rows.filter((r) => who(r) === t.id) : rows,
+      idle: canSwitchTeam ? noWork.filter((u) => teamOf(u) === t.id) : noWork,
+    }))
+    if (canSwitchTeam) {
+      const tasks = rows.filter((r) => !who(r))
+      const idle = noWork.filter((u) => !teamOf(u))
+      if (tasks.length || idle.length) {
+        cols.push({ id: '', label: 'Baaki Log', sub: 'Kisi team me nahi', icon: Users, grad: 'from-slate-500 to-slate-600', tasks, idle })
+      }
+    }
+    return cols
+  }, [rows, noWork, teamOf, canSwitchTeam, subRole])
 
   /* Roz wale kaam jo is din ke liye abhi banaye nahi gaye */
   const repeats = useMemo(() => pendingDailyRepeats(data, date), [data, date])
@@ -411,222 +388,194 @@ export default function TeamTasksView() {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
-      {/* ── Pehle team chuno: Tech (CTO) ya Sales (BDE / BDM) ─────────────────── */}
-      {canSwitchTeam && (
-        <div className="space-y-3">
-          <div className="grid gap-4 md:grid-cols-2">
-            {TEAM_TABS.map((t, i) => {
-              const s = teamSummary[t.id]
-              const on = team === t.id
-              const Icon = t.icon
-              return (
-                <motion.div key={t.id}
-                  initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08, duration: 0.4 }}
-                  whileHover={{ y: -4 }}
-                  onClick={() => { setTeam(on ? '' : t.id); setEmp('') }}
-                  className={`relative cursor-pointer overflow-hidden rounded-3xl p-5 transition-shadow ${on
-                    ? `bg-gradient-to-br ${t.grad} text-white shadow-2xl ring-4 ring-white/70`
-                    : 'glass-strong depth-1 text-slate-700 hover:shadow-xl'}`}>
-                  <Icon size={120} strokeWidth={1.2}
-                    className={`pointer-events-none absolute -right-6 -bottom-8 ${on ? 'text-white/15' : 'text-slate-300/40'}`} />
-                  <div className="relative flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className={`grid h-12 w-12 place-items-center rounded-2xl ${on ? 'bg-white/20' : `bg-gradient-to-br ${t.grad} text-white shadow-lg`}`}>
-                        <Icon size={22} />
-                      </div>
-                      <div>
-                        <p className="text-[18px] font-extrabold leading-tight">{t.label}</p>
-                        <p className={`text-[12px] font-semibold ${on ? 'text-white/80' : 'text-slate-400'}`}>{t.sub}</p>
-                      </div>
-                    </div>
-                    {on && <span className="rounded-full bg-white/25 px-3 py-1 text-[11px] font-bold">✓ Selected</span>}
-                  </div>
+      {/* ── 1. Command bar — date, aaj ka hisaab, search, ek hi "Kaam Do" ───── */}
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
+        className="glass-strong depth-1 flex flex-col gap-3 rounded-3xl p-4 xl:flex-row xl:items-center">
+        <div className="flex items-center gap-2">
+          <CalendarDays size={17} className="shrink-0 text-brand-500" />
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
+            className="field rounded-xl px-3 py-2 text-[13px] font-bold text-slate-700 focus:outline-none" />
+          <button onClick={() => setDate(todayISO())}
+            className="glass rounded-xl px-3 py-2 text-[12px] font-bold text-brand-600">Aaj</button>
+        </div>
 
-                  <div className="relative mt-5 grid grid-cols-4 gap-2 text-center">
-                    {[['Log', s.people], ['Assign', s.total], ['Submit', s.done], ['Baaki', s.total - s.done]].map(([k, v]) => (
-                      <div key={k} className={`rounded-2xl py-2 ${on ? 'bg-white/15' : 'bg-white/60'}`}>
-                        <p className="text-[20px] font-extrabold leading-none">{v}</p>
-                        <p className={`mt-1 text-[10.5px] font-bold uppercase tracking-wider ${on ? 'text-white/75' : 'text-slate-400'}`}>{k}</p>
-                      </div>
-                    ))}
-                  </div>
+        <div className="flex flex-1 flex-wrap items-center gap-x-5 gap-y-2 xl:justify-center">
+          {[
+            ['Assign', stats.total, 'text-slate-800'],
+            ['Submit', stats.submitted, 'text-emerald-600'],
+            ['Baaki', stats.pending, 'text-amber-600'],
+            ['Review', stats.reviewPending, 'text-rose-600'],
+            ['Point', `${stats.pointsEarned}/${stats.points}`, 'text-amber-600'],
+          ].map(([k, v, c]) => (
+            <div key={k} className="flex items-baseline gap-1.5">
+              <span className={`tnum text-[20px] font-extrabold leading-none ${c}`}>{v}</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{k}</span>
+            </div>
+          ))}
+        </div>
 
-                  <div className="relative mt-4 flex items-center justify-between gap-3">
-                    <div className={`h-2 flex-1 overflow-hidden rounded-full ${on ? 'bg-white/25' : 'bg-slate-200'}`}>
-                      <div className={`h-full rounded-full ${on ? 'bg-white' : `bg-gradient-to-r ${t.grad}`}`}
-                        style={{ width: `${s.total ? Math.round((s.done / s.total) * 100) : 0}%` }} />
-                    </div>
-                    <button disabled={busy}
-                      onClick={(e) => { e.stopPropagation(); setTeam(t.id); setEmp(''); setAssign({ mode: 'add' }) }}
-                      className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold shadow-md disabled:opacity-60 ${on
-                        ? 'bg-white text-slate-800' : `bg-gradient-to-r ${t.grad} text-white`}`}>
-                      <Plus size={15} /> Kaam Assign
-                    </button>
-                  </div>
-                </motion.div>
-              )
-            })}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="field flex items-center gap-2 rounded-xl px-3 py-2">
+            <Search size={14} className="text-slate-400" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Dhoondo…"
+              className="w-[130px] bg-transparent text-[13px] font-semibold focus:outline-none" />
           </div>
-          {team && (
-            <button onClick={() => { setTeam(''); setEmp('') }}
-              className="glass rounded-xl px-3 py-1.5 text-[12px] font-bold text-slate-500 hover:text-slate-800">
-              ← Poori company dekho
+          {repeats.length > 0 && (
+            <button disabled={busy} onClick={runRepeats}
+              className="glass flex items-center gap-1.5 rounded-xl px-3 py-2 text-[12.5px] font-bold text-brand-600 disabled:opacity-50">
+              <Repeat size={14} /> Roz wale {repeats.length}
             </button>
           )}
-        </div>
-      )}
-
-      <StatCards cards={cards} />
-
-      {/* ── Date + filters ──────────────────────────────────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-        className="glass-strong glass-sheen depth-1 space-y-4 rounded-3xl p-5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <CalendarDays size={17} className="text-brand-500" />
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
-              className="field rounded-xl px-3 py-2 text-[13px] font-bold text-slate-700 focus:outline-none" />
-            <button onClick={() => setDate(todayISO())}
-              className="glass rounded-xl px-3 py-2 text-[12px] font-bold text-brand-600">Aaj</button>
-            <div className="min-w-[190px]">
-              <Select
-                value={emp} onChange={(e) => setEmp(e.target.value)} ariaLabel="Employee filter"
-                options={[{ value: '', label: 'Saare log' }, ...targets.map((u) => ({ value: u.name, label: u.name }))]}
-                className="field rounded-xl px-3 py-2 text-[13px] font-bold text-slate-700"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2.5">
-            {repeats.length > 0 && (
-              <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} disabled={busy} onClick={runRepeats}
-                className="glass flex items-center gap-2 rounded-2xl px-4 py-2.5 text-[13px] font-bold text-brand-600 disabled:opacity-50">
-                <Repeat size={15} /> Roz wale {repeats.length} kaam banao
-              </motion.button>
-            )}
-            <motion.button whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.96 }} disabled={busy}
-              onClick={() => setAssign({ mode: 'add' })}
-              className="shine flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2.5 text-[13.5px] font-bold text-white shadow-lg disabled:opacity-60"
-              style={{ boxShadow: '0 10px 26px rgba(53,148,99,0.4)' }}>
-              <Plus size={16} /> Naya Kaam Assign
-            </motion.button>
-          </div>
-        </div>
-
-        {/* Per-employee score chips */}
-        <div className="flex flex-wrap items-center gap-2 border-t border-white/50 pt-3.5">
-          <span className="flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-wide text-slate-400">
-            <Users size={13} /> Is din ka score
-          </span>
-          {perEmployee.length === 0 && (
-            <span className="text-[12px] font-semibold text-slate-400">Is din kisi ko kaam assign nahi hua</span>
-          )}
-          {perEmployee.map((p) => {
-            const all = p.total > 0 && p.done === p.total
-            return (
-              <span key={p.name}
-                className={`rounded-full px-2.5 py-1 text-[11.5px] font-bold ring-1 ${
-                  all ? 'bg-emerald-500/10 text-emerald-600 ring-emerald-500/25'
-                      : 'bg-amber-500/10 text-amber-600 ring-amber-500/25'}`}>
-                {p.name} <span className="tnum font-extrabold">{p.done}/{p.total}</span>
-                {p.points ? (
-                  <span className="tnum ml-1 font-medium opacity-80" title="Approve hue point / kul point">
-                    • {p.earned}/{p.points} pt
-                  </span>
-                ) : null}
-                {p.late ? <span className="ml-1 font-medium opacity-80">• {p.late} late</span> : null}
-              </span>
-            )
-          })}
-          {noWork.length > 0 && (
-            <>
-              <span className="flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-wide text-rose-500">
-                <UserX size={13} /> Kaam nahi mila
-              </span>
-              {noWork.map((u) => (
-                <span key={u.id} className="rounded-full bg-rose-500/10 px-2.5 py-1 text-[11.5px] font-bold text-rose-600 ring-1 ring-rose-500/25">
-                  {u.name}
-                </span>
-              ))}
-            </>
-          )}
-          {perEmployee.length > 0 && noWork.length === 0 && stats.pending === 0 && (
-            <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1.5 text-[11.5px] font-bold text-emerald-600 ring-1 ring-emerald-500/25">
-              <BadgeCheck size={13} /> Sabka kaam submit ho gaya
-            </span>
-          )}
+          <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} disabled={busy}
+            onClick={() => setAssign({ mode: 'add' })}
+            className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-4 py-2 text-[13px] font-bold text-white shadow-lg disabled:opacity-60">
+            <Plus size={15} /> Kaam Do
+          </motion.button>
         </div>
       </motion.div>
 
-      {/* ── Har assign hue kaam ka card — click → poori detail ─────────────── */}
-      {rows.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {rows.map((r, i) => {
-            const done = isSubmitted(r)
+      {/* ── 2. Board / Table switch ────────────────────────────────────────── */}
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[15px] font-extrabold text-slate-700">
+          {date === todayISO() ? 'Aaj ka kaam' : `${date} ka kaam`}
+          <span className="ml-2 text-[12px] font-semibold text-slate-400">— card dabao, poori detail dekho</span>
+        </p>
+        <div className="glass flex rounded-xl p-1">
+          {[['board', 'Board'], ['table', 'Table']].map(([id, label]) => (
+            <button key={id} onClick={() => setView(id)}
+              className={`rounded-lg px-3.5 py-1.5 text-[12.5px] font-bold transition-colors ${view === id
+                ? 'bg-white text-brand-600 shadow' : 'text-slate-500 hover:text-slate-800'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ── 3a. Board — har team ka apna column ────────────────────────────── */}
+      {view === 'board' && (
+        <div className={`grid gap-4 ${columnsBoard.length > 1 ? 'lg:grid-cols-2' : ''} ${columnsBoard.length > 2 ? '2xl:grid-cols-3' : ''}`}>
+          {columnsBoard.map((col, ci) => {
+            const Icon = col.icon
+            const done = col.tasks.filter(isSubmitted).length
+            const pct = col.tasks.length ? Math.round((done / col.tasks.length) * 100) : 0
             return (
-              <motion.button key={r.id} type="button" onClick={() => openView(r)}
-                initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(i, 8) * 0.04, duration: 0.35 }}
-                whileHover={{ y: -4 }}
-                className="glass-strong depth-1 group relative overflow-hidden rounded-3xl p-4 text-left transition-shadow hover:shadow-xl">
-                <span className={`absolute inset-y-0 left-0 w-1.5 ${done ? 'bg-emerald-500' : r.priority === 'High' ? 'bg-rose-500' : 'bg-brand-500'}`} />
-                <div className="flex items-center justify-between gap-2 pl-1">
-                  <Avatar name={r.assignedTo} sub={r.assignedToRole || 'employee'} photo={photoOf(r)} />
-                  <Pill tone={statusTone(r.status)}>{r.status}</Pill>
-                </div>
-
-                <p className="mt-3 line-clamp-2 pl-1 text-[15px] font-extrabold text-slate-800">{r.title}</p>
-
-                {(r.project || r.module) && (
-                  <div className="mt-2 flex flex-wrap gap-1.5 pl-1">
-                    {r.project && (
-                      <span className="flex items-center gap-1 rounded-lg bg-indigo-500/10 px-2 py-1 text-[11.5px] font-bold text-indigo-600">
-                        <FolderGit2 size={12} /> {r.project}
-                      </span>
-                    )}
-                    {r.module && (
-                      <span className="flex items-center gap-1 rounded-lg bg-slate-500/10 px-2 py-1 text-[11.5px] font-bold text-slate-600">
-                        <Boxes size={12} /> {r.module}
-                      </span>
+              <motion.section key={col.id || 'other'}
+                initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: ci * 0.07, duration: 0.4 }}
+                className="glass-strong depth-1 flex flex-col overflow-hidden rounded-3xl">
+                {/* Column header */}
+                <div className={`relative overflow-hidden bg-gradient-to-br ${col.grad} p-4 text-white`}>
+                  <Icon size={96} strokeWidth={1.2} className="pointer-events-none absolute -right-4 -bottom-6 text-white/15" />
+                  <div className="relative flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-11 w-11 place-items-center rounded-2xl bg-white/20"><Icon size={21} /></div>
+                      <div>
+                        <p className="text-[17px] font-extrabold leading-tight">{col.label}</p>
+                        <p className="text-[11.5px] font-semibold text-white/80">{col.sub}</p>
+                      </div>
+                    </div>
+                    {col.id && (
+                      <motion.button whileTap={{ scale: 0.94 }} disabled={busy}
+                        onClick={() => { setTeam(col.id); setAssign({ mode: 'add' }) }}
+                        className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-[12.5px] font-bold text-slate-800 shadow-md disabled:opacity-60">
+                        <Plus size={15} /> Kaam Do
+                      </motion.button>
                     )}
                   </div>
+                  <div className="relative mt-3.5 flex items-center gap-3">
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/25">
+                      <motion.div className="h-full rounded-full bg-white" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.6 }} />
+                    </div>
+                    <span className="tnum text-[12px] font-bold">{done}/{col.tasks.length} submit</span>
+                  </div>
+                </div>
+
+                {/* Task cards */}
+                <div className="flex-1 space-y-3 p-4">
+                  {col.tasks.length === 0 && (
+                    <div className="rounded-2xl border-2 border-dashed border-slate-200 py-8 text-center">
+                      <p className="text-[13px] font-bold text-slate-400">Is din koi kaam nahi diya</p>
+                      {col.id && (
+                        <button onClick={() => { setTeam(col.id); setAssign({ mode: 'add' }) }}
+                          className="mt-2 text-[12.5px] font-bold text-brand-600 hover:underline">+ Pehla kaam do</button>
+                      )}
+                    </div>
+                  )}
+                  {col.tasks.map((r) => {
+                    const sub = isSubmitted(r)
+                    return (
+                      <motion.div key={r.id} role="button" tabIndex={0} layout
+                        onClick={() => openView(r)} onKeyDown={(e) => e.key === 'Enter' && openView(r)}
+                        whileHover={{ y: -3 }}
+                        className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white/80 p-3.5 pl-4 ring-1 ring-slate-200/70 transition-shadow hover:shadow-lg">
+                        <span className={`absolute inset-y-0 left-0 w-1.5 ${sub ? 'bg-emerald-500' : r.priority === 'High' ? 'bg-rose-500' : 'bg-brand-500'}`} />
+                        <div className="flex items-start justify-between gap-2">
+                          <Avatar name={r.assignedTo} sub={r.taskType || r.assignedToRole || 'employee'} photo={photoOf(r)} />
+                          <Pill tone={statusTone(r.status)}>{r.status}</Pill>
+                        </div>
+                        <p className="mt-2.5 line-clamp-2 text-[14.5px] font-extrabold text-slate-800">{r.title}</p>
+                        {(r.project || r.module) && (
+                          <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px] font-bold">
+                            {r.project && <span className="flex items-center gap-1 rounded-lg bg-indigo-500/10 px-2 py-0.5 text-indigo-600"><FolderGit2 size={12} />{r.project}</span>}
+                            {r.module && <span className="flex items-center gap-1 rounded-lg bg-slate-500/10 px-2 py-0.5 text-slate-600"><Boxes size={12} />{r.module}</span>}
+                          </p>
+                        )}
+                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5">
+                          <span className="flex items-center gap-2 text-[11.5px] font-semibold text-slate-500">
+                            <span className="flex items-center gap-1"><Clock size={12} />{timeLabel(r.dueTime)}</span>
+                            <Pill tone={priorityTone(r.priority)}>{r.priority}</Pill>
+                            {r.points ? <span className="font-extrabold text-amber-600">{r.points} pt</span> : null}
+                          </span>
+                          <span className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                            {sub && <ActionBtn icon={Check} label="Review" tone="emerald" onClick={() => setReviewRow(r)} />}
+                            <ActionBtn icon={Pencil} label="" tone="sky" onClick={() => setAssign({ mode: 'edit', initial: r })} />
+                            <ActionBtn icon={Trash2} label="" tone="roseSoft" onClick={() => removeTask(r)} />
+                          </span>
+                        </div>
+                      </motion.div>
+                    )
+                  })}
+                </div>
+
+                {/* Jinko kaam nahi mila */}
+                {col.idle.length > 0 && (
+                  <div className="border-t border-slate-200/70 bg-rose-500/[0.04] px-4 py-3">
+                    <p className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-rose-500">
+                      <UserX size={13} /> Kaam nahi mila ({col.idle.length})
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {col.idle.map((u) => (
+                        <span key={u.id} className="rounded-full bg-white px-2.5 py-1 text-[11.5px] font-bold text-rose-600 ring-1 ring-rose-500/25">{u.name}</span>
+                      ))}
+                    </div>
+                  </div>
                 )}
-
-                <div className="mt-3 flex flex-wrap items-center gap-1.5 pl-1">
-                  {r.taskType && <Pill tone={taskTypeTone(r.taskType)}>{r.taskType}</Pill>}
-                  <Pill tone={priorityTone(r.priority)}>{r.priority}</Pill>
-                  {r.points ? <span className="rounded-lg bg-amber-500/12 px-2 py-0.5 text-[11px] font-extrabold text-amber-600">{r.points} pt</span> : null}
-                </div>
-
-                <div className="mt-3 flex items-center justify-between border-t border-slate-200/70 pt-2.5 pl-1 text-[11.5px] font-semibold text-slate-500">
-                  <span className="flex items-center gap-1"><Clock size={12} /> {timeLabel(r.dueTime)} tak</span>
-                  <span>{done ? `✓ ${r.submittedTime || 'Submit'}` : `${r.progress || 0}%`}</span>
-                  <span className="font-bold text-brand-600 opacity-0 transition-opacity group-hover:opacity-100">Detail →</span>
-                </div>
-              </motion.button>
+              </motion.section>
             )
           })}
         </div>
       )}
 
-      <Toolbar
-        title={`Team ka Kaam — ${date}`}
-        search={search}
-        setSearch={setSearch}
-        placeholder="Employee, kaam ya status dhoondo…"
-        addLabel="⬇ Export CSV"
-        onAdd={() => exportCSV(`team-daily-work-${date}`, rows, EXPORT_COLS)}
-        note={`Kaam assign karte hi us employee ko notification chali jaati hai aur uske "Mera Kaam" page pe dikhne lagta hai. Shaam ko submit karte hi wapas aapko (Admin + Super-Admin dono ko) poori detail mil jaati hai — kya kiya, kitne ghante lage, koi rukawat. Default deadline ${timeLabel(TASK_DUE_DEFAULT)} hai.`}
-      />
-
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1400}
-        emptyText={loading ? 'Load ho raha hai…' : 'Is din ka koi kaam assign nahi hua'} />
+      {/* ── 3b. Table — purana list view (export ke saath) ──────────────────── */}
+      {view === 'table' && (
+        <>
+          <Toolbar
+            title={`Team ka Kaam — ${date}`}
+            search={search}
+            setSearch={setSearch}
+            placeholder="Employee, kaam ya status dhoondo…"
+            addLabel="⬇ Export CSV"
+            onAdd={() => exportCSV(`team-daily-work-${date}`, rows, EXPORT_COLS)}
+          />
+          <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1400}
+            emptyText={loading ? 'Load ho raha hai…' : 'Is din ka koi kaam assign nahi hua'} />
+        </>
+      )}
 
       <AssignTaskModal
         open={!!assign}
         mode={assign?.mode || 'add'}
         initial={assign?.initial}
-        users={targets}
+        users={assign?.mode === 'edit' ? targets : modalUsers}
         defaultDate={date}
         recentTitles={recentTitles}
         team={team || (canSwitchTeam ? '' : subRole)}
@@ -635,7 +584,7 @@ export default function TeamTasksView() {
         onSave={saveAssign}
         onPhotoChange={savePhoto}
         onPhotoError={(m) => toast(m, 'error')}
-        onClose={() => setAssign(null)}
+        onClose={() => { setAssign(null); if (canSwitchTeam) setTeam('') }}
       />
 
       <FormModal
