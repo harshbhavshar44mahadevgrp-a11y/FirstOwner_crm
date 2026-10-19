@@ -15,7 +15,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react'
 import { motion } from 'motion/react'
 import {
   ListTodo, CheckCircle2, Clock, AlertTriangle, CalendarDays, Eye, Check,
-  Pencil, Trash2, Repeat, UserX, BadgeCheck, Users, Plus, Award, Code2, Briefcase,
+  Pencil, Trash2, Repeat, UserX, BadgeCheck, Users, Plus, Award, Code2, Briefcase, FolderGit2, Boxes,
 } from 'lucide-react'
 import StatCards from '../staff/StatCards'
 import StaffTable from '../staff/StaffTable'
@@ -333,9 +333,10 @@ export default function TeamTasksView() {
 
   const openView = (r) => setDetail({
     title: r.title,
-    subtitle: `${r.assignedTo} • ${r.date} • ${timeLabel(r.dueTime)} tak`,
+    subtitle: `${r.assignedTo} ko diya${r.project ? ` • ${r.project}${r.module ? ` / ${r.module}` : ''}` : ''} • ${r.date} • ${timeLabel(r.dueTime)} tak`,
     name: r.assignedTo,
     items: [
+      { label: 'Kisko Diya', value: r.assignedTo },
       { label: 'Details', value: r.details || '—', full: true },
       { label: 'Kaam ka Type', value: r.taskType || '—' },
       { label: 'Point', value: r.points ? `${r.points} pt ${r.status === 'Approved' ? '(mil gaye)' : '(Approve hone par milenge)'}` : '—' },
@@ -556,6 +557,57 @@ export default function TeamTasksView() {
           )}
         </div>
       </motion.div>
+
+      {/* ── Har assign hue kaam ka card — click → poori detail ─────────────── */}
+      {rows.length > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {rows.map((r, i) => {
+            const done = isSubmitted(r)
+            return (
+              <motion.button key={r.id} type="button" onClick={() => openView(r)}
+                initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: Math.min(i, 8) * 0.04, duration: 0.35 }}
+                whileHover={{ y: -4 }}
+                className="glass-strong depth-1 group relative overflow-hidden rounded-3xl p-4 text-left transition-shadow hover:shadow-xl">
+                <span className={`absolute inset-y-0 left-0 w-1.5 ${done ? 'bg-emerald-500' : r.priority === 'High' ? 'bg-rose-500' : 'bg-brand-500'}`} />
+                <div className="flex items-center justify-between gap-2 pl-1">
+                  <Avatar name={r.assignedTo} sub={r.assignedToRole || 'employee'} photo={photoOf(r)} />
+                  <Pill tone={statusTone(r.status)}>{r.status}</Pill>
+                </div>
+
+                <p className="mt-3 line-clamp-2 pl-1 text-[15px] font-extrabold text-slate-800">{r.title}</p>
+
+                {(r.project || r.module) && (
+                  <div className="mt-2 flex flex-wrap gap-1.5 pl-1">
+                    {r.project && (
+                      <span className="flex items-center gap-1 rounded-lg bg-indigo-500/10 px-2 py-1 text-[11.5px] font-bold text-indigo-600">
+                        <FolderGit2 size={12} /> {r.project}
+                      </span>
+                    )}
+                    {r.module && (
+                      <span className="flex items-center gap-1 rounded-lg bg-slate-500/10 px-2 py-1 text-[11.5px] font-bold text-slate-600">
+                        <Boxes size={12} /> {r.module}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 pl-1">
+                  {r.taskType && <Pill tone={taskTypeTone(r.taskType)}>{r.taskType}</Pill>}
+                  <Pill tone={priorityTone(r.priority)}>{r.priority}</Pill>
+                  {r.points ? <span className="rounded-lg bg-amber-500/12 px-2 py-0.5 text-[11px] font-extrabold text-amber-600">{r.points} pt</span> : null}
+                </div>
+
+                <div className="mt-3 flex items-center justify-between border-t border-slate-200/70 pt-2.5 pl-1 text-[11.5px] font-semibold text-slate-500">
+                  <span className="flex items-center gap-1"><Clock size={12} /> {timeLabel(r.dueTime)} tak</span>
+                  <span>{done ? `✓ ${r.submittedTime || 'Submit'}` : `${r.progress || 0}%`}</span>
+                  <span className="font-bold text-brand-600 opacity-0 transition-opacity group-hover:opacity-100">Detail →</span>
+                </div>
+              </motion.button>
+            )
+          })}
+        </div>
+      )}
 
       <Toolbar
         title={`Team ka Kaam — ${date}`}
