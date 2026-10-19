@@ -67,7 +67,7 @@ const EXPORT_COLS = [
 export default function TeamTasksView() {
   const { toast, confirm, setExporter } = useCrmUI()
   const { rows: allRows, add, update, remove, loading } = useCrmCollection('daily_tasks')
-  const { users, currentUser, roleId, updateUser } = useAuth()
+  const { users, currentUser, roleId, updateUser, inMyTeam } = useAuth()
 
   const [date, setDate] = useState(todayISO())
   const [emp, setEmp] = useState('')          // employee filter
@@ -78,11 +78,14 @@ export default function TeamTasksView() {
   const [busy, setBusy] = useState(false)
 
   const targets = useMemo(
-    () => assignableUsers(users, roleId, currentUser),
-    [users, roleId, currentUser],
+    () => assignableUsers(users, roleId, currentUser).filter(inMyTeam),
+    [users, roleId, currentUser, inMyTeam],
   )
 
-  const data = useMemo(() => (allRows || []).map(decorateTask), [allRows])
+  // CTO / BDM ko sirf apni team ke task
+  const data = useMemo(() => (allRows || [])
+    .filter((r) => inMyTeam({ id: r.assignedToId, name: r.assignedTo }))
+    .map(decorateTask), [allRows, inMyTeam])
   const dayRows = useMemo(() => data.filter((r) => r.date === date), [data, date])
 
   const rows = useMemo(() => {

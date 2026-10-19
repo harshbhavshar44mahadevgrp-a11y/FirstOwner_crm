@@ -50,6 +50,14 @@ export const ROLES = {
   },
 }
 
+/* Admin ke do type — CTO tech team sambhalta hai, BDM sales team.
+ * Value = staff row ka `role` (sub-role) jo us admin ki team me aata hai.
+ * Plain Admin / Super Admin ke liye koi team filter nahi. */
+export const ADMIN_TEAMS = {
+  CTO: ['Developer', 'MetaAds'],
+  BDM: ['BDE', 'Sales Executive', 'Telecaller'],
+}
+
 /* Login screen aur User Management ke dropdown me yahi roles dikhte hain.
  * CRM me sirf teen role hain. */
 export const ROLE_ORDER = ['super-admin', 'admin', 'employee']

@@ -5,6 +5,7 @@ import {
   ChevronRight, ChevronDown, UserCheck, PhoneCall, Sparkles, Filter, RefreshCw
 } from 'lucide-react'
 import { useCrmCollection } from '../../lib/useCrmCollection'
+import { useAuth } from '../../context/Auth'
 import { Pill } from '../staff/ui'
 
 const todayISO = () => new Date().toISOString().slice(0, 10)
@@ -16,6 +17,8 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
   const [expandedEmployee, setExpandedEmployee] = useState(null)
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('All')
+
+  const { inMyTeam } = useAuth()
 
   // Fetch live CRM data
   const { rows: staffList = [] } = useCrmCollection('staff', [])
@@ -67,8 +70,9 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
       })
     }
 
-    return Array.from(map.values())
-  }, [staffList, userList])
+    // CTO / BDM → sirf apni team
+    return Array.from(map.values()).filter(inMyTeam)
+  }, [staffList, userList, inMyTeam])
 
   // Filter employees by search & role
   const filteredEmployees = useMemo(() => {

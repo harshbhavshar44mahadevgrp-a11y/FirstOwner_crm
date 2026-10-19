@@ -70,7 +70,7 @@ const reviewTone = (v) => (v === 'Approved' ? 'emerald' : v === 'Rework' ? 'rose
 export default function DailyUpdateView() {
   const { toast, setExporter } = useCrmUI()
   const { rows: allRows, add, update } = useCrmCollection('daily_updates')
-  const { users, currentUser } = useAuth()
+  const { users, currentUser, inMyTeam } = useAuth()
   const scope = useOwnScope()
   const isEmployee = scope.isOwnOnly
 
@@ -134,14 +134,14 @@ export default function DailyUpdateView() {
   /* ---- Admin: is din kis employee ne update nahi diya ---- */
   const missing = useMemo(() => {
     if (isEmployee) return []
-    const emps = (users || []).filter((u) => u.role === 'employee' && u.status === 'Active')
+    const emps = (users || []).filter((u) => u.role === 'employee' && u.status === 'Active' && inMyTeam(u))
     return emps.map((u) => {
       const done = UPDATE_SLOTS.filter((s) =>
         data.some((r) => r.date === date && r.slot === s.id
           && String(r.emp || '').trim().toLowerCase() === String(u.name).trim().toLowerCase()))
       return { name: u.name, doneCount: done.length }
     }).filter((x) => x.doneCount < UPDATE_SLOTS.length)
-  }, [users, data, date, isEmployee])
+  }, [users, data, date, isEmployee, inMyTeam])
 
   /* ---- save / update ---- */
   const saveUpdate = async (v) => {

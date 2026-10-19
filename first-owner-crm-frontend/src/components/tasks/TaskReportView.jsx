@@ -63,7 +63,7 @@ const daysAgo = (n) => {
 export default function TaskReportView() {
   const { toast, setExporter } = useCrmUI()
   const { rows: allRows, update, loading } = useCrmCollection('daily_tasks')
-  const { users, currentUser, roleId } = useAuth()
+  const { users, currentUser, roleId, inMyTeam } = useAuth()
 
   const [from, setFrom] = useState(daysAgo(6))
   const [to, setTo] = useState(todayISO())
@@ -73,16 +73,18 @@ export default function TaskReportView() {
   const [reviewRow, setReviewRow] = useState(null)
   const [detail, setDetail] = useState(null)
 
-  const targets = useMemo(() => assignableUsers(users, roleId, currentUser), [users, roleId, currentUser])
+  const targets = useMemo(() => assignableUsers(users, roleId, currentUser).filter(inMyTeam),
+    [users, roleId, currentUser, inMyTeam])
 
   /* Sirf submit ho chuke kaam — yahi "shaam ki detail" hai */
   const submissions = useMemo(() => (allRows || [])
+    .filter((r) => inMyTeam({ id: r.assignedToId, name: r.assignedTo }))
     .map(decorateTask)
     .filter(isSubmitted)
     .filter((r) => String(r.date || '') >= from && String(r.date || '') <= to)
     .sort((a, b) => (String(b.date).localeCompare(String(a.date))
       || String(b.submittedTime || '').localeCompare(String(a.submittedTime || '')))),
-  [allRows, from, to])
+  [allRows, from, to, inMyTeam])
 
   const rows = useMemo(() => {
     let list = submissions

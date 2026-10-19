@@ -25,7 +25,7 @@ const FULL_ACCESS = new Set(['super-admin', 'admin'])
 const norm = (v) => String(v || '').trim().toLowerCase()
 
 export function useOwnScope(nameKeys = NAME_KEYS) {
-  const { currentUser, roleId } = useAuth()
+  const { currentUser, roleId, inMyTeam } = useAuth()
 
   return useMemo(() => {
     const isOwnOnly = !FULL_ACCESS.has(roleId)
@@ -33,7 +33,12 @@ export function useOwnScope(nameKeys = NAME_KEYS) {
       .filter(Boolean).map(norm)
 
     const scope = (rows) => {
-      if (!isOwnOnly || !who.length) return rows || []
+      // CTO / BDM → sirf apni team ki rows (super-admin ke liye inMyTeam hamesha true)
+      if (!isOwnOnly) return (rows || []).filter((r) => {
+        const names = nameKeys.map((k) => r?.[k]).filter(Boolean)
+        return !names.length || names.some((n) => inMyTeam(String(n)))
+      })
+      if (!who.length) return rows || []
       return (rows || []).filter((r) =>
         nameKeys.some((k) => {
           const v = norm(r?.[k])
@@ -54,5 +59,5 @@ export function useOwnScope(nameKeys = NAME_KEYS) {
     // Naya row banate waqt employee ka naam khud bhar diya jaaye
     scope.lockedEmp = isOwnOnly ? currentUser?.name || '' : ''
     return scope
-  }, [currentUser, roleId, nameKeys])
+  }, [currentUser, roleId, nameKeys, inMyTeam])
 }

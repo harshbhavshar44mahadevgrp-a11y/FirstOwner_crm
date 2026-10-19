@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react'
-import { ROLES, roleCanAccess, roleCanAccessTab, filterTabsForRole } from '../data/roles'
+import { ROLES, ADMIN_TEAMS, roleCanAccess, roleCanAccessTab, filterTabsForRole } from '../data/roles'
 import { clearOnceFlags } from '../lib/oncePerLogin'
 import { apiList } from '../lib/crmApi'
 import {
@@ -160,10 +160,31 @@ export function AuthProvider({ children }) {
           (s.name && currentUser.name &&
             String(s.name).toLowerCase() === String(currentUser.name).toLowerCase())
       )
-      setSubRole(String(me?.role || ''))
+      // Admin row me `adminType` (CTO / BDM) hota hai — wahi uska sub-role
+      setSubRole(String(me?.adminType || me?.role || ''))
+      setStaffList(list || [])
     })
     return () => { cancelled = true }
   }, [currentUser])
+
+  /* CTO / BDM ko sirf apni team dikhti hai. `null` = koi filter nahi. */
+  const [staffList, setStaffList] = useState([])
+  const team = useMemo(() => {
+    const subs = roleId === 'admin' ? ADMIN_TEAMS[subRole] : null
+    if (!subs) return null
+    const keys = new Set()
+    staffList.filter((s) => subs.includes(s.role)).forEach((s) => {
+      ;[s.id, s.username, s.name].forEach((k) => k && keys.add(String(k).toLowerCase()))
+    })
+    return keys
+  }, [roleId, subRole, staffList])
+  // person = user / staff row / naam string. Khud admin hamesha dikhta hai.
+  const inMyTeam = useCallback((person) => {
+    if (!team) return true
+    const p = typeof person === 'string' ? { name: person } : person || {}
+    if (currentUser && (String(p.id) === String(currentUser.id) || p.name === currentUser.name)) return true
+    return [p.id, p.username, p.name].some((k) => k && team.has(String(k).toLowerCase()))
+  }, [team, currentUser])
 
   const value = useMemo(() => ({
     users,
@@ -182,12 +203,13 @@ export function AuthProvider({ children }) {
     deleteUser,
     refreshUsers,
     subRole,
+    inMyTeam,
     canAccess: (navId) => roleCanAccess(roleId, navId, subRole),
     // Page ke andar ke tabs bhi role se guard hote hain (Order Master ke
     // step, Staff Management ke tab, Special Group ke tab).
     canAccessTab: (pageId, tabId) => roleCanAccessTab(roleId, pageId, tabId),
     filterTabs: (pageId, tabs) => filterTabsForRole(roleId, pageId, tabs),
-  }), [users, currentUser, roleId, subRole, ready, authError, login, verifyLoginOtp, loginPasskey, logout, addUser, updateUser, deleteUser, refreshUsers])
+  }), [users, currentUser, roleId, subRole, inMyTeam, ready, authError, login, verifyLoginOtp, loginPasskey, logout, addUser, updateUser, deleteUser, refreshUsers])
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }
