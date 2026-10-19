@@ -28,6 +28,7 @@ import {
   ChevronDown, ChevronLeft, ChevronRight, Settings2, Zap, PenLine, Trash2,
   Tag, Award, Timer, Plus, Eye, AlignLeft, Camera, Loader2,
   Phone, RefreshCw, MapPin, Users2, Palette, Share2, FileBarChart2, FileText, Sparkles, Code2,
+  FolderGit2, Boxes, Github,
 } from 'lucide-react'
 import Select from '../ui/Select'
 import UserAvatar from '../ui/UserAvatar'
@@ -160,7 +161,7 @@ function AvatarUpload({ user, onPick, onError }) {
 }
 
 export default function AssignTaskModal({
-  open, mode = 'add', initial, users = [], defaultDate, recentTitles = [],
+  open, mode = 'add', initial, users = [], defaultDate, recentTitles = [], projects = [], modules = [],
   onSave, onClose, onPhotoChange, onPhotoError,
 }) {
   const [v, setV] = useState({})
@@ -190,6 +191,9 @@ export default function AssignTaskModal({
       priority: initial?.priority || 'Medium',
       estHours: initial?.estHours ?? '',
       repeat: initial?.repeat || 'once',
+      project: initial?.project || '',
+      module: initial?.module || '',
+      repoUrl: initial?.repoUrl || '',
     })
     setPicked(initial?.assignedToId ? [String(initial.assignedToId)] : [])
   }, [open, initial, defaultDate])
@@ -629,16 +633,42 @@ export default function AssignTaskModal({
                         )}
                       </Section>
 
-                      <TypeSection n="02" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
+                      {/* Tech kaam: kaunsa project, kaunsa module, kaunsa repo */}
+                      <Section n="02" icon={Code2} title="Project & Module" hint="tech kaam ke liye">
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <div className="field-dark flex items-center gap-2 rounded-xl px-3.5 py-2.5">
+                            <FolderGit2 size={14} className="shrink-0 text-brand-300" />
+                            <input list="task-projects" value={v.project ?? ''} onChange={set('project')}
+                              placeholder="Project — jaise First Owner CRM"
+                              className="w-full bg-transparent text-[13.5px] font-semibold focus:outline-none" />
+                          </div>
+                          <div className="field-dark flex items-center gap-2 rounded-xl px-3.5 py-2.5">
+                            <Boxes size={14} className="shrink-0 text-brand-300" />
+                            <input list="task-modules" value={v.module ?? ''} onChange={set('module')}
+                              placeholder="Module — jaise Login, Invoice, Leads"
+                              className="w-full bg-transparent text-[13.5px] font-semibold focus:outline-none" />
+                          </div>
+                          <div className="field-dark flex items-center gap-2 rounded-xl px-3.5 py-2.5 sm:col-span-2">
+                            <Github size={14} className="shrink-0 text-brand-300" />
+                            <input type="url" value={v.repoUrl ?? ''} onChange={set('repoUrl')}
+                              placeholder="GitHub repo link (optional) — https://github.com/…"
+                              className="w-full bg-transparent text-[13.5px] font-semibold focus:outline-none" />
+                          </div>
+                        </div>
+                        <datalist id="task-projects">{projects.map((p) => <option key={p} value={p} />)}</datalist>
+                        <datalist id="task-modules">{modules.map((m) => <option key={m} value={m} />)}</datalist>
+                      </Section>
+
+                      <TypeSection n="03" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
 
                       <div className="grid gap-3 lg:grid-cols-[1.6fr_1fr]">
-                        <PointSection n="03" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
-                        <PrioritySection n="04" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
+                        <PointSection n="04" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
+                        <PrioritySection n="05" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
                       </div>
 
-                      <TimeSection n="05" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
+                      <TimeSection n="06" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
 
-                      <Section n="06" icon={AlignLeft} title="Details / instructions" hint="optional">
+                      <Section n="07" icon={AlignLeft} title="Details / instructions" hint="optional">
                         <div className="field-dark rounded-xl px-3.5 py-2.5">
                           <textarea
                             rows={2} value={v.details ?? ''} onChange={set('details')}
@@ -650,7 +680,7 @@ export default function AssignTaskModal({
 
                       {/* Kisko dena hai */}
                       {isEdit ? (
-                        <Section n="07" icon={Users} title="Kisko diya hai">
+                        <Section n="08" icon={Users} title="Kisko diya hai">
                           <div className="field-dark flex flex-wrap items-center gap-2 rounded-xl px-3.5 py-2.5 opacity-75">
                             <span className="text-[13.5px] font-bold">{initial?.assignedTo}</span>
                             <span className="text-[11px] font-semibold text-slate-400">
@@ -660,7 +690,7 @@ export default function AssignTaskModal({
                         </Section>
                       ) : (
                         <Section
-                          n="07" icon={Users} title="Kisko dena hai"
+                          n="08" icon={Users} title="Kisko dena hai"
                           hint={picked.length > 0 ? `${picked.length} chune` : `${users.length} me se`}
                         >
                           {/* SABKO — sabse bada, sabse pehla */}

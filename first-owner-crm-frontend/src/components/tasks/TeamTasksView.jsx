@@ -23,6 +23,7 @@ import DetailModal from '../staff/DetailModal'
 import FormModal from '../ui/FormModal'
 import Select from '../ui/Select'
 import AssignTaskModal from './AssignTaskModal'
+import { techDetailItems } from './MyTasksView'
 import { Toolbar, Avatar, Pill, ActionBtn } from '../staff/ui'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useCrmUI } from '../../context/CrmUI'
@@ -36,6 +37,8 @@ import {
 } from '../../lib/dailyTaskRules'
 
 const GRID = 'grid-cols-[1.1fr_1.5fr_0.7fr_0.6fr_0.8fr_0.8fr_0.7fr_0.9fr]'
+
+const uniq = (list) => [...new Set(list.map((x) => String(x || '').trim()).filter(Boolean))].sort()
 
 /* id = ADMIN_TEAMS ka key (roles.js) */
 const TEAM_TABS = [
@@ -65,6 +68,11 @@ const EXPORT_COLS = [
   { key: 'hoursSpent', label: 'Hours' },
   { key: 'workDone', label: 'Kya Kiya' },
   { key: 'blockers', label: 'Blockers' },
+  { key: 'project', label: 'Project' },
+  { key: 'module', label: 'Module' },
+  { key: 'githubPushed', label: 'GitHub Push' },
+  { key: 'commitLink', label: 'Commit / PR' },
+  { key: 'tomorrowPlan', label: 'Kal ka Plan' },
   { key: 'review', label: 'Review' },
   { key: 'reviewNote', label: 'Review Note' },
   { key: 'assignedBy', label: 'Assign By' },
@@ -213,6 +221,9 @@ export default function TeamTasksView() {
           priority: v.priority || 'Medium',
           estHours: Number(v.estHours) || 0,
           repeat: v.repeat || 'once',
+          project: String(v.project || '').trim(),
+          module: String(v.module || '').trim(),
+          repoUrl: String(v.repoUrl || '').trim(),
         })
         setAssign(null)
         toast('Kaam update ho gaya', 'success')
@@ -247,6 +258,9 @@ export default function TeamTasksView() {
           priority: u.priority || v.priority || 'Medium',
           estHours: Number(u.estHours ?? v.estHours) || 0,
           repeat: v.repeat || 'once',
+          project: String(v.project || '').trim(),
+          module: String(v.module || '').trim(),
+          repoUrl: String(v.repoUrl || '').trim(),
           status: 'Pending',
           progress: 0,
           workDone: '',
@@ -332,6 +346,7 @@ export default function TeamTasksView() {
       { label: 'Hours Lagaye', value: r.hoursSpent ? `${r.hoursSpent} h` : '—' },
       { label: 'Kya Kaam Kiya', value: r.workDone || 'Abhi submit nahi hua', full: true },
       { label: 'Blockers', value: r.blockers || '—', full: true },
+      ...techDetailItems(r),
       { label: 'Review', value: r.review },
       { label: 'Review Note', value: r.reviewNote || '—', full: true },
       { label: 'Assign By', value: r.assignedBy || '—' },
@@ -562,6 +577,8 @@ export default function TeamTasksView() {
         users={targets}
         defaultDate={date}
         recentTitles={recentTitles}
+        projects={uniq(data.map((r) => r.project))}
+        modules={uniq(data.map((r) => r.module))}
         onSave={saveAssign}
         onPhotoChange={savePhoto}
         onPhotoError={(m) => toast(m, 'error')}

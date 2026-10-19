@@ -23,6 +23,7 @@ import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useCrmUI } from '../../context/CrmUI'
 import { useAuth } from '../../context/Auth'
 import { exportCSV } from '../../lib/exportCSV'
+import { techDetailItems } from './MyTasksView'
 import {
   decorateTask, taskStats, priorityTone, reviewTone, isSubmitted,
   assignableUsers, todayISO, timeLabel,
@@ -47,6 +48,11 @@ const EXPORT_COLS = [
   { key: 'hoursSpent', label: 'Hours' },
   { key: 'workDone', label: 'Kya Kaam Kiya' },
   { key: 'blockers', label: 'Blockers' },
+  { key: 'project', label: 'Project' },
+  { key: 'module', label: 'Module' },
+  { key: 'githubPushed', label: 'GitHub Push' },
+  { key: 'commitLink', label: 'Commit / PR' },
+  { key: 'tomorrowPlan', label: 'Kal ka Plan' },
   { key: 'review', label: 'Review' },
   { key: 'reviewNote', label: 'Review Note' },
   { key: 'reviewedBy', label: 'Reviewed By' },
@@ -136,6 +142,7 @@ export default function TaskReportView() {
       { label: 'Ghante Lagaye', value: r.hoursSpent ? `${r.hoursSpent} h` : '—' },
       { label: 'Andaza Tha', value: r.estHours ? `${r.estHours} h` : '—' },
       { label: 'Blockers', value: r.blockers || '—', full: true },
+      ...techDetailItems(r),
       { label: 'Kaam ki Details', value: r.details || '—', full: true },
       { label: 'Due Time', value: timeLabel(r.dueTime) },
       { label: 'Priority', value: r.priority },

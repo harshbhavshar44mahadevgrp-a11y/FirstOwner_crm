@@ -41,6 +41,32 @@ const SUBMIT_FIELDS = [
   { key: 'blockers', label: 'Koi rukawat / help chahiye', type: 'text' },
 ]
 
+/* Tech kaam (project diya ho ya Coding type) — GitHub tak ki poori detail */
+const TECH_FIELDS = [
+  { key: 'moduleDone', label: 'Kaunse module / page pe kaam kiya', type: 'text', full: true,
+    placeholder: 'Jaise — Login page, Invoice PDF, Leads filter' },
+  { key: 'githubPushed', label: 'GitHub pe push kiya?', type: 'select', options: ['Haan', 'Nahi'] },
+  { key: 'branch', label: 'Branch', type: 'text', placeholder: 'main / feature-xyz' },
+  { key: 'commitLink', label: 'Commit / PR link', type: 'url', full: true,
+    placeholder: 'https://github.com/…/commit/…' },
+  { key: 'tomorrowPlan', label: 'Kal kya karoge', type: 'textarea', full: true,
+    placeholder: 'Agla step — kaunsa module, kya bacha hai' },
+]
+const TECH_KEYS = TECH_FIELDS.map((f) => f.key)
+const isTechTask = (r) => !!(r && (r.project || r.module || r.repoUrl || r.taskType === 'Coding'))
+
+/* Details me project / GitHub ki lines — har view me same */
+export const techDetailItems = (r) => (isTechTask(r) ? [
+  { label: 'Project', value: r.project || '—' },
+  { label: 'Module', value: r.module || '—' },
+  { label: 'Repo', value: r.repoUrl || '—', full: true },
+  { label: 'Module pe kaam kiya', value: r.moduleDone || '—', full: true },
+  { label: 'GitHub Push', value: r.githubPushed || '—' },
+  { label: 'Branch', value: r.branch || '—' },
+  { label: 'Commit / PR', value: r.commitLink || '—', full: true },
+  { label: 'Kal ka Plan', value: r.tomorrowPlan || '—', full: true },
+] : [])
+
 const EXPORT_COLS = [
   { key: 'date', label: 'Date' },
   { key: 'title', label: 'Kaam' },
@@ -156,6 +182,7 @@ export default function MyTasksView() {
         workDone: String(v.workDone).trim(),
         hoursSpent: Number(v.hoursSpent) || 0,
         blockers: String(v.blockers || '').trim(),
+        ...(isTechTask(row) ? Object.fromEntries(TECH_KEYS.map((k) => [k, String(v[k] || '').trim()])) : {}),
         progress: 100,
         status: 'Submitted',
         review: 'Pending',
@@ -189,6 +216,7 @@ export default function MyTasksView() {
       { label: 'Hours', value: r.hoursSpent ? `${r.hoursSpent} h` : '—' },
       { label: 'Kya Kiya', value: r.workDone || '—', full: true },
       { label: 'Blockers', value: r.blockers || '—', full: true },
+      ...techDetailItems(r),
       { label: 'Admin Review', value: r.review },
       { label: 'Admin Note', value: r.reviewNote || '—', full: true },
     ],
@@ -369,11 +397,16 @@ export default function MyTasksView() {
         open={!!submitFor}
         title={isSubmitted(submitFor || {}) ? 'Submission Badlo' : 'Kaam Submit Karo'}
         subtitle={submitFor ? `${submitFor.title} • ${submitFor.date} • ${timeLabel(submitFor.dueTime)} tak` : ''}
-        fields={SUBMIT_FIELDS}
+        fields={isTechTask(submitFor) ? [...SUBMIT_FIELDS, ...TECH_FIELDS] : SUBMIT_FIELDS}
         initial={submitFor ? {
           workDone: submitFor.workDone || '',
           hoursSpent: submitFor.hoursSpent || '',
           blockers: submitFor.blockers || '',
+          moduleDone: submitFor.moduleDone || submitFor.module || '',
+          githubPushed: submitFor.githubPushed || 'Haan',
+          branch: submitFor.branch || '',
+          commitLink: submitFor.commitLink || '',
+          tomorrowPlan: submitFor.tomorrowPlan || '',
         } : {}}
         saveLabel={isSubmitted(submitFor || {}) ? 'Save Changes' : 'Submit Karo'}
         onSave={saveSubmit}
