@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { UserCog } from 'lucide-react'
+import { UserCog, Briefcase } from 'lucide-react'
 import { useAuth } from '../context/Auth'
 import { STAFF_TABS } from '../data/staff'
 import StaffTabs from '../components/staff/StaffTabs'
@@ -28,7 +28,9 @@ const VIEWS = {
 }
 
 export default function Staff({ onNavigate }) {
-  const { filterTabs } = useAuth()
+  const { filterTabs, roleId } = useAuth()
+  // Employee ke liye ye team section nahi, uska apna kaam hai
+  const mine = roleId === 'employee'
   // Employee ko sirf Daily Reporting / Daily Update / Attendance / Leave /
   // Advance dikhte hain — Employee List aur Incentive Report super-admin ke liye.
   const tabs = useMemo(() => filterTabs('staff', STAFF_TABS), [filterTabs])
@@ -54,14 +56,18 @@ export default function Staff({ onNavigate }) {
         className="flex items-center gap-3 pt-1"
       >
         <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-accent-400 text-white shadow-lg">
-          <UserCog size={23} strokeWidth={2.1} />
+          {mine ? <Briefcase size={23} strokeWidth={2.1} /> : <UserCog size={23} strokeWidth={2.1} />}
         </div>
         <div>
           <h1 className="text-[22px] font-extrabold tracking-tight text-slate-800">
-            Staff &amp; <span className="text-gradient">Developers</span>
+            {mine
+              ? <>Mera <span className="text-gradient">Kaam</span></>
+              : <>Staff &amp; <span className="text-gradient">Developers</span></>}
           </h1>
           <p className="text-[12.5px] font-medium text-slate-500">
-            Employee, daily update, attendance, leave and salary workflow in one workspace
+            {mine
+              ? 'Aapka daily update, reporting, leave, advance aur salary cut — sirf aapka'
+              : 'Employee, daily update, attendance, leave and salary workflow in one workspace'}
           </p>
         </div>
       </motion.div>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { ChevronDown, LogOut } from 'lucide-react'
+import { ChevronDown, LogOut, Briefcase } from 'lucide-react'
 import { LogoMark } from './Logo'
 import UserAvatar from './ui/UserAvatar'
 import { navMain, navGroups } from '../data/mockData'
@@ -94,7 +94,13 @@ export default function Sidebar({ active, setActive, mobileMenuOpen, setMobileMe
   const [moreOpen, setMoreOpen] = useState(false)
 
   // Only show nav items this role is allowed to access
-  const allMain = navMain.filter((item) => canAccess(item.id))
+  // Employee ke liye "Staff & Developers" team wala section lagta tha — andar
+  // sirf uska apna kaam hai (Daily Update, Leave, Advance, Salary Cut), isliye
+  // use "Mera Kaam" dikhate hain.
+  const relabel = (item) => (roleId === 'employee' && item.id === 'staff'
+    ? { ...item, label: 'Mera Kaam', icon: Briefcase }
+    : item)
+  const allMain = navMain.filter((item) => canAccess(item.id)).map(relabel)
   const allGroups = navGroups
     .map((g) => ({ ...g, items: g.items.filter((item) => canAccess(item.id)) }))
     .filter((g) => g.items.length > 0)
