@@ -96,9 +96,9 @@ export default function Sidebar({ active, setActive, mobileMenuOpen, setMobileMe
   // Only show nav items this role is allowed to access
   // Employee ke liye "Staff & Developers" team wala section lagta tha — andar
   // sirf uska apna kaam hai (Daily Update, Leave, Advance, Salary Cut), isliye
-  // use "Mera Kaam" dikhate hain.
+  // use "My Work" dikhate hain.
   const relabel = (item) => (roleId === 'employee' && item.id === 'staff'
-    ? { ...item, label: 'Mera Kaam', icon: Briefcase }
+    ? { ...item, label: 'My Work', icon: Briefcase }
     : item)
   const allMain = navMain.filter((item) => canAccess(item.id)).map(relabel)
   const allGroups = navGroups

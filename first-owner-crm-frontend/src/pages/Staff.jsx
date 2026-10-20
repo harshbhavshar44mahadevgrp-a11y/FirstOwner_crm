@@ -61,12 +61,12 @@ export default function Staff({ onNavigate }) {
         <div>
           <h1 className="text-[22px] font-extrabold tracking-tight text-slate-800">
             {mine
-              ? <>Mera <span className="text-gradient">Kaam</span></>
+              ? <>My <span className="text-gradient">Work</span></>
               : <>Staff &amp; <span className="text-gradient">Developers</span></>}
           </h1>
           <p className="text-[12.5px] font-medium text-slate-500">
             {mine
-              ? 'Aapka daily update, reporting, leave, advance aur salary cut — sirf aapka'
+              ? 'Your daily update, reporting, leave, advance and salary cut — only yours'
               : 'Employee, daily update, attendance, leave and salary workflow in one workspace'}
           </p>
         </div>
