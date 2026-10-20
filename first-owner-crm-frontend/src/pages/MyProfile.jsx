@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { LEAVE_TYPES, NOTICE_HOURS, noticeOk, minLeaveDate } from '../lib/employeeRules'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   CircleUser, Share2, UserPen, BadgeCheck, ShieldCheck, X, Check,
@@ -21,9 +22,9 @@ const statusTone = {
   Rejected: 'bg-rose-500/12 text-rose-600',
 }
 const LEAVE_FIELDS = [
-  { key: 'type', label: 'Leave Type', type: 'select', options: ['Casual Leave', 'Sick Leave', 'Earned Leave', 'Half Day'] },
-  { key: 'from', label: 'From', type: 'date' },
-  { key: 'to', label: 'To', type: 'date' },
+  { key: 'type', label: 'Leave Type', type: 'select', options: LEAVE_TYPES },
+  { key: 'from', label: 'From', type: 'date', min: minLeaveDate() },
+  { key: 'to', label: 'To', type: 'date', min: minLeaveDate() },
   { key: 'days', label: 'Days', type: 'number' },
   { key: 'reason', label: 'Reason', type: 'textarea', full: true },
 ]
@@ -148,7 +149,14 @@ export default function MyProfile() {
     })),
   ], [leaves, advances, myName])
 
-  const submitLeave = (v) => { addLeave({ emp: myName, ...v }); setLeaveOpen(false); flash('Leave request Super Admin ko bhej di') }
+  const submitLeave = (v) => {
+    // Staff → Leave wala hi 48 ghante ka rule — yahan se bypass na ho
+    if (!noticeOk(v.from)) {
+      flash(`Leave kam se kam ${NOTICE_HOURS} ghante pehle apply karni hoti hai. From date ${minLeaveDate()} ya uske baad rakhiye.`)
+      return
+    }
+    addLeave({ emp: myName, ...v }); setLeaveOpen(false); flash('Leave request Super Admin ko bhej di')
+  }
   const submitAdvance = (v) => { addAdvance({ emp: myName, ...v }); setAdvOpen(false); flash('Advance request Super Admin ko bhej di') }
 
   const openEdit = () => { setDraft(profile); setEditing(true) }
@@ -384,7 +392,7 @@ export default function MyProfile() {
       <SecuritySection />
 
       <FormModal open={leaveOpen} title="Apply for Leave" subtitle={`Applicant: ${myName}`}
-        fields={LEAVE_FIELDS} initial={{ type: 'Casual Leave', days: 1 }} saveLabel="Send for Approval"
+        fields={LEAVE_FIELDS} initial={{ type: 'Full Day', days: 1 }} saveLabel="Send for Approval"
         onSave={submitLeave} onClose={() => setLeaveOpen(false)} />
       <FormModal open={advOpen} title="Request Advance Salary" subtitle={`Applicant: ${myName}`}
         fields={ADV_FIELDS} initial={{ date: '' }} saveLabel="Send for Approval"

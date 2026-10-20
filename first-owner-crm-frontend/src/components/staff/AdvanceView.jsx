@@ -87,6 +87,7 @@ export default function AdvanceView() {
   }, [rows, setExporter])
 
   const setStatus = (r, status) => {
+    if (scope.isOwnOnly) return
     setAdvanceStatus(r.id, status)
     toast(`${r.emp} ka advance ${status.toLowerCase()}`, status === 'Approved' ? 'success' : 'warn')
   }
@@ -110,7 +111,11 @@ export default function AdvanceView() {
     {
       key: 'action', label: 'Action', align: 'right',
       render: (r) =>
-        r.status === 'Pending' ? (
+        // Employee apni hi request approve kar leta tha — Approve / Reject sirf
+        // admin / super-admin ke liye. Employee ko bas status dikhta hai.
+        r.status === 'Pending' && scope.isOwnOnly ? (
+          <div className="flex justify-end"><span className="text-[11.5px] font-semibold text-amber-600">Waiting for approval</span></div>
+        ) : r.status === 'Pending' ? (
           <div className="flex items-center justify-end gap-1.5">
             <ActionBtn icon={Check} label="Approve" tone="emerald" onClick={() => setStatus(r, 'Approved')} />
             <ActionBtn icon={X} label="Reject" tone="rose" onClick={() => setStatus(r, 'Rejected')} />

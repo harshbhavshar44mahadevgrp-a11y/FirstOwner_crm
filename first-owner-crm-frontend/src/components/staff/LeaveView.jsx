@@ -10,26 +10,12 @@ import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 import { useOwnScope } from '../../lib/useOwnScope'
 import { useRequests } from '../../context/Requests'
+import { LEAVE_TYPES, NOTICE_HOURS, noticeOk, minLeaveDate } from '../../lib/employeeRules'
 import { useAuth } from '../../context/Auth'
 
 const GRID = 'grid-cols-[1.5fr_1.1fr_1fr_1fr_0.6fr_1.7fr_1fr_1.5fr]'
 
-const LEAVE_TYPES = ['Half Day', 'Sick Leave']
-const leaveTypeTone = { 'Half Day': 'amber', 'Sick Leave': 'rose' }
-
-// Leave kam se kam 48 ghante pehle apply karni hai.
-const NOTICE_HOURS = 48
-// "YYYY-MM-DD" ko us din ki subah 00:00 (local) maankar 48h ka gap check karte hain.
-const noticeOk = (fromDate) => {
-  const d = new Date(`${fromDate}T00:00:00`)
-  if (Number.isNaN(d.getTime())) return false
-  return d.getTime() - Date.now() >= NOTICE_HOURS * 3600 * 1000
-}
-// Sabse pehli date jo apply ki ja sakti hai — date picker ka `min`.
-const minLeaveDate = () => {
-  const d = new Date(Date.now() + NOTICE_HOURS * 3600 * 1000)
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-}
+const leaveTypeTone = { 'Full Day': 'violet', 'Half Day': 'amber', 'Sick Leave': 'rose' }
 
 const LEAVE_FIELDS = [
   { key: 'emp', label: 'Employee', type: 'select', options: [], icon: User },
@@ -117,6 +103,7 @@ export default function LeaveView() {
   }, [rows, setExporter])
 
   const setStatus = (r, status) => {
+    if (scope.isOwnOnly) return
     setLeaveStatus(r.id, status)
     toast(`${r.emp} ki leave ${status.toLowerCase()}`, status === 'Approved' ? 'success' : 'warn')
   }
@@ -143,7 +130,11 @@ export default function LeaveView() {
     {
       key: 'action', label: 'Action', align: 'right',
       render: (r) =>
-        r.status === 'Pending' ? (
+        // Employee apni hi request approve kar leta tha — Approve / Reject sirf
+        // admin / super-admin ke liye. Employee ko bas status dikhta hai.
+        r.status === 'Pending' && scope.isOwnOnly ? (
+          <div className="flex justify-end"><span className="text-[11.5px] font-semibold text-amber-600">Waiting for approval</span></div>
+        ) : r.status === 'Pending' ? (
           <div className="flex items-center justify-end gap-1.5">
             <ActionBtn icon={Check} label="Approve" tone="emerald" onClick={() => setStatus(r, 'Approved')} />
             <ActionBtn icon={X} label="Reject" tone="rose" onClick={() => setStatus(r, 'Rejected')} />

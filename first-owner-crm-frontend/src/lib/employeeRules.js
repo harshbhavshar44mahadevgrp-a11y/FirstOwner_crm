@@ -150,3 +150,23 @@ export function slotState(slot, row, now = nowHM()) {
   const t = hmToMin(now); const due = hmToMin(slot.due)
   return t !== null && due !== null && t > due ? 'overdue' : 'open'
 }
+
+/* ── leave rule ───────────────────────────────────────────────────────────
+ * Staff → Leave aur My Profile → Leave, DONO form isi se chalte hain — warna
+ * ek form me rule hota aur doosre se employee bypass kar leta. */
+export const LEAVE_TYPES = ['Full Day', 'Half Day', 'Sick Leave']
+
+// Leave kam se kam 48 ghante pehle apply karni hai.
+export const NOTICE_HOURS = 48
+// "YYYY-MM-DD" ko us din ki subah 00:00 (local) maankar 48h ka gap check karte hain.
+export const noticeOk = (fromDate) => {
+  const d = new Date(`${fromDate}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return false
+  return d.getTime() - Date.now() >= NOTICE_HOURS * 3600 * 1000
+}
+// Sabse pehli date jo apply ki ja sakti hai — date picker ka `min`.
+export const minLeaveDate = () => {
+  const d = new Date(Date.now() + NOTICE_HOURS * 3600 * 1000)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+}
+
