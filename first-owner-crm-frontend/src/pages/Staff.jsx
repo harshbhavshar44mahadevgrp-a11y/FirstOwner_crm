@@ -13,6 +13,7 @@ import AdvanceView from '../components/staff/AdvanceView'
 import IncentiveView from '../components/staff/IncentiveView'
 import SalaryCutView from '../components/staff/SalaryCutView'
 import PayrollView from '../components/staff/PayrollView'
+import AttendanceView from '../components/staff/AttendanceView'
 
 const VIEWS = {
   employees:  EmployeeView,
@@ -20,6 +21,7 @@ const VIEWS = {
   'daily-update': DailyUpdateView,   // [NEW]
   leaves:     LeaveView,
   advance:    AdvanceView,
+  attendance: AttendanceView,       // sirf super-admin (roles.js)
   'salary-cut': SalaryCutView,
   payroll:    PayrollView,
   incentive:  IncentiveView,
