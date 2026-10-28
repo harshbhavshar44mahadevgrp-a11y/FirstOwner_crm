@@ -23,6 +23,7 @@ import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useCrmUI } from '../../context/CrmUI'
 import { useAuth } from '../../context/Auth'
 import { exportCSV } from '../../lib/exportCSV'
+import { techDetailItems } from './MyTasksView'
 import {
   decorateTask, taskStats, priorityTone, reviewTone, isSubmitted,
   assignableUsers, todayISO, timeLabel,
@@ -47,6 +48,11 @@ const EXPORT_COLS = [
   { key: 'hoursSpent', label: 'Hours' },
   { key: 'workDone', label: 'Work Done' },
   { key: 'blockers', label: 'Blockers' },
+  { key: 'project', label: 'Project' },
+  { key: 'module', label: 'Module' },
+  { key: 'githubPushed', label: 'GitHub Push' },
+  { key: 'commitLink', label: 'Commit / PR' },
+  { key: 'tomorrowPlan', label: "Tomorrow's Plan" },
   { key: 'review', label: 'Review' },
   { key: 'reviewNote', label: 'Review Note' },
   { key: 'reviewedBy', label: 'Reviewed By' },
@@ -63,7 +69,7 @@ const daysAgo = (n) => {
 export default function TaskReportView() {
   const { toast, setExporter } = useCrmUI()
   const { rows: allRows, update, loading } = useCrmCollection('daily_tasks')
-  const { users, currentUser, roleId } = useAuth()
+  const { users, currentUser, roleId, inMyTeam } = useAuth()
 
   const [from, setFrom] = useState(daysAgo(6))
   const [to, setTo] = useState(todayISO())
@@ -73,16 +79,18 @@ export default function TaskReportView() {
   const [reviewRow, setReviewRow] = useState(null)
   const [detail, setDetail] = useState(null)
 
-  const targets = useMemo(() => assignableUsers(users, roleId, currentUser), [users, roleId, currentUser])
+  const targets = useMemo(() => assignableUsers(users, roleId, currentUser).filter(inMyTeam),
+    [users, roleId, currentUser, inMyTeam])
 
   /* Sirf submit ho chuke kaam — yahi "shaam ki detail" hai */
   const submissions = useMemo(() => (allRows || [])
+    .filter((r) => inMyTeam({ id: r.assignedToId, name: r.assignedTo }))
     .map(decorateTask)
     .filter(isSubmitted)
     .filter((r) => String(r.date || '') >= from && String(r.date || '') <= to)
     .sort((a, b) => (String(b.date).localeCompare(String(a.date))
       || String(b.submittedTime || '').localeCompare(String(a.submittedTime || '')))),
-  [allRows, from, to])
+  [allRows, from, to, inMyTeam])
 
   const rows = useMemo(() => {
     let list = submissions
@@ -134,6 +142,7 @@ export default function TaskReportView() {
       { label: 'Ghante Lagaye', value: r.hoursSpent ? `${r.hoursSpent} h` : '—' },
       { label: 'Andaza Tha', value: r.estHours ? `${r.estHours} h` : '—' },
       { label: 'Blockers', value: r.blockers || '—', full: true },
+      ...techDetailItems(r),
       { label: 'Task Details', value: r.details || '—', full: true },
       { label: 'Due Time', value: timeLabel(r.dueTime) },
       { label: 'Priority', value: r.priority },
@@ -197,7 +206,7 @@ export default function TaskReportView() {
           <button onClick={() => { setFrom(todayISO()); setTo(todayISO()) }}
             className="glass rounded-xl px-3 py-2 text-[12px] font-bold text-brand-600">Today Only</button>
           <button onClick={() => { setFrom(daysAgo(6)); setTo(todayISO()) }}
-            className="glass rounded-xl px-3 py-2 text-[12px] font-bold text-brand-600">7 Din</button>
+            className="glass rounded-xl px-3 py-2 text-[12px] font-bold text-brand-600">7 Days</button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -213,7 +222,7 @@ export default function TaskReportView() {
               onlyPending
                 ? 'bg-amber-500/15 text-amber-700 ring-amber-500/35'
                 : 'glass text-slate-500 ring-transparent hover:text-brand-600'}`}>
-            Sirf Review Pending {stats.reviewPending ? `(${stats.reviewPending})` : ''}
+            Review Pending Only {stats.reviewPending ? `(${stats.reviewPending})` : ''}
           </button>
         </div>
       </motion.div>

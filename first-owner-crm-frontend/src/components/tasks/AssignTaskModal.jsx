@@ -28,12 +28,14 @@ import {
   ChevronDown, ChevronLeft, ChevronRight, Settings2, Zap, PenLine, Trash2,
   Tag, Award, Timer, Plus, Eye, AlignLeft, Camera, Loader2,
   Phone, RefreshCw, MapPin, Users2, Palette, Share2, FileBarChart2, FileText, Sparkles, Code2,
+  FolderGit2, Boxes, Github, Rocket, Bug, Layout, Server, Database, FlaskConical,
+  GitPullRequest, CloudUpload, Target,
 } from 'lucide-react'
 import Select from '../ui/Select'
 import UserAvatar from '../ui/UserAvatar'
 import { uploadMedia } from '../../lib/mediaApi'
 import {
-  TASK_PRIORITIES, TASK_TYPES, TASK_POINT_PRESETS, TASK_POINTS_DEFAULT,
+  TASK_PRIORITIES, TASK_TYPES, TECH_TASK_TYPES, SALES_TASK_TYPES, TASK_POINT_PRESETS, TASK_POINTS_DEFAULT,
   TASK_DUE_DEFAULT, todayISO, timeLabel,
 } from '../../lib/dailyTaskRules'
 
@@ -51,6 +53,34 @@ const TYPE_ICON = {
   'Documentation': FileText,
   'Coding': Code2,
   'Other': Sparkles,
+  'New Feature': Rocket,
+  'Bug Fix': Bug,
+  'UI / Frontend': Layout,
+  'API / Backend': Server,
+  'Database': Database,
+  'Testing': FlaskConical,
+  'Code Review': GitPullRequest,
+  'Deployment': CloudUpload,
+  'Proposal': FileText,
+  'Lead Generation': Target,
+}
+
+/* Team ke hisaab se form — type list, placeholder, jhatpat title */
+const TEAM_FORM = {
+  CTO: {
+    heading: 'Assign Task to Developer',
+    types: TECH_TASK_TYPES,
+    placeholder: 'e.g. Add PDF download to Invoice module',
+    quick: ['Build new feature', 'Fix bug', 'Build / integrate API', 'Build UI page',
+      'Code review', 'Testing', 'Deploy live', 'Push to GitHub'],
+  },
+  BDM: {
+    heading: 'Assign Task to Sales Team',
+    types: SALES_TASK_TYPES,
+    placeholder: 'e.g. Call 20 new leads',
+    quick: ['Call 20 leads', 'Follow-up calls', 'Client meeting', 'Site visit',
+      'Send proposal', 'Find new leads'],
+  },
 }
 
 /* High = rose (asli laal), Medium = amber (asli peela), Low = brand blue */
@@ -110,7 +140,7 @@ function AvatarUpload({ user, onPick, onError }) {
     const file = e.target.files?.[0]
     e.target.value = ''                     // same file dobara chune to bhi chale
     if (!file) return
-    if (!file.type.startsWith('image/')) return onError?.('Sirf photo chun sakte ho (JPG / PNG).')
+    if (!file.type.startsWith('image/')) return onError?.('Only photos allowed (JPG / PNG).')
     if (file.size > 5 * 1024 * 1024) return onError?.('Photo must be under 5MB.')
 
     setBusy(true); setPct(0)
@@ -160,7 +190,7 @@ function AvatarUpload({ user, onPick, onError }) {
 }
 
 export default function AssignTaskModal({
-  open, mode = 'add', initial, users = [], defaultDate, recentTitles = [],
+  open, mode = 'add', initial, users = [], defaultDate, recentTitles = [], projects = [], modules = [], team = '',
   onSave, onClose, onPhotoChange, onPhotoError,
 }) {
   const [v, setV] = useState({})
@@ -172,6 +202,7 @@ export default function AssignTaskModal({
   const [q, setQ] = useState('')
 
   const isEdit = mode === 'edit'
+  const form = TEAM_FORM[team] || null
 
   useEffect(() => {
     if (!open) return
@@ -190,6 +221,9 @@ export default function AssignTaskModal({
       priority: initial?.priority || 'Medium',
       estHours: initial?.estHours ?? '',
       repeat: initial?.repeat || 'once',
+      project: initial?.project || '',
+      module: initial?.module || '',
+      repoUrl: initial?.repoUrl || '',
     })
     setPicked(initial?.assignedToId ? [String(initial.assignedToId)] : [])
   }, [open, initial, defaultDate])
@@ -293,7 +327,7 @@ export default function AssignTaskModal({
   const TypeSection = ({ n, value, onPatch }) => (
     <Section n={n} icon={Tag} title="Task type" hint={value.taskType || 'choose'}>
       <div className="flex flex-wrap gap-1.5">
-        {TASK_TYPES.map((t) => {
+        {(form?.types || TASK_TYPES).map((t) => {
           const Icon = TYPE_ICON[t] || Sparkles
           const on = value.taskType === t
           return (
@@ -461,7 +495,7 @@ export default function AssignTaskModal({
                 ) : (
                   <div className="min-w-0 flex-1">
                     <h3 className="text-[17px] font-extrabold tracking-tight text-white">
-                      {isEdit ? 'Edit Task' : 'Assign Daily Task'}
+                      {isEdit ? 'Edit Task' : form?.heading || 'Assign Daily Task'}
                     </h3>
                     <p className="mt-0.5 truncate text-[11.5px] font-semibold text-brand-100/75">
                       {isEdit
@@ -608,10 +642,23 @@ export default function AssignTaskModal({
                         <div className="field-dark flex items-center rounded-xl px-3.5 py-3">
                           <input
                             autoFocus value={v.title ?? ''} onChange={set('title')}
-                            placeholder="e.g. Call 20 new leads"
+                            placeholder={form?.placeholder || 'e.g. Call 20 new leads'}
                             className="w-full bg-transparent text-[14.5px] font-semibold focus:outline-none"
                           />
                         </div>
+                        {!isEdit && form && (
+                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                            <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-slate-500">
+                              <Sparkles size={11} className="text-brand-400" /> Jhatpat
+                            </span>
+                            {form.quick.map((t) => (
+                              <button key={t} type="button" onClick={() => setV((s) => ({ ...s, title: t }))}
+                                className="rounded-full bg-brand-500/15 px-2.5 py-1 text-[11px] font-bold text-brand-200 ring-1 ring-brand-400/30 transition-colors hover:bg-brand-500/30">
+                                {t}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                         {!isEdit && recentTitles.length > 0 && (
                           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                             <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-slate-500">
@@ -629,16 +676,42 @@ export default function AssignTaskModal({
                         )}
                       </Section>
 
-                      <TypeSection n="02" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
+                      {/* Tech kaam: kaunsa project, kaunsa module, kaunsa repo (Sales team ko nahi) */}
+                      {team !== 'BDM' && <Section n="02" icon={Code2} title="Project & Module" hint="for tech work">
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <div className="field-dark flex items-center gap-2 rounded-xl px-3.5 py-2.5">
+                            <FolderGit2 size={14} className="shrink-0 text-brand-300" />
+                            <input list="task-projects" value={v.project ?? ''} onChange={set('project')}
+                              placeholder="Project — e.g. First Owner CRM"
+                              className="w-full bg-transparent text-[13.5px] font-semibold focus:outline-none" />
+                          </div>
+                          <div className="field-dark flex items-center gap-2 rounded-xl px-3.5 py-2.5">
+                            <Boxes size={14} className="shrink-0 text-brand-300" />
+                            <input list="task-modules" value={v.module ?? ''} onChange={set('module')}
+                              placeholder="Module — e.g. Login, Invoice, Leads"
+                              className="w-full bg-transparent text-[13.5px] font-semibold focus:outline-none" />
+                          </div>
+                          <div className="field-dark flex items-center gap-2 rounded-xl px-3.5 py-2.5 sm:col-span-2">
+                            <Github size={14} className="shrink-0 text-brand-300" />
+                            <input type="url" value={v.repoUrl ?? ''} onChange={set('repoUrl')}
+                              placeholder="GitHub repo link (optional) — https://github.com/…"
+                              className="w-full bg-transparent text-[13.5px] font-semibold focus:outline-none" />
+                          </div>
+                        </div>
+                        <datalist id="task-projects">{projects.map((p) => <option key={p} value={p} />)}</datalist>
+                        <datalist id="task-modules">{modules.map((m) => <option key={m} value={m} />)}</datalist>
+                      </Section>}
+
+                      <TypeSection n="03" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
 
                       <div className="grid gap-3 lg:grid-cols-[1.6fr_1fr]">
-                        <PointSection n="03" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
-                        <PrioritySection n="04" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
+                        <PointSection n="04" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
+                        <PrioritySection n="05" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
                       </div>
 
-                      <TimeSection n="05" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
+                      <TimeSection n="06" value={v} onPatch={(p) => setV((s) => ({ ...s, ...p }))} />
 
-                      <Section n="06" icon={AlignLeft} title="Details / instructions" hint="optional">
+                      <Section n="07" icon={AlignLeft} title="Details / instructions" hint="optional">
                         <div className="field-dark rounded-xl px-3.5 py-2.5">
                           <textarea
                             rows={2} value={v.details ?? ''} onChange={set('details')}
@@ -650,7 +723,7 @@ export default function AssignTaskModal({
 
                       {/* Kisko dena hai */}
                       {isEdit ? (
-                        <Section n="07" icon={Users} title="Assigned to">
+                        <Section n="08" icon={Users} title="Assigned to">
                           <div className="field-dark flex flex-wrap items-center gap-2 rounded-xl px-3.5 py-2.5 opacity-75">
                             <span className="text-[13.5px] font-bold">{initial?.assignedTo}</span>
                             <span className="text-[11px] font-semibold text-slate-400">
@@ -660,7 +733,7 @@ export default function AssignTaskModal({
                         </Section>
                       ) : (
                         <Section
-                          n="07" icon={Users} title="Assign to"
+                          n="08" icon={Users} title="Assign to"
                           hint={picked.length > 0 ? `${picked.length} selected` : `of ${users.length}`}
                         >
                           {/* SABKO — sabse bada, sabse pehla */}

@@ -11,6 +11,8 @@ export const STAFF_TABS = [
   { id: 'daily-update', label: 'Daily Update',     icon: ClipboardCheck },
   { id: 'leaves',     label: 'Leave Applications',  icon: PlaneTakeoff },
   { id: 'advance',    label: 'Advance Salary',     icon: Wallet },
+  // Sirf Super Admin — portal ki attendance sudhaarna / jodna / hatana
+  { id: 'attendance', label: 'Attendance',          icon: CalendarCheck2 },
   { id: 'salary-cut', label: 'Salary Cut / Deduction', icon: Scissors },
   // Mahine-wise salary — sabki ek hi screen par, month chun kar
   { id: 'payroll',    label: 'Monthly Payroll',     icon: BadgeIndianRupee },

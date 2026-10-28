@@ -31,7 +31,10 @@ const getEmpFields = (values = {}) => {
     { key: 'mainRole', label: 'Role', type: 'select', options: ['Employee', 'Admin'] },
     ...(mainRole === 'Employee' ? [
       { key: 'subRole', label: 'Department / Sub-Role', type: 'select', options: SUB_ROLE_OPTIONS }
-    ] : []),
+    ] : [
+      // CTO = tech team ka head, BDM = sales team ka head
+      { key: 'adminType', label: 'Admin Type', type: 'select', options: ['CTO', 'BDM'] }
+    ]),
     { key: 'mobile', label: 'Mobile', type: 'tel', icon: Phone },
     { key: 'email', label: 'Email', type: 'email', icon: Mail, full: true },
     { key: 'salary', label: 'Base Salary (₹)', type: 'number', icon: Wallet },
@@ -53,7 +56,7 @@ const EXPORT_COLS = [
 
 export default function EmployeeView({ onNavigate }) {
   const { toast, confirm, setExporter } = useCrmUI()
-  const { currentUser, users, updateUser, deleteUser, addUser } = useAuth()
+  const { currentUser, users, updateUser, deleteUser, addUser, inMyTeam } = useAuth()
   // Server-backed: staff records shared across every CRM user.
   const { rows: data, loading: dataLoading, error: dataError, add, update, remove } =
     useCrmCollection('staff', seedEmployees)
@@ -153,6 +156,7 @@ export default function EmployeeView({ onNavigate }) {
     const q = search.trim().toLowerCase()
     const rFilter = roleFilter.trim().toLowerCase()
     return effectiveData.filter((e) => {
+      if (!inMyTeam(e)) return false
       if (q && !(`${e.name} ${e.role} ${e.subRole} ${e.mobile} ${e.email}`.toLowerCase().includes(q))) {
         return false
       }
@@ -173,7 +177,7 @@ export default function EmployeeView({ onNavigate }) {
       }
       return true
     })
-  }, [effectiveData, search, roleFilter])
+  }, [effectiveData, search, roleFilter, inMyTeam])
 
   const cards = useMemo(() => {
     const active = effectiveData.filter((e) => e.status === 'Active').length

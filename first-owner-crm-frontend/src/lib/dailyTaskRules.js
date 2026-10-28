@@ -34,7 +34,30 @@ export const TASK_TYPES = [
   'Social Media', 'Report', 'Documentation', 'Coding', 'Other',
 ]
 
+/* Team ke hisaab se type — Tech (CTO) ko developer wale, Sales (BDM) ko sales wale */
+export const TECH_TASK_TYPES = [
+  'New Feature', 'Bug Fix', 'UI / Frontend', 'API / Backend', 'Database',
+  'Testing', 'Code Review', 'Deployment', 'Coding', 'Documentation', 'Meeting', 'Other',
+]
+export const SALES_TASK_TYPES = [
+  'Calling', 'Follow-up', 'Site Visit', 'Meeting', 'Proposal', 'Lead Generation',
+  'Social Media', 'Design', 'Report', 'Other',
+]
+
+/* Is type ka kaam developer wala hai? (submit me GitHub wale field isi se) */
+export const isTechType = (t) => TECH_TASK_TYPES.includes(t) && !['Meeting', 'Other', 'Documentation'].includes(t)
+
 export const taskTypeTone = (t) => ({
+  'New Feature': 'emerald',
+  'Bug Fix': 'rose',
+  'UI / Frontend': 'violet',
+  'API / Backend': 'indigo',
+  'Database': 'amber',
+  'Testing': 'sky',
+  'Code Review': 'brand',
+  'Deployment': 'emerald',
+  'Proposal': 'violet',
+  'Lead Generation': 'sky',
   'Calling': 'sky',
   'Follow-up': 'amber',
   'Site Visit': 'violet',

@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { ChevronDown, LogOut } from 'lucide-react'
+import { ChevronDown, LogOut, Briefcase } from 'lucide-react'
 import { LogoMark } from './Logo'
 import UserAvatar from './ui/UserAvatar'
 import { navMain, navGroups } from '../data/mockData'
 import { openWhatsApp } from '../lib/exportCSV'
 import { useAuth } from '../context/Auth'
+import { ADMIN_TEAMS } from '../data/roles'
 
 function NavItem({ item, active, onClick, index }) {
   const Icon = item.icon
@@ -84,14 +85,32 @@ function NavGroup({ group, active, onClick }) {
   )
 }
 
+/* Super Admin ke sidebar me roz ke kaam wale menu saamne, baaki "More" me */
+const FOCUS_MAIN = ['dashboard', 'daily-tasks', 'staff', 'leads', 'customer']
+const FOCUS_GROUPS = ['account']
+
 export default function Sidebar({ active, setActive, mobileMenuOpen, setMobileMenuOpen }) {
-  const { currentUser, role, canAccess, logout } = useAuth()
+  const { currentUser, role, roleId, subRole, canAccess, logout } = useAuth()
+  const [moreOpen, setMoreOpen] = useState(false)
 
   // Only show nav items this role is allowed to access
-  const mainItems = navMain.filter((item) => canAccess(item.id))
-  const groups = navGroups
+  // Employee ke liye "Staff & Developers" team wala section lagta tha — andar
+  // sirf uska apna kaam hai (Daily Update, Leave, Advance, Salary Cut), isliye
+  // use "My Work" dikhate hain.
+  const relabel = (item) => (roleId === 'employee' && item.id === 'staff'
+    ? { ...item, label: 'My Work', icon: Briefcase }
+    : item)
+  const allMain = navMain.filter((item) => canAccess(item.id)).map(relabel)
+  const allGroups = navGroups
     .map((g) => ({ ...g, items: g.items.filter((item) => canAccess(item.id)) }))
     .filter((g) => g.items.length > 0)
+
+  const focus = roleId === 'super-admin'
+  const mainItems = focus ? allMain.filter((i) => FOCUS_MAIN.includes(i.id)) : allMain
+  const groups = focus ? allGroups.filter((g) => FOCUS_GROUPS.includes(g.id)) : allGroups
+  const moreItems = focus ? allMain.filter((i) => !FOCUS_MAIN.includes(i.id)) : []
+  const moreGroups = focus ? allGroups.filter((g) => !FOCUS_GROUPS.includes(g.id)) : []
+  const roleLabel = roleId === 'admin' && ADMIN_TEAMS[subRole] ? subRole : role?.label || ''
 
   return (
     <aside
@@ -133,7 +152,7 @@ export default function Sidebar({ active, setActive, mobileMenuOpen, setMobileMe
           </div>
           <div className="min-w-0">
             <p className="truncate text-[14px] font-bold text-slate-800">{currentUser?.name || 'User'}</p>
-            <p className="truncate text-[11.5px] font-semibold text-brand-600">{role?.label || ''}</p>
+            <p className="truncate text-[11.5px] font-semibold text-brand-600">{roleLabel}</p>
           </div>
         </motion.div>
 
@@ -152,6 +171,28 @@ export default function Sidebar({ active, setActive, mobileMenuOpen, setMobileMe
           {groups.map((group) => (
             <NavGroup key={group.id} group={group} active={active} onClick={setActive} />
           ))}
+
+          {(moreItems.length > 0 || moreGroups.length > 0) && (
+            <div className="mt-3 border-t border-slate-200/70 pt-2">
+              <button
+                onClick={() => setMoreOpen((o) => !o)}
+                className="flex w-full items-center justify-between px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                More
+                <ChevronDown size={14} className={`transition-transform duration-300 ${moreOpen ? '' : '-rotate-90'}`} />
+              </button>
+              {moreOpen && (
+                <div className="mt-1 space-y-1">
+                  {moreItems.map((item, i) => (
+                    <NavItem key={item.id} item={item} index={i} active={active === item.id} onClick={setActive} />
+                  ))}
+                  {moreGroups.map((group) => (
+                    <NavGroup key={group.id} group={group} active={active} onClick={setActive} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </nav>
 
 
