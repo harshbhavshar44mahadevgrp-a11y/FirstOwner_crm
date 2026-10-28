@@ -292,8 +292,10 @@ export default function SalaryCutView() {
   const groups = useMemo(() => {
     const map = new Map()
     for (const c of filteredCuts) {
-      const key = String(c.emp || '—')
-      if (!map.has(key)) map.set(key, { emp: key, rows: [], total: 0 })
+      // "rajveer", "Rajveer ", "RAJVEER" — sab ek hi bando
+      const name = String(c.emp || '—').trim()
+      const key = name.toLowerCase()
+      if (!map.has(key)) map.set(key, { emp: name, rows: [], total: 0 })
       const g = map.get(key)
       g.rows.push(c)
       g.total += Number(c.amount) || 0
