@@ -157,7 +157,7 @@ export function slotState(slot, row, now = nowHM()) {
 export const LEAVE_TYPES = ['Full Day', 'Half Day', 'Sick Leave']
 
 // Leave kam se kam 48 ghante pehle apply karni hai.
-export const NOTICE_HOURS = 48
+export const NOTICE_HOURS = 24
 // "YYYY-MM-DD" ko us din ki subah 00:00 (local) maankar 48h ka gap check karte hain.
 export const noticeOk = (fromDate) => {
   const d = new Date(`${fromDate}T00:00:00`)

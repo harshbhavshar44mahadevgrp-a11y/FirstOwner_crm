@@ -155,7 +155,7 @@ export default function LeaveView() {
         placeholder="Search Leave Applications…"
         addLabel="+ Apply Leave"
         onAdd={() => setAddOpen(true)}
-        note={`⏰ Leave Rule: apply at least ${NOTICE_HOURS} hours (2 days) in advance — later requests are not accepted. Pending applications can be approved / rejected inline; processed ones stay locked for audit.`}
+        note={`⏰ Leave Rule: apply at least ${NOTICE_HOURS} hours (1 day) in advance — later requests are not accepted. Pending applications can be approved / rejected inline; processed ones stay locked for audit.`}
       />
       <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1300} emptyText="No leave applications found" />
 
