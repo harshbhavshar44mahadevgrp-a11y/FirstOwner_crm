@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react'
+import { leaveDays } from '../lib/employeeRules'
 import { apiList, apiCreate, apiUpdate } from '../lib/crmApi'
 
 /*
@@ -34,7 +35,8 @@ export function RequestsProvider({ children }) {
   }, [])
 
   const addLeave = useCallback(async (data) => {
-    const row = await apiCreate('staff_leaves', { status: 'Pending', ...data, days: Number(data.days) || 1 })
+    // Days hamesha from/to se (sandwich Sunday ke saath) — My Profile aur Staff dono form isi se jaate hain
+    const row = await apiCreate('staff_leaves', { status: 'Pending', ...data, days: leaveDays(data).days || Number(data.days) || 1 })
     setLeaves((l) => [row, ...l])
     return row
   }, [])

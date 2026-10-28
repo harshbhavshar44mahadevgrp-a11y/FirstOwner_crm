@@ -10,7 +10,8 @@ import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 import { useOwnScope } from '../../lib/useOwnScope'
 import { useRequests } from '../../context/Requests'
-import { LEAVE_TYPES, NOTICE_HOURS, noticeOk, minLeaveDate } from '../../lib/employeeRules'
+import { LEAVE_TYPES, NOTICE_HOURS, noticeOk, minLeaveDate, leaveDays } from '../../lib/employeeRules'
+import { samePerson } from '../../lib/payroll'
 import { useAuth } from '../../context/Auth'
 
 const GRID = 'grid-cols-[1.5fr_1.1fr_1fr_1fr_0.6fr_1.7fr_1fr_1.5fr]'
@@ -49,6 +50,7 @@ export default function LeaveView() {
   // isliye admin ko dropdown me "Koi option nahi" dikhta tha.
   const { rows: staffRows = [] } = useCrmCollection('staff', [])
   const { rows: userRows = [] } = useCrmCollection('users', [])
+  const { add: addCut } = useCrmCollection('salary_cuts', [])
   const { currentUser } = useAuth()
   // Employee ko sirf apni leave applications dikhti hain
   const scope = useOwnScope()
@@ -105,13 +107,37 @@ export default function LeaveView() {
   const setStatus = (r, status) => {
     if (scope.isOwnOnly) return
     setLeaveStatus(r.id, status)
-    toast(`${r.emp}'s leave ${status.toLowerCase()}`, status === 'Approved' ? 'success' : 'warn')
+    if (status !== 'Approved') return toast(`${r.emp}'s leave ${status.toLowerCase()}`, 'warn')
+
+    // Approve = utne din ka pagar kato. Sandwich rule: Sat + Mon ki leave ho to
+    // beech ka Sunday bhi (alag application me liye hon tab bhi).
+    const others = allRows.filter((l) => l.id !== r.id && l.status === 'Approved' && samePerson(l, { name: r.emp }))
+    const { days, sandwich } = leaveDays(r, others)
+    const person = [...userRows, ...staffRows].find((p) => samePerson(p, { name: r.emp }))
+    const perDay = (Number(person?.salary) || 0) / 30
+    const amount = Math.round(perDay * days)
+    if (amount > 0) {
+      addCut({
+        emp: r.emp,
+        amount,
+        days,
+        cutType: r.type === 'Half Day' ? 'Half Day' : 'Full Day (Absent)',
+        reason: `Leave ${r.from}${r.to && r.to !== r.from ? ` → ${r.to}` : ''}${sandwich ? ' (Sandwich — Sunday included)' : ''}`,
+        date: r.from,
+        leaveId: r.id,
+        createdAt: new Date().toISOString(),
+      })
+    }
+    toast(amount > 0
+      ? `${r.emp}'s leave approved — ${days} day${days === 1 ? '' : 's'} ka ₹${amount} cut${sandwich ? ' (sandwich)' : ''}`
+      : `${r.emp}'s leave approved (salary set nahi hai, cut nahi laga)`, 'success')
   }
 
   const handleAdd = (v) => {
     if (scope.isOwnOnly && !noticeOk(v.from)) {
       return toast(`Leave must be applied at least ${NOTICE_HOURS} hours in advance. Set the "From" date to ${minLeaveDate()} or later.`, 'error')
     }
+    // Days employee nahi likhta — from/to se khud (sandwich Sunday ke saath)
     addLeave(v)
     setAddOpen(false)
     toast('Leave application submitted', 'success')
@@ -123,7 +149,7 @@ export default function LeaveView() {
     { key: 'from', label: 'From', render: (r) => dateCell(CalendarArrowDown, r.from) },
     { key: 'to', label: 'To', render: (r) => dateCell(CalendarArrowUp, r.to) },
     { key: 'days', label: 'Days', align: 'center', render: (r) => (
-        <span className="tnum inline-flex min-w-7 justify-center rounded-full bg-brand-500/12 px-2 py-0.5 text-[12px] font-extrabold text-brand-700">{r.days}</span>
+        <span className="tnum inline-flex min-w-7 justify-center rounded-full bg-brand-500/12 px-2 py-0.5 text-[12px] font-extrabold text-brand-700">{leaveDays(r).days || r.days}</span>
       ) },
     { key: 'reason', label: 'Reason', render: (r) => <span className="truncate text-[12px] font-medium text-slate-600" title={r.reason}>{r.reason}</span> },
     { key: 'status', label: 'Status', render: (r) => <Pill tone={approvalTone(r.status)}>{r.status}</Pill> },

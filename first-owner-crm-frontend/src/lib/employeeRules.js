@@ -170,3 +170,42 @@ export const minLeaveDate = () => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
 
+
+/* ── sandwich leave ─────────────────────────────────────────────────────────
+ * Sunday chhutti hai, par Saturday aur Monday dono ki leave ho to beech ka
+ * Sunday bhi leave gina jata hai (sandwich). Example: 31 Oct (Sat) → 2 Nov
+ * (Mon) = 3 din. `others` = usi employee ki baaki APPROVED leaves — alag
+ * application me Sat aur Mon liye hon tab bhi Sunday pakda jata hai.
+ * Half Day = 0.5. */
+const isoAdd = (iso, n) => {
+  const d = new Date(`${iso}T00:00:00`)
+  d.setDate(d.getDate() + n)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+}
+const datesBetween = (from, to) => {
+  const out = []
+  if (!from) return out
+  const end = to && to >= from ? to : from
+  for (let d = from; d <= end && out.length < 62; d = isoAdd(d, 1)) out.push(d)
+  return out
+}
+export function leaveDays({ from, to, type }, others = []) {
+  if (type === 'Half Day') return { days: 0.5, sandwich: 0 }
+  const mine = new Set(datesBetween(from, to))
+  const onLeave = new Set(mine)
+  others.forEach((l) => datesBetween(l.from, l.to).forEach((d) => onLeave.add(d)))
+  const dow = (iso) => new Date(`${iso}T00:00:00`).getDay()   // 0 = Sunday
+  let days = 0, sandwich = 0
+  mine.forEach((d) => { if (dow(d) !== 0) days++ })
+  // Is leave ke andar ya bilkul baaju wale Sunday — dono taraf leave ho to gino
+  const sundays = new Set()
+  mine.forEach((d) => {
+    if (dow(d) === 0) sundays.add(d)
+    if (dow(d) === 6) sundays.add(isoAdd(d, 1))      // Saturday ke baad ka Sunday
+    if (dow(d) === 1) sundays.add(isoAdd(d, -1))     // Monday se pehle ka Sunday
+  })
+  sundays.forEach((s) => {
+    if (onLeave.has(isoAdd(s, -1)) && onLeave.has(isoAdd(s, 1))) { days++; sandwich++ }
+  })
+  return { days, sandwich }
+}
