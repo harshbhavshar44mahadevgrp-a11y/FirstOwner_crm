@@ -23,14 +23,14 @@ const money = (n) => `₹${formatINR(n)}`
 const today = () => new Date().toISOString().slice(0, 10)
 
 const FIELDS = [
-  { key: 'customer', label: 'Client Ka Naam', icon: User },
+  { key: 'customer', label: 'Client Name', icon: User },
   { key: 'regNo', label: 'Order / Reg No', icon: Hash, placeholder: 'Optional' },
   { key: 'service', label: 'Service / Package', type: 'select', options: SERVICE_OPTIONS, icon: MapPin },
   { key: 'date', label: 'Payment Date', type: 'date', icon: CalendarPlus },
-  { key: 'totalAmount', label: 'Total Deal (₹)', type: 'number', icon: IndianRupee, placeholder: 'Poora amount, e.g. 50000' },
-  { key: 'amount', label: 'Ab Tak Aaya (₹)', type: 'number', icon: IndianRupee, placeholder: 'Advance / received' },
-  { key: 'balance', label: 'Baaki (₹)', type: 'number', icon: IndianRupee, placeholder: 'Apne aap ban jaata hai' },
-  { key: 'nextDate', label: 'Agla Payment Kab (Waada)', type: 'date', icon: CalendarClock },
+  { key: 'totalAmount', label: 'Total Deal (₹)', type: 'number', icon: IndianRupee, placeholder: 'Full amount, e.g. 50000' },
+  { key: 'amount', label: 'Received So Far (₹)', type: 'number', icon: IndianRupee, placeholder: 'Advance / received' },
+  { key: 'balance', label: 'Balance (₹)', type: 'number', icon: IndianRupee, placeholder: 'Calculated automatically' },
+  { key: 'nextDate', label: 'Next Payment Date (Promised)', type: 'date', icon: CalendarClock },
   { key: 'mode', label: 'Payment Mode', type: 'select', options: PAY_MODES, icon: CreditCard },
   { key: 'remarks', label: 'Note', type: 'textarea', icon: StickyNote, full: true },
 ]
@@ -65,7 +65,7 @@ export default function CustomerDuesPanel({ rows = [], onNavigate, onSaved, embe
 
   const save = async (v) => {
     const customer = String(v.customer || '').trim()
-    if (!customer) { toast('Client ka naam likhna zaroori hai', 'error'); return }
+    if (!customer) { toast('Client name is required', 'error'); return }
 
     const amount = Number(v.amount) || 0
     const totalAmount = Number(v.totalAmount) || amount
@@ -77,13 +77,13 @@ export default function CustomerDuesPanel({ rows = [], onNavigate, onSaved, embe
     try {
       if (modal.row?.receiptId) {
         await apiUpdate('receipts', modal.row.receiptId, payload)
-        toast(`${customer} update ho gaya — baaki ${money(balance)}`, 'success')
+        toast(`${customer} updated — balance ${money(balance)}`, 'success')
       } else {
         const d = new Date()
         const ym = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}`
         const receiptNo = `RCP-${ym}-${String(rows.length + 1).padStart(3, '0')}`
         await apiCreate('receipts', { ...payload, receiptNo })
-        toast(`${customer} add ho gaya — aaya ${money(amount)}, baaki ${money(balance)}`, 'success')
+        toast(`${customer} added — received ${money(amount)}, balance ${money(balance)}`, 'success')
       }
       setModal(null)
       onSaved?.()
@@ -108,9 +108,9 @@ export default function CustomerDuesPanel({ rows = [], onNavigate, onSaved, embe
           <IndianRupee size={17} strokeWidth={2.2} />
         </div>
         <div className="mr-auto">
-          <h3 className="text-[15px] font-extrabold tracking-tight text-slate-800">Customer Baaki Payment</h3>
+          <h3 className="text-[15px] font-extrabold tracking-tight text-slate-800">Customer Pending Payments</h3>
           <p className="text-[12px] font-medium text-slate-400">
-            {rows.length} client ka payment baaki · kul {money(rows.reduce((s, r) => s + r.pending, 0))}
+            {rows.length} clients with pending payment · total {money(rows.reduce((s, r) => s + r.pending, 0))}
           </p>
         </div>
         {rows.length > 0 && (
@@ -137,9 +137,9 @@ export default function CustomerDuesPanel({ rows = [], onNavigate, onSaved, embe
           <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-md">
             <PartyPopper size={22} />
           </div>
-          <p className="text-[14px] font-bold text-slate-700">Kisi client ka payment baaki nahi</p>
+          <p className="text-[14px] font-bold text-slate-700">No pending client payments</p>
           <p className="max-w-lg text-[12.5px] font-medium text-slate-400">
-            Upar "Add New Client" dabao ya Receive Master me entry karo — client yahan aa jayega.
+            Click "Add New Client" above or add an entry in Receive Master — the client will appear here.
           </p>
         </div>
       ) : (
@@ -151,7 +151,7 @@ export default function CustomerDuesPanel({ rows = [], onNavigate, onSaved, embe
                 <th className="px-3 py-2 text-left">Service</th>
                 <th className="px-3 py-2 text-right">Total Deal</th>
                 <th className="px-3 py-2 text-right">Aaya</th>
-                <th className="px-3 py-2 text-right">Baaki</th>
+                <th className="px-3 py-2 text-right">Balance</th>
                 <th className="px-3 py-2 text-center">Kist</th>
                 <th className="px-3 py-2 text-center">Aakhri Payment</th>
                 <th className="px-3 py-2 text-center">Agla Waada</th>
@@ -203,14 +203,14 @@ export default function CustomerDuesPanel({ rows = [], onNavigate, onSaved, embe
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={(e) => { e.stopPropagation(); openEdit(r) }}
-                          title="Payment update karo"
+                          title="Update payment"
                           className="inline-flex items-center gap-1 rounded-lg bg-white/80 px-2.5 py-1 text-[11px] font-bold text-slate-600 shadow-sm transition hover:bg-white"
                         >
                           <Pencil size={12} /> Update
                         </button>
                         <button
                           onClick={(e) => { e.stopPropagation(); onNavigate?.('receive-master') }}
-                          title="Receive Master me kholo"
+                          title="Open in Receive Master"
                           className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-brand-600 to-accent-500 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition hover:brightness-110"
                         >
                           Open <ArrowRight size={12} />
@@ -224,7 +224,7 @@ export default function CustomerDuesPanel({ rows = [], onNavigate, onSaved, embe
                       <td colSpan={9} className="px-3 pb-3">
                         <div className="rounded-2xl bg-white/70 px-4 py-3">
                           <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                            {r.customer} ki payment history
+                            Payment history: {r.customer}
                           </p>
                           {(r.history || []).map((h, hi) => (
                             <div key={h.id || hi} className="grid grid-cols-[auto_1fr_auto_auto_auto] items-center gap-3 border-t border-slate-200/60 py-1.5 text-[12.5px] first:border-t-0">
@@ -234,7 +234,7 @@ export default function CustomerDuesPanel({ rows = [], onNavigate, onSaved, embe
                               </span>
                               <span className="font-semibold text-slate-400">{h.mode || '—'}</span>
                               <span className="text-right font-bold text-emerald-600">+{money(h.amount)}</span>
-                              <span className="text-right font-bold text-rose-500">baaki {money(h.balance)}</span>
+                              <span className="text-right font-bold text-rose-500">balance {money(h.balance)}</span>
                             </div>
                           ))}
                         </div>
@@ -257,10 +257,10 @@ export default function CustomerDuesPanel({ rows = [], onNavigate, onSaved, embe
 
       <FormModal
         open={Boolean(modal)}
-        title={modal?.row ? `Payment Update — ${modal.row.customer}` : 'Naya Client Baaki'}
+        title={modal?.row ? `Payment Update — ${modal.row.customer}` : 'New Client Balance'}
         subtitle={modal?.row
-          ? 'Naya amount aaya to "Ab Tak Aaya" badhao, baaki apne aap ghat jayega'
-          : 'Client ka naam, total deal aur kitna aaya — bas itna'}
+          ? 'When a new amount comes in, increase "Received So Far" — the balance updates automatically'
+          : 'Just client name, total deal and amount received'}
         fields={FIELDS}
         initial={modal?.initial || {}}
         saveLabel={modal?.row ? 'Update' : 'Add Client'}

@@ -3,7 +3,7 @@
 //
 // Wahi rule jo pehle se chal raha hai (employeeRules.js):
 //   10:10 ke baad check-in   → Half Day, cut = (salary / 30) / 2
-//   7:00 PM se pehle check-out → utne minute ki salary cut
+//   6:00 PM se pehle check-out → utne minute ki salary cut
 //
 // CUMULATIVE, PAR SIRF US MAHINE KE ANDAR: naya cut bache hue paise me se
 // katta hai. 25,000 me se is mahine 200 kat chuke hain, to agla 417 ka cut
@@ -43,10 +43,10 @@ const isSamePerson = (row: any, name: string, username?: string) => {
   return keys.some((k) => want.includes(k));
 };
 
-/* Office timing 10:00 AM – 7:00 PM (9 ghante). */
+/* Office timing 10:00 AM – 6:00 PM (8 ghante). */
 export const OFFICE_START = 10 * 60;        // 10:00
 export const HALFDAY_AFTER = 10 * 60 + 10;  // 10:10 ke baad check-in → Half Day
-export const OFFICE_END = 19 * 60;          // 7:00 PM
+export const OFFICE_END = 18 * 60;          // 6:00 PM
 export const EARLY_CUT_REASON = "For Early Check-Out";
 
 /**
@@ -61,8 +61,8 @@ export function lateCutFor(minutes: number, baseSalary: number): { amount: numbe
 }
 
 /**
- * 7 PM se pehle check-out → jitne minute pehle gaya utne ki salary cut.
- * Ek minute = (salary / 30) / 540. Us din ka kul cut ek din ki salary se zyada nahi.
+ * 6 PM se pehle check-out → jitne minute pehle gaya utne ki salary cut.
+ * Ek minute = (salary / 30) / 480. Us din ka kul cut ek din ki salary se zyada nahi.
  */
 export function earlyCutFor(outMinutes: number, baseSalary: number, alreadyToday = 0): number {
   if (outMinutes >= OFFICE_END) return 0;

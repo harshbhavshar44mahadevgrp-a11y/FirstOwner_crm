@@ -179,7 +179,7 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
               Daily Employee Work Summary <span className="text-gradient">Report</span>
             </h2>
             <p className="mt-0.5 text-[13px] font-medium text-slate-500 dark:text-slate-400">
-              Har employee ne aaj/kal kya kya kaam kiya — tasks, daily updates, leads handled aur work details.
+              What each employee worked on — tasks, daily updates, leads handled and work details.
             </p>
           </div>
         </div>
@@ -264,7 +264,7 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
         {filteredEmployees.length === 0 ? (
           <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/30 p-8 text-center border border-dashed border-slate-200 dark:border-slate-700">
             <Users size={32} className="mx-auto text-slate-400 mb-2" />
-            <p className="text-[14px] font-bold text-slate-600 dark:text-slate-300">Koi Employee nahi mila.</p>
+            <p className="text-[14px] font-bold text-slate-600 dark:text-slate-300">No employees found.</p>
           </div>
         ) : (
           filteredEmployees.map((emp) => {
@@ -356,7 +356,7 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
                           </div>
                         ) : (
                           <p className="mt-1.5 text-[12.5px] font-semibold text-slate-500 italic">
-                            Is date ko koi daily written update submit nahi kiya gaya.
+                            No daily written update submitted for this date.
                           </p>
                         )}
                       </div>
@@ -386,7 +386,7 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
                           </div>
                         ) : (
                           <p className="mt-1.5 text-[12.5px] font-semibold text-slate-500 italic">
-                            Is date ke liye koi official task assigned nahi mila.
+                            No official task assigned for this date.
                           </p>
                         )}
                       </div>
@@ -407,7 +407,7 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
                           </div>
                         ) : (
                           <p className="mt-1.5 text-[12.5px] font-semibold text-slate-500 italic">
-                            Is date ko koi lead record action nahi mila.
+                            No lead actions recorded for this date.
                           </p>
                         )}
                       </div>

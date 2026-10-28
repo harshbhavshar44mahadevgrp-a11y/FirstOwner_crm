@@ -13,11 +13,11 @@ import { searchAll } from '../lib/globalSearch'
 const timeAgo = (iso) => {
   if (!iso) return ''
   const sec = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
-  if (sec < 60) return 'abhi'
-  if (sec < 3600) return `${Math.floor(sec / 60)} min pehle`
-  if (sec < 86400) return `${Math.floor(sec / 3600)} ghante pehle`
+  if (sec < 60) return 'just now'
+  if (sec < 3600) return `${Math.floor(sec / 60)} min ago`
+  if (sec < 86400) return `${Math.floor(sec / 3600)} hr ago`
   const d = Math.floor(sec / 86400)
-  return d === 1 ? 'kal' : `${d} din pehle`
+  return d === 1 ? 'yesterday' : `${d} days ago`
 }
 
 const NOTIF_META = {
@@ -45,6 +45,7 @@ export default function Topbar({ onRefresh, refreshing, onNavigate, onPlayIntro,
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [idx, setIdx] = useState(0)
+  const [typing, setTyping] = useState(false)
   const inputRef = useRef(null)
   const blurTimer = useRef(null)
 
@@ -176,12 +177,17 @@ export default function Topbar({ onRefresh, refreshing, onNavigate, onPlayIntro,
             type="search"
             name="q"
             autoComplete="off"
+            // Chrome ka password manager is box me saved password bhar deta tha —
+            // readOnly field ko wo nahi chhoota; user click kare tab hi khulta hai.
+            readOnly={!typing}
+            data-lpignore="true"
+            data-1p-ignore
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck="false"
             value={q}
             onChange={(e) => { setQ(e.target.value); setOpen(true) }}
-            onFocus={() => setOpen(true)}
+            onFocus={() => { setTyping(true); setOpen(true) }}
             onBlur={() => { blurTimer.current = setTimeout(() => setOpen(false), 150) }}
             onKeyDown={onKeyDown}
             placeholder="Search customers, leads, employees…"
@@ -291,8 +297,8 @@ export default function Topbar({ onRefresh, refreshing, onNavigate, onPlayIntro,
                 <div className="scroll-area max-h-[60vh] overflow-y-auto p-1.5">
                   {notifs.length === 0 && (
                     <div className="px-4 py-8 text-center">
-                      <p className="text-[13px] font-bold text-slate-600">Koi notification nahi</p>
-                      <p className="mt-0.5 text-[11.5px] text-slate-400">Nayi lead ya approval aate hi yahan dikhega.</p>
+                      <p className="text-[13px] font-bold text-slate-600">No notifications</p>
+                      <p className="mt-0.5 text-[11.5px] text-slate-400">New leads and approvals will appear here.</p>
                     </div>
                   )}
                   {notifs.map((n) => {

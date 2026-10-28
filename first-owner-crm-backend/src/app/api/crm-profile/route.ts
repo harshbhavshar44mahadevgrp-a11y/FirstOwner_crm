@@ -47,8 +47,8 @@ export async function POST(req: NextRequest) {
 
     if (op === "save") {
       const p = b?.profile || {};
-      if (!String(p?.name || "").trim()) return withCors(req, bad("Naam likhna zaroori hai."));
-      if (!String(p?.role || "").trim()) return withCors(req, bad("Role / position likhna zaroori hai."));
+      if (!String(p?.name || "").trim()) return withCors(req, bad("Name is required."));
+      if (!String(p?.role || "").trim()) return withCors(req, bad("Role / position is required."));
       const saved = submitProfile({
         ...p,
         authorId: b?.author?.id ?? p?.authorId,

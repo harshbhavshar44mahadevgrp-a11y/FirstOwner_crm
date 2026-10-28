@@ -16,7 +16,7 @@ export default function AutoReplies({ rules, updateRule, addRule, removeRule }) 
   const patch = (id, key, val) => updateRule(id, { [key]: val })
   const add = () => {
     addRule({ keyword: '', reply: '', active: true })
-    toast('New auto-reply rule added — keyword aur reply bhar do', 'info')
+    toast('New auto-reply rule added — fill in keyword and reply', 'info')
   }
   const remove = async (r) => {
     const ok = await confirm({ title: 'Delete this auto-reply?', message: r.keyword ? `Keyword: "${r.keyword}"` : 'Empty rule', confirmLabel: 'Delete' })
@@ -27,7 +27,7 @@ export default function AutoReplies({ rules, updateRule, addRule, removeRule }) 
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl glass px-4 py-3">
         <p className="text-[12.5px] font-medium text-slate-600">
-          <span className="font-bold text-slate-700">Keyword auto-reply:</span> jab customer ke message me ye word aaye, agent turant reply bhej dega.
+          <span className="font-bold text-slate-700">Keyword auto-reply:</span> when a customer's message contains this word, the agent replies instantly.
         </p>
         <motion.button whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.95 }} onClick={add}
           className="shine flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2.5 text-[13px] font-bold text-white shadow-lg"

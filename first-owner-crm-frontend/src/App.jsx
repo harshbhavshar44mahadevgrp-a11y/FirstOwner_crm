@@ -62,8 +62,8 @@ function Placeholder({ id }) {
           {item?.label}
         </h2>
         <p className="mt-2 max-w-md text-[14px] font-medium text-slate-500">
-          Yeh section ready hai design ke liye. Aap iske andar ki details do — jaise ki
-          fields, table columns, ya actions — main ise bhi bana dunga. 🚀
+          This section is ready for design. Share the details — fields,
+          table columns or actions — and it will be built. 🚀
         </p>
         <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-amber-500/12 px-4 py-1.5 text-[12.5px] font-bold text-amber-700">
           <Construction size={14} /> Coming soon
@@ -86,9 +86,9 @@ function NoAccess() {
         <div className="mb-5 grid h-16 w-16 place-items-center rounded-3xl bg-gradient-to-br from-rose-500 to-pink-500 text-white shadow-lg">
           <Lock size={30} strokeWidth={2} />
         </div>
-        <h2 className="text-2xl font-extrabold tracking-tight text-slate-800">Access nahi hai</h2>
+        <h2 className="text-2xl font-extrabold tracking-tight text-slate-800">No access</h2>
         <p className="mt-2 max-w-md text-[14px] font-medium text-slate-500">
-          Ye section aapke role ke liye available nahi hai. Zarurat ho to admin se access maangiye.
+          This section isn't available for your role. Ask an admin for access if needed.
         </p>
       </div>
     </motion.div>

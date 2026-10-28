@@ -88,13 +88,13 @@ export default function AdvanceView() {
 
   const setStatus = (r, status) => {
     setAdvanceStatus(r.id, status)
-    toast(`${r.emp} ka advance ${status.toLowerCase()}`, status === 'Approved' ? 'success' : 'warn')
+    toast(`${r.emp}'s advance ${status.toLowerCase()}`, status === 'Approved' ? 'success' : 'warn')
   }
 
   const handleAdd = (v) => {
     addAdvance({ ...v, date: v.date || todayISO() })
     setAddOpen(false)
-    toast('Advance request submit ho gayi', 'success')
+    toast('Advance request submitted', 'success')
   }
 
   const columns = [

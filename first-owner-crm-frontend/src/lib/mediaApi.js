@@ -12,7 +12,7 @@ const URL_ = `${BASE}/api/crm/media`
 
 async function handle(res) {
   const data = await res.json().catch(() => ({}))
-  if (!res.ok || !data.ok) throw new Error(data.error || 'Server se baat nahi ho payi.')
+  if (!res.ok || !data.ok) throw new Error(data.error || 'Could not reach the server.')
   return data
 }
 
@@ -56,10 +56,10 @@ export function uploadMedia(files, { uploadedBy = '', folder = '', onProgress } 
       let d = {}
       try { d = JSON.parse(xhr.responseText) } catch { /* server ne HTML bheja */ }
       if (xhr.status >= 200 && xhr.status < 300 && d.ok) resolve({ media: d.media || [], errors: d.errors || [] })
-      else reject(new Error(d.error || `Upload nahi ho paya (${xhr.status || 'network'})`))
+      else reject(new Error(d.error || `Upload failed (${xhr.status || 'network'})`))
     }
-    xhr.onerror = () => reject(new Error('Server se connect nahi ho paya.'))
-    xhr.onabort = () => reject(new Error('Upload cancel ho gaya.'))
+    xhr.onerror = () => reject(new Error('Could not connect to the server.'))
+    xhr.onabort = () => reject(new Error('Upload cancelled.'))
     xhr.send(fd)
   })
 }

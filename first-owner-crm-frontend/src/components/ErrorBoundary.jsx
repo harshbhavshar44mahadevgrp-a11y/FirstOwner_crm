@@ -37,11 +37,11 @@ export default class ErrorBoundary extends Component {
               <AlertTriangle size={26} />
             </div>
             <h2 className="text-[19px] font-extrabold tracking-tight text-slate-800">
-              Is page me kuch gadbad ho gayi
+              Something went wrong on this page
             </h2>
             <p className="mt-2 max-w-md text-[13px] font-medium text-slate-500">
-              Baaki CRM theek chal raha hai — sirf ye page load nahi ho paya. Neeche error detail
-              hai.
+              The rest of the CRM is working — only this page failed to load. Error details
+              below.
             </p>
             <pre className="scroll-area mt-4 max-h-40 w-full overflow-auto rounded-xl bg-rose-500/8 px-3 py-2.5 text-left text-[11.5px] font-semibold leading-relaxed text-rose-600">
               {String(this.state.error?.message || this.state.error)}

@@ -254,14 +254,14 @@ export default function EmployeeView({ onNavigate }) {
           })
         } catch (e) {
           // Staff row ban gaya par login nahi — chupana nahi, batana hai.
-          toast(`Employee add hua, login nahi bana: ${e.message}`, 'error')
+          toast(`Employee added, but login not created: ${e.message}`, 'error')
           setAddOpen(false)
           return
         }
       }
 
       setAddOpen(false)
-      toast(`Employee add ho gaya ✅ Login: ${username} / ${password}`, 'success')
+      toast(`Employee added ✅ Login: ${username} / ${password}`, 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -318,7 +318,7 @@ export default function EmployeeView({ onNavigate }) {
       }
 
       setEditRow(null)
-      toast('Employee salary & details update ho gayi ✅', 'success')
+      toast('Employee salary & details updated ✅', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -334,7 +334,7 @@ export default function EmployeeView({ onNavigate }) {
     const list = leadsOf(source.name)
     setTransferRow(null)
     if (!list.length) {
-      toast(`${source.name} ke paas transfer karne ke liye koi lead nahi thi`, 'info')
+      toast(`${source.name} has no leads to transfer`, 'info')
       return
     }
     try {
@@ -352,7 +352,7 @@ export default function EmployeeView({ onNavigate }) {
   const handleRemove = async (r) => {
     const ok = await confirm({
       title: `Remove ${r.name}?`,
-      message: 'Ye employee record CRM se hat jayega. Pehle inke leads transfer kar lein.',
+      message: 'This employee record will be removed from the CRM. Transfer their leads first.',
       confirmLabel: 'Remove Employee',
     })
     if (ok) {
@@ -466,7 +466,7 @@ export default function EmployeeView({ onNavigate }) {
       </Toolbar>
       {dataLoading && (
         <div className="rounded-2xl bg-brand-500/8 px-4 py-3 text-[13px] font-medium text-brand-700">
-          Staff server se load ho raha hai…
+          Loading staff from server…
         </div>
       )}
       {dataError && (

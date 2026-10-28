@@ -54,8 +54,8 @@ export const taskTypeTone = (t) => ({
 export const TASK_POINT_PRESETS = [5, 10, 15, 20, 30, 50]
 export const TASK_POINTS_DEFAULT = 10
 export const TASK_REPEAT = [
-  { value: 'once', label: 'Sirf is din ka' },
-  { value: 'daily', label: 'Roz ka kaam (repeat)' },
+  { value: 'once', label: 'This day only' },
+  { value: 'daily', label: 'Daily task (repeat)' },
 ]
 
 // Task ki life: Pending → In Progress → Submitted → Approved / Rework
@@ -128,12 +128,12 @@ export function taskState(row, now = nowHM()) {
 
 export const STATE_META = {
   approved:         { label: 'Approved',                   pill: 'APPROVED',  tone: 'emerald' },
-  rework:           { label: 'Rework maanga gaya',         pill: 'REWORK',    tone: 'rose' },
+  rework:           { label: 'Rework requested',         pill: 'REWORK',    tone: 'rose' },
   submitted:        { label: 'Submitted • On Time',        pill: 'ON TIME',   tone: 'emerald' },
   'late-submitted': { label: 'Submitted • Late',           pill: 'LATE',      tone: 'amber' },
-  overdue:          { label: 'Time nikal gaya — abhi submit karo (Late lagega)', pill: 'OVERDUE', tone: 'rose' },
-  working:          { label: 'Chalu hai',                  pill: 'WORKING',   tone: 'sky' },
-  open:             { label: 'Abhi shuru nahi hua',        pill: 'PENDING',   tone: 'slate' },
+  overdue:          { label: 'Overdue — submit now (will be marked Late)', pill: 'OVERDUE', tone: 'rose' },
+  working:          { label: 'In progress',                  pill: 'WORKING',   tone: 'sky' },
+  open:             { label: 'Not started yet',        pill: 'PENDING',   tone: 'slate' },
 }
 
 /** Row par saare derived fields chipka deta hai (table / export / cards ke liye). */

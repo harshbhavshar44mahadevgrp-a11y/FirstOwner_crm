@@ -109,7 +109,7 @@ export default function TeamProfile() {
       setRows(all)
       const own = all.find((p) => String(p.authorId ?? '') === String(currentUser?.id ?? ''))
       setForm(toForm(own, currentUser))
-    } catch (e) { setLoadErr(e.message || 'Load nahi ho paya.') }
+    } catch (e) { setLoadErr(e.message || 'Could not load.') }
     setLoading(false)
   }, [isSuperAdmin, currentUser])
 
@@ -141,7 +141,7 @@ export default function TeamProfile() {
     try {
       const url = await uploadPhoto(file)
       set('photo', url)
-      toast('Photo upload ho gayi', 'success')
+      toast('Photo uploaded', 'success')
     } catch (err) { toast(err.message, 'error') }
     setBusy('')
   }
@@ -152,7 +152,7 @@ export default function TeamProfile() {
     setBusy('save')
     try {
       await saveProfile(toPayload(form), { id: currentUser?.id, name: currentUser?.name })
-      toast('Profile Super Admin ko approval ke liye bhej di', 'success')
+      toast('Profile sent to Super Admin for approval', 'success')
       load()
     } catch (e) { toast(e.message, 'error') }
     setBusy('')
@@ -161,8 +161,8 @@ export default function TeamProfile() {
   const decide = async (row, action) => {
     if (action === 'reject') {
       const ok = await confirm({
-        title: `${row.name} ki profile reject karein?`,
-        message: 'Ye profile website pe publish nahi hogi. Member ko rejected dikhega.',
+        title: `Reject ${row.name}'s profile?`,
+        message: 'This profile will not be published. The member will see it as rejected.',
         confirmLabel: 'Reject', tone: 'rose',
       })
       if (!ok) return
@@ -171,10 +171,10 @@ export default function TeamProfile() {
     try {
       if (action === 'approve') {
         await approveProfile(row.id, currentUser?.name || 'Super Admin')
-        toast('Approved — profile website pe live ho gayi', 'success')
+        toast('Approved — profile is live on the website', 'success')
       } else {
         await rejectProfile(row.id, currentUser?.name || 'Super Admin', '')
-        toast('Profile reject kar di', 'warn')
+        toast('Profile rejected', 'warn')
       }
       load()
     } catch (e) { toast(e.message, 'error') }
@@ -183,13 +183,13 @@ export default function TeamProfile() {
 
   const remove = async (row) => {
     const ok = await confirm({
-      title: `${row.name} ki profile delete karein?`,
-      message: 'Ye poori tarah hat jayegi — website se bhi.',
+      title: `Delete ${row.name}'s profile?`,
+      message: 'It will be removed completely — including from the website.',
       confirmLabel: 'Delete', tone: 'rose',
     })
     if (!ok) return
     setBusy(row.id)
-    try { await deleteProfile(row.id); toast('Delete ho gayi', 'warn'); load() }
+    try { await deleteProfile(row.id); toast('Deleted', 'warn'); load() }
     catch (e) { toast(e.message, 'error') }
     setBusy('')
   }
@@ -213,8 +213,8 @@ export default function TeamProfile() {
           </h1>
           <p className="text-[12.5px] font-medium text-slate-500">
             {isSuperAdmin
-              ? 'Team members ki profiles approve karo — approve karte hi website ke Team page pe live.'
-              : 'Apni photo, experience aur study bharo — approve hote hi website ke Team page pe aapka apna page ban jayega.'}
+              ? 'Approve team member profiles — approved profiles go live on the website Team page.'
+              : 'Add your photo, experience and education — once approved, your page goes live on the website Team page.'}
           </p>
         </div>
       </motion.div>
@@ -248,10 +248,10 @@ export default function TeamProfile() {
           </span>
           <span className="text-[12.5px] font-medium text-slate-500">
             {mine.status === 'approved'
-              ? 'Aapki profile website pe live hai — ye link Instagram pe share kar sakte ho.'
+              ? 'Your profile is live on the website — you can share this link on Instagram.'
               : mine.status === 'rejected'
-                ? `Super Admin ne reject kiya${mine.reviewNote ? ` — ${mine.reviewNote}` : ''}. Sudhar ke dobara bhejo.`
-                : 'Super Admin ke approval ka intezaar hai.'}
+                ? `Rejected by Super Admin${mine.reviewNote ? ` — ${mine.reviewNote}` : ''}. Please fix and resubmit.`
+                : 'Awaiting Super Admin approval.'}
           </span>
           {mine.status === 'approved' && (
             <a href={profileLiveUrl(mine.slug)} target="_blank" rel="noreferrer"
@@ -265,7 +265,7 @@ export default function TeamProfile() {
       {/* ── the form ── */}
       <div className="glass-strong glass-sheen depth-1 rounded-3xl p-5">
         <h2 className="mb-4 text-[16px] font-extrabold text-slate-800">
-          {mine ? 'Apni profile update karo' : 'Apni profile banao'}
+          {mine ? 'Update your profile' : 'Create your profile'}
         </h2>
 
         {/* photo + basics */}
@@ -278,10 +278,10 @@ export default function TeamProfile() {
           <div>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-accent-500 px-4 py-2.5 text-[13px] font-bold text-white shadow-lg">
               {busy === 'photo' ? <Loader2 size={15} className="animate-spin" /> : <Camera size={15} />}
-              {form.photo ? 'Photo badlo' : 'Photo upload karo'}
+              {form.photo ? 'Change photo' : 'Upload photo'}
               <input type="file" accept="image/*" className="hidden" onChange={pickPhoto} disabled={busy === 'photo'} />
             </label>
-            <p className="mt-1.5 text-[11.5px] text-slate-500">Square photo best lagti hai (JPG/PNG, 5MB tak).</p>
+            <p className="mt-1.5 text-[11.5px] text-slate-500">Square photos work best (JPG/PNG, up to 5MB).</p>
           </div>
         </div>
 
@@ -299,15 +299,15 @@ export default function TeamProfile() {
           <Field label="Experience (years)"><input type="number" min="0" className={inputCls} value={form.expYears} onChange={(e) => set('expYears', e.target.value)} placeholder="5" /></Field>
           <Field label="First Owner join year"><input className={inputCls} value={form.joinedYear} onChange={(e) => set('joinedYear', e.target.value)} placeholder="2021" /></Field>
           <Field label="Tagline (ek line)"><input className={inputCls} value={form.tagline} onChange={(e) => set('tagline', e.target.value)} placeholder="Full stack developer, 40+ projects delivered" /></Field>
-          <Field label="Short bio (Google me yahi dikhega)" full>
+          <Field label="Short bio (shown on Google)" full>
             <textarea rows={2} className={inputCls} value={form.bio} onChange={(e) => set('bio', e.target.value)}
-              placeholder="2-3 line me apne baare me — kaam, experience, speciality." />
+              placeholder="2-3 lines about you — work, experience, speciality." />
           </Field>
-          <Field label="About / apni kahani (lambi)" full>
+          <Field label="About / your story (long)" full>
             <textarea rows={5} className={inputCls} value={form.about} onChange={(e) => set('about', e.target.value)}
-              placeholder="Tech me kaise aaye, kaunse projects lead kiye, kya sikhaya… (paragraph alag karne ke liye enter dabao)" />
+              placeholder="How you got into tech, projects you led, what you taught… (press Enter for a new paragraph)" />
           </Field>
-          <Field label="Favourite quote" full><input className={inputCls} value={form.quote} onChange={(e) => set('quote', e.target.value)} placeholder="Code karo, ship karo, repeat…" /></Field>
+          <Field label="Favourite quote" full><input className={inputCls} value={form.quote} onChange={(e) => set('quote', e.target.value)} placeholder="Code, ship, repeat…" /></Field>
         </div>
 
         {/* experience */}
@@ -320,7 +320,7 @@ export default function TeamProfile() {
             </button>
           </div>
           <div className="space-y-2.5">
-            {!form.experience.length && <p className="text-[12.5px] text-slate-500">Abhi koi experience add nahi kiya.</p>}
+            {!form.experience.length && <p className="text-[12.5px] text-slate-500">No experience added yet.</p>}
             {form.experience.map((e, i) => (
               <div key={i} className="rounded-2xl border border-slate-200/70 bg-white/60 p-3">
                 <div className="grid gap-2.5 sm:grid-cols-2">
@@ -328,7 +328,7 @@ export default function TeamProfile() {
                   <input className={inputCls} value={e.org || ''} onChange={(ev) => setRow('experience', i, { org: ev.target.value })} placeholder="Company / Organisation" />
                   <input className={inputCls} value={e.from || ''} onChange={(ev) => setRow('experience', i, { from: ev.target.value })} placeholder="From (2019)" />
                   <input className={inputCls} value={e.to || ''} onChange={(ev) => setRow('experience', i, { to: ev.target.value })} placeholder="To (Present)" />
-                  <textarea rows={2} className={`${inputCls} sm:col-span-2`} value={e.desc || ''} onChange={(ev) => setRow('experience', i, { desc: ev.target.value })} placeholder="Kya kaam kiya (optional)" />
+                  <textarea rows={2} className={`${inputCls} sm:col-span-2`} value={e.desc || ''} onChange={(ev) => setRow('experience', i, { desc: ev.target.value })} placeholder="What you did (optional)" />
                 </div>
                 <button onClick={() => delRow('experience', i)} className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-bold text-rose-500 hover:text-rose-600">
                   <Trash2 size={13} /> Hatao
@@ -348,7 +348,7 @@ export default function TeamProfile() {
             </button>
           </div>
           <div className="space-y-2.5">
-            {!form.education.length && <p className="text-[12.5px] text-slate-500">Abhi koi study add nahi ki.</p>}
+            {!form.education.length && <p className="text-[12.5px] text-slate-500">No education added yet.</p>}
             {form.education.map((e, i) => (
               <div key={i} className="rounded-2xl border border-slate-200/70 bg-white/60 p-3">
                 <div className="grid gap-2.5 sm:grid-cols-3">
@@ -366,7 +366,7 @@ export default function TeamProfile() {
 
         {/* lists */}
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <Field label="Skills (comma se alag karo)"><input className={inputCls} value={form.skills} onChange={(e) => set('skills', e.target.value)} placeholder="React, Node.js, Figma, SEO" /></Field>
+          <Field label="Skills (comma-separated)"><input className={inputCls} value={form.skills} onChange={(e) => set('skills', e.target.value)} placeholder="React, Node.js, Figma, SEO" /></Field>
           <Field label="Languages"><input className={inputCls} value={form.languages} onChange={(e) => set('languages', e.target.value)} placeholder="Gujarati, Hindi, English" /></Field>
           <Field label="Certifications" full><input className={inputCls} value={form.certifications} onChange={(e) => set('certifications', e.target.value)} placeholder="Basic Mountaineering Course (NIM), Wilderness First Aid" /></Field>
           <Field label="Achievements" full><input className={inputCls} value={form.achievements} onChange={(e) => set('achievements', e.target.value)} placeholder="40+ websites delivered, AWS Certified 2025" /></Field>
@@ -376,7 +376,7 @@ export default function TeamProfile() {
         {/* social */}
         <div className="mt-6">
           <h3 className="mb-2 text-[14px] font-extrabold text-slate-800">Social links</h3>
-          <p className="mb-3 text-[12px] text-slate-500">Ye links aapke profile page pe dikhenge — SEO ke liye bhi acche hain.</p>
+          <p className="mb-3 text-[12px] text-slate-500">These links appear on your profile page — good for SEO too.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             {SOCIAL_FIELDS.map((s) => (
               <div key={s.key}>
@@ -408,10 +408,10 @@ export default function TeamProfile() {
           className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2.5 text-[13.5px] font-bold text-white shadow-lg disabled:opacity-60"
         >
           {busy === 'save' ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-          Approval ke liye bhejo
+          Submit for approval
         </motion.button>
         <p className="mt-2 text-[11.5px] text-slate-500">
-          Har save ke baad profile dobara Super Admin ke approval me jayegi — approve hone tak website pe purani/koi profile nahi badlegi.
+          After each save the profile goes back to Super Admin for approval — the website won't change until it's approved.
         </p>
       </div>
 
@@ -428,15 +428,15 @@ export default function TeamProfile() {
 
           {loading ? (
             <div className="py-10 text-center text-[13px] font-medium text-slate-500">
-              <Loader2 size={20} className="mx-auto mb-2 animate-spin text-brand-500" /> Load ho raha hai…
+              <Loader2 size={20} className="mx-auto mb-2 animate-spin text-brand-500" /> Loading…
             </div>
           ) : loadErr ? (
             <div className="rounded-2xl bg-rose-500/8 p-4 text-[13px] font-medium text-rose-600">{loadErr}</div>
           ) : !rows.length ? (
             <div className="py-10 text-center">
               <div className="mb-2 text-3xl">🪪</div>
-              <div className="text-[13.5px] font-bold text-slate-700">Abhi koi profile nahi</div>
-              <div className="text-[12.5px] text-slate-500">Jab team members profile bharenge, yahan dikhengi.</div>
+              <div className="text-[13.5px] font-bold text-slate-700">No profiles yet</div>
+              <div className="text-[12.5px] text-slate-500">Profiles will appear here once team members fill them in.</div>
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -461,7 +461,7 @@ export default function TeamProfile() {
                       <Eye size={15} />
                     </button>
                     {p.status === 'approved' && (
-                      <a href={profileLiveUrl(p.slug)} target="_blank" rel="noreferrer" title="Website pe dekho"
+                      <a href={profileLiveUrl(p.slug)} target="_blank" rel="noreferrer" title="View on website"
                         className="rounded-lg border border-slate-200 p-2 text-emerald-600 hover:bg-emerald-50">
                         <ExternalLink size={15} />
                       </a>

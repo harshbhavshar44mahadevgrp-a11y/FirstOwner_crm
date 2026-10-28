@@ -48,9 +48,9 @@ export default function ChatThread({ peer, messages, meId, onSend, sending }) {
           <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-3xl bg-gradient-to-br from-brand-500 to-accent-400 text-white shadow-lg">
             <MessageSquareText size={30} strokeWidth={2} />
           </div>
-          <h3 className="text-[16px] font-extrabold tracking-tight text-slate-700">Koi user select karo</h3>
+          <h3 className="text-[16px] font-extrabold tracking-tight text-slate-700">Select a user</h3>
           <p className="mx-auto mt-1.5 max-w-sm text-[12.5px] font-medium text-slate-500">
-            Left side se kisi bhi active CRM user par click karo — uske saath ki purani private chat yahan khul jayegi.
+            Click any active CRM user on the left to open your private chat with them.
           </p>
         </div>
       </div>
@@ -71,7 +71,7 @@ export default function ChatThread({ peer, messages, meId, onSend, sending }) {
           </div>
         </div>
         <span className="hidden items-center gap-1.5 rounded-full bg-brand-500/12 px-3 py-1.5 text-[11px] font-bold text-brand-700 sm:flex">
-          <Lock size={12} /> Sirf aap dono
+          <Lock size={12} /> Only you two
         </span>
       </div>
 
@@ -81,9 +81,9 @@ export default function ChatThread({ peer, messages, meId, onSend, sending }) {
           <div className="grid h-full place-items-center px-6 text-center">
             <div>
               <MessageSquareText size={26} className="mx-auto mb-2 text-slate-300" />
-              <p className="text-[13px] font-bold text-slate-500">Abhi tak koi message nahi</p>
+              <p className="text-[13px] font-bold text-slate-500">No messages yet</p>
               <p className="mt-1 text-[12px] font-medium text-slate-400">
-                Chhota sa internal note bhej kar baat shuru karo.
+                Send a short note to start the conversation.
               </p>
             </div>
           </div>
@@ -135,7 +135,7 @@ export default function ChatThread({ peer, messages, meId, onSend, sending }) {
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
             rows={1}
-            placeholder={`${peer.name || peer.username} ko message likho…`}
+            placeholder={`Message ${peer.name || peer.username}…`}
             className="scroll-area max-h-28 flex-1 resize-none rounded-2xl border border-slate-200/70 bg-white px-3.5 py-2.5 text-[13px] font-medium text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/35"
           />
           <motion.button
@@ -150,7 +150,7 @@ export default function ChatThread({ peer, messages, meId, onSend, sending }) {
           </motion.button>
         </div>
         <p className="mt-1 pl-1 text-[10.5px] font-medium text-slate-400">
-          Enter se send, Shift + Enter se nayi line. Ye chat sirf CRM users ke beech private hai.
+          Enter to send, Shift + Enter for a new line. This chat is private between CRM users.
         </p>
       </div>
     </div>

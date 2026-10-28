@@ -71,14 +71,14 @@ function MasterCard({ list, index, query, onAdd, onRemove, onRename }) {
             </motion.span>
           ))}
         </AnimatePresence>
-        {items.length === 0 && <span className="py-2 text-[12px] font-semibold text-slate-400">Koi item nahi{query ? ' (search match nahi)' : ''}.</span>}
+        {items.length === 0 && <span className="py-2 text-[12px] font-semibold text-slate-400">No items{query ? ' (no match)' : ''}.</span>}
       </div>
 
       <div className="mt-auto pt-4">
         <div className="field flex items-center gap-2 rounded-xl px-3 py-2">
           <Plus size={15} className="text-slate-400" />
           <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()}
-            placeholder={`Naya ${list.title.toLowerCase()} add karo…`}
+            placeholder={`Add new ${list.title.toLowerCase()}…`}
             className="w-full bg-transparent text-[12.5px] font-semibold text-slate-700 placeholder:text-slate-400 focus:outline-none" />
           <button onClick={add} disabled={!draft.trim()}
             className="shrink-0 rounded-lg bg-gradient-to-r from-brand-600 to-accent-500 px-2.5 py-1 text-[11.5px] font-bold text-white shadow-sm disabled:opacity-40">
@@ -107,17 +107,17 @@ export default function MasterData() {
   const add = (id, val) => {
     const l = lists.find((x) => x.id === id)
     if (!l) return
-    saveItems(id, [...l.items, val], `"${val}" add ho gaya`)
+    saveItems(id, [...l.items, val], `"${val}" added`)
   }
   const remove = (id, val) => {
     const l = lists.find((x) => x.id === id)
     if (!l) return
-    saveItems(id, l.items.filter((x) => x !== val), `"${val}" hata diya`)
+    saveItems(id, l.items.filter((x) => x !== val), `"${val}" removed`)
   }
   const rename = (id, oldVal, newVal) => {
     const l = lists.find((x) => x.id === id)
     if (!l) return
-    saveItems(id, l.items.map((x) => (x === oldVal ? newVal : x)), `"${oldVal}" → "${newVal}" update ho gaya`)
+    saveItems(id, l.items.map((x) => (x === oldVal ? newVal : x)), `"${oldVal}" → "${newVal}" updated`)
   }
 
   const totals = useMemo(() => ({
@@ -128,7 +128,7 @@ export default function MasterData() {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.4 }} className="space-y-5 px-6 pb-12">
-      <PageHead icon={Database} title="Master" accent="Data" subtitle="Saare dropdown / master lists ek jagah — jo CRM ke forms me use hoti hain"
+      <PageHead icon={Database} title="Master" accent="Data" subtitle="All dropdown / master lists used in CRM forms, in one place"
         onRefresh={() => { reload(); toast('Master data refreshed', 'info') }}>
         <div className="glass flex items-center gap-2.5 rounded-2xl px-4 py-2.5">
           <Search size={16} className="text-slate-400" />
@@ -145,7 +145,7 @@ export default function MasterData() {
       ]} />
 
       <div className="glass rounded-2xl px-4 py-3 text-[12.5px] font-medium text-slate-600">
-        <span className="font-bold text-slate-700">Tip:</span> item par <b>double-click</b> karke rename karo · <b>✕</b> se delete · neeche input se naya add. Ye lists poore CRM ke dropdowns me use hoti hain.
+        <span className="font-bold text-slate-700">Tip:</span> <b>double-click</b> an item to rename · <b>✕</b> to delete · add new from the input below. These lists power dropdowns across the CRM.
       </div>
 
       <div className="scene grid gap-4 md:grid-cols-2 xl:grid-cols-3">

@@ -18,7 +18,7 @@ const URL_ = `${BASE}/api/crm/auth`
 async function call(body) {
   const res = await fetch(URL_, { method: 'POST', headers: headers(), body: JSON.stringify(body) })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok || !data.ok) throw new Error(data.error || 'Server se baat nahi ho payi.')
+  if (!res.ok || !data.ok) throw new Error(data.error || 'Could not reach the server.')
   return data
 }
 
@@ -32,7 +32,7 @@ export async function apiLogin(username, password) {
   if (d?.needsOtp) return { needsOtp: true, challengeId: d.challengeId, masked: d.masked }
   if (d?.session) setToken(d.session)
   if (d?.user) return { user: d.user }
-  throw new Error('Galat username ya password.')
+  throw new Error('Invalid username or password.')
 }
 
 /** Step 2 — mobile par aaya 6 digit ka code. Session yahin milti hai. */
@@ -40,7 +40,7 @@ export async function apiVerifyOtp(challengeId, code) {
   const d = await call({ op: 'verifyOtp', challengeId, code })
   if (d?.session) setToken(d.session)
   if (d?.user) return d.user
-  throw new Error('Code verify nahi hua.')
+  throw new Error('Code verification failed.')
 }
 
 /*

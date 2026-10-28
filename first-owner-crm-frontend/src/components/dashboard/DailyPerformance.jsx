@@ -62,7 +62,7 @@ export default function DailyPerformance({ perf, onNavigate, subtitle, page = 's
             <p className="mt-0.5 text-[12px] font-medium text-slate-500">
               {subtitle || (perf.submitted
                 ? <>Report date · <span className="font-bold text-brand-600">{perf.isToday ? 'Today' : perf.date}</span></>
-                : 'Aaj ki daily reporting abhi submit nahi hui.')}
+                : "Today's daily report has not been submitted yet.")}
             </p>
           </div>
         </div>
@@ -118,7 +118,7 @@ export default function DailyPerformance({ perf, onNavigate, subtitle, page = 's
 
       {!perf.submitted && (
         <p className="mt-5 flex items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300/60 bg-slate-500/5 px-6 py-6 text-[13px] font-semibold text-slate-400">
-          <CalendarDays size={16} /> Aaj ki daily reporting abhi submit nahi hui — submit hote hi numbers yahan apne aap aa jaayenge
+          <CalendarDays size={16} /> Today's daily report has not been submitted yet — numbers will appear here once it is
         </p>
       )}
     </motion.section>

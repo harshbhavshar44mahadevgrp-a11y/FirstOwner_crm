@@ -42,7 +42,7 @@ export function useCrmCollection(collection, seed = [], filter, opts = {}) {
       }
       setRows(list)
     } catch (e) {
-      setError(e.message || 'Data load nahi ho paya.')
+      setError(e.message || 'Could not load data.')
     }
     setLoading(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps

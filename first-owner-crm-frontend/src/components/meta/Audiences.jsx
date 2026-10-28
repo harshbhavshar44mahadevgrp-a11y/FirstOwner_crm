@@ -84,7 +84,7 @@ export default function Audiences({ audiences, setAudiences }) {
     const size = data.type === 'lookalike' ? 1900000 : data.type === 'custom' ? 12000 : 350000
     setAudiences((a) => [{ id, ...data, size, reach: `${compactINR(Math.round(size * 0.9))}–${compactINR(Math.round(size * 1.1))}`, gender: 'All', interests: ['New audience'], used: 0 }, ...a])
     setCreating(false)
-    toast('Audience ban gaya ✅ — ab campaign me use karo', 'success')
+    toast('Audience created ✅ — use it in a campaign', 'success')
   }
 
   const applyEdit = (data) => {
@@ -94,20 +94,20 @@ export default function Audiences({ audiences, setAudiences }) {
   }
 
   const del = async (a) => {
-    const ok = await confirm({ title: 'Delete audience?', message: `"${a.name}" delete ho jaayega.`, confirmLabel: 'Delete' })
+    const ok = await confirm({ title: 'Delete audience?', message: `"${a.name}" will be deleted.`, confirmLabel: 'Delete' })
     if (ok) { setAudiences((xs) => xs.filter((x) => x.id !== a.id)); toast('Audience deleted', 'success') }
   }
   const dup = (a) => {
     const id = 'aud' + Date.now().toString().slice(-5)
     setAudiences((xs) => [{ ...a, id, name: `${a.name} (Copy)`, used: 0 }, ...xs])
-    toast('Audience duplicate ho gaya', 'info')
+    toast('Audience duplicated', 'info')
   }
 
   return (
     <div className="space-y-4">
       <div className="glass-strong glass-sheen depth-1 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
         <p className="text-[12.5px] font-medium text-slate-600">
-          <span className="font-bold text-slate-700">Audiences:</span> apne customers ko target karo — saved interests, CRM custom list, ya top-bookers jaise lookalike.
+          <span className="font-bold text-slate-700">Audiences:</span> target your customers — saved interests, a CRM custom list, or a lookalike of top bookers.
         </p>
         <motion.button whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.95 }} onClick={() => setCreating(true)}
           className="shine flex items-center gap-2 rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 px-4 py-2.5 text-[13px] font-bold text-white shadow-lg"

@@ -46,8 +46,8 @@ export default function ServicesClient() {
       const r = await fetch("/api/service-inquiry", { cache: "no-store" });
       const d = await r.json();
       if (d?.ok) setServices(d.services || []);
-      else setErr(d?.error || "Services load nahi ho payi.");
-    } catch { setErr("Network error — dobara try karo."); }
+      else setErr(d?.error || "Could not load services.");
+    } catch { setErr("Network error — please try again."); }
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
@@ -120,11 +120,11 @@ export default function ServicesClient() {
           </div>
 
           {loading ? (
-            <div className="tp-empty"><span className="tp-spin" /> Services load ho rahi hain…</div>
+            <div className="tp-empty"><span className="tp-spin" /> Loading services…</div>
           ) : err ? (
             <div className="tp-err">{err}</div>
           ) : !shown.length ? (
-            <div className="tp-empty">Koi service nahi mili. Search clear karke dekho.</div>
+            <div className="tp-empty">No services found. Try clearing the search.</div>
           ) : (
             <div className="tp-grid">
               {shown.map((t) => {

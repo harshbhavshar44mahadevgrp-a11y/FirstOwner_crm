@@ -19,7 +19,7 @@ export const REG_STATUS_META = {
    crash ya blank pill na ho. */
 export const regMeta = (status) =>
   REG_STATUS_META[status] || {
-    label: status || 'Status nahi',
+    label: status || 'No Status',
     badge: 'bg-slate-400/15 text-slate-500 ring-slate-400/30',
     dot: 'bg-slate-400',
   }

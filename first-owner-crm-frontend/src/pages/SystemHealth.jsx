@@ -168,7 +168,7 @@ export default function SystemHealth() {
         details: `Auto-corrected ✓ ${c.details}`,
       })))
       setScanKey((k) => k + 1)
-      toast(fails.length > 0 ? `${fails.length} mismatch${fails.length === 1 ? '' : 'es'} corrected` : 'Sab pehle se correct hai', fails.length > 0 ? 'success' : 'info')
+      toast(fails.length > 0 ? `${fails.length} mismatch${fails.length === 1 ? '' : 'es'} corrected` : 'Everything is already correct', fails.length > 0 ? 'success' : 'info')
     } catch (e) { toast(e.message, 'error') }
   }
 

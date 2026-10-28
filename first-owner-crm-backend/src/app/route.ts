@@ -29,10 +29,10 @@ export async function GET() {
       <style>body{font-family:system-ui;display:grid;place-items:center;min-height:100vh;margin:0;background:#f8fafc;color:#0f172a}
       .box{text-align:center;max-width:460px;padding:32px}code{background:#e2e8f0;padding:2px 8px;border-radius:6px;font-size:14px}</style></head>
       <body><div class="box">
-      <h1>⚙️ CRM build nahi mila</h1>
-      <p>Ek server chalane ke liye pehle frontend build karo:</p>
-      <p><code>npm run build</code> phir <code>npm start</code></p>
-      <p style="color:#64748b;font-size:13px">Root folder se — <code>${process.cwd().replace(/[\\/]first-owner-crm-backend$/, "")}</code></p>
+      <h1>⚙️ CRM build not found</h1>
+      <p>To run a single server, build the frontend first:</p>
+      <p><code>npm run build</code> then <code>npm start</code></p>
+      <p style="color:#64748b;font-size:13px">From the root folder —<code>${process.cwd().replace(/[\\/]first-owner-crm-backend$/, "")}</code></p>
       </div></body></html>`,
       { headers: { "Content-Type": "text/html; charset=utf-8" } }
     );

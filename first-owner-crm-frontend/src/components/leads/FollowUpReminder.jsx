@@ -134,15 +134,15 @@ export default function FollowUpReminder() {
             <BellRing size={18} />
           </motion.span>
           <div className="min-w-0 flex-1">
-            <p className="text-[13.5px] font-extrabold">Follow-up ka time ho gaya</p>
+            <p className="text-[13.5px] font-extrabold">Follow-up is due</p>
             <p className="tnum flex items-center gap-1 text-[11.5px] font-semibold text-white/85">
               <Clock size={11} /> {String(lead.followUpTime).slice(0, 5)}
-              {due.length > 1 ? ` · +${due.length - 1} aur pending` : ''}
+              {due.length > 1 ? ` · +${due.length - 1} more pending` : ''}
             </p>
           </div>
           <button
             onClick={dismiss}
-            title="Baad me"
+            title="Later"
             className="grid h-7 w-7 shrink-0 place-items-center rounded-xl text-white/80 hover:bg-white/20 hover:text-white"
           >
             <X size={15} />
@@ -181,7 +181,7 @@ export default function FollowUpReminder() {
               onClick={dismiss}
               className="rounded-2xl bg-slate-500/10 px-3 py-2.5 text-[12.5px] font-bold text-slate-600 hover:bg-slate-500/15"
             >
-              Baad me
+              Later
             </button>
           </div>
         </div>

@@ -35,16 +35,16 @@ const GRID = 'grid-cols-[1.5fr_0.8fr_0.7fr_0.5fr_0.8fr_0.8fr_0.9fr_0.8fr]'
 
 /* Submit form — kaam khatam hone par */
 const SUBMIT_FIELDS = [
-  { key: 'workDone', label: 'Kya kaam kiya (detail me)', type: 'textarea', full: true,
-    placeholder: 'Point-wise likho — kitna complete hua, kaunse client / task, kya result mila…' },
-  { key: 'hoursSpent', label: 'Kitne ghante lage', type: 'number' },
-  { key: 'blockers', label: 'Koi rukawat / help chahiye', type: 'text' },
+  { key: 'workDone', label: 'Work done (details)', type: 'textarea', full: true,
+    placeholder: 'Point-wise — progress, which client / task, results…' },
+  { key: 'hoursSpent', label: 'Hours spent', type: 'number' },
+  { key: 'blockers', label: 'Blockers / help needed', type: 'text' },
 ]
 
 const EXPORT_COLS = [
   { key: 'date', label: 'Date' },
-  { key: 'title', label: 'Kaam' },
-  { key: 'taskType', label: 'Kaam ka Type' },
+  { key: 'title', label: 'Task' },
+  { key: 'taskType', label: 'Task Type' },
   { key: 'points', label: 'Point' },
   { key: 'priority', label: 'Priority' },
   { key: 'dueTime', label: 'Due Time' },
@@ -52,7 +52,7 @@ const EXPORT_COLS = [
   { key: 'submittedTime', label: 'Submitted At' },
   { key: 'lateText', label: 'On Time / Late' },
   { key: 'hoursSpent', label: 'Hours' },
-  { key: 'workDone', label: 'Kya Kiya' },
+  { key: 'workDone', label: 'Work Done' },
   { key: 'blockers', label: 'Blockers' },
   { key: 'review', label: 'Admin Review' },
   { key: 'reviewNote', label: 'Admin Note' },
@@ -116,15 +116,15 @@ export default function MyTasksView() {
 
   const stats = useMemo(() => taskStats(todayTasks), [todayTasks])
   const cards = [
-    { id: 'total',   label: 'Aaj ka Kaam', value: stats.total,
+    { id: 'total',   label: "Today's Tasks", value: stats.total,
       icon: ListTodo, grad: 'from-indigo-500 to-violet-500', glow: 'rgba(61,128,85,0.32)' },
-    { id: 'done',    label: 'Submit Ho Gaya', value: stats.submitted,
+    { id: 'done',    label: 'Submitted', value: stats.submitted,
       icon: CheckCircle2, grad: 'from-emerald-500 to-teal-500', glow: 'rgba(53,148,99,0.32)' },
-    { id: 'pending', label: 'Abhi Baaki', value: stats.pending,
+    { id: 'pending', label: 'Pending', value: stats.pending,
       icon: Clock, grad: 'from-amber-500 to-orange-500', glow: 'rgba(179,154,99,0.32)' },
     { id: 'overdue', label: 'Overdue / Rework', value: stats.overdue + stats.rework + carryOver.length,
       icon: AlertTriangle, grad: 'from-rose-500 to-pink-500', glow: 'rgba(244,63,94,0.32)' },
-    { id: 'points', label: 'Mere Point (aaj)', value: `${stats.pointsEarned}/${stats.points}`,
+    { id: 'points', label: 'My Points (today)', value: `${stats.pointsEarned}/${stats.points}`,
       icon: Award, grad: 'from-amber-500 to-orange-500', glow: 'rgba(179,154,99,0.32)' },
   ]
 
@@ -136,7 +136,7 @@ export default function MyTasksView() {
   const startTask = async (row) => {
     try {
       await update(row.id, { status: 'In Progress', startedAt: new Date().toISOString(), progress: Math.max(Number(row.progress) || 0, 10) })
-      toast('Kaam shuru — admin ko dikh gaya', 'success')
+      toast('Task started — admin notified', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -149,7 +149,7 @@ export default function MyTasksView() {
 
   const saveSubmit = async (v) => {
     const row = submitFor
-    if (!String(v.workDone || '').trim()) return toast('Pehle likho ki kya kaam kiya', 'error')
+    if (!String(v.workDone || '').trim()) return toast('Describe the work done first', 'error')
     try {
       const already = isSubmitted(row)
       const payload = {
@@ -165,11 +165,11 @@ export default function MyTasksView() {
         // Dobara likha to server pehla submit-stamp waisa hi rakhta hai —
         // late/on-time edit kar ke badla nahi ja sakta.
         await update(row.id, { ...payload, editedAt: new Date().toISOString() })
-        toast('Submission update ho gaya', 'success')
+        toast('Submission updated', 'success')
       } else {
         // submittedAt / submittedTime / late — teeno SERVER stamp karta hai.
         const saved = await update(row.id, payload)
-        toast(saved?.late ? 'Submit ho gaya (Late mark hua)' : 'Submit ho gaya — admin ko chala gaya',
+        toast(saved?.late ? 'Submitted (marked Late)' : 'Submitted — sent to admin',
           saved?.late ? 'warn' : 'success')
       }
       setSubmitFor(null)
@@ -178,16 +178,16 @@ export default function MyTasksView() {
 
   const openView = (r) => setDetail({
     title: r.title,
-    subtitle: `${r.date} • ${timeLabel(r.dueTime)} tak • ${r.priority} priority`,
+    subtitle: `${r.date} • due ${timeLabel(r.dueTime)} • ${r.priority} priority`,
     items: [
       { label: 'Details', value: r.details || '—', full: true },
-      { label: 'Kaam ka Type', value: r.taskType || '—' },
-      { label: 'Point', value: r.points ? `${r.points} pt ${r.status === 'Approved' ? '(mil gaye)' : '(Approve hone par milenge)'}` : '—' },
+      { label: 'Task Type', value: r.taskType || '—' },
+      { label: 'Point', value: r.points ? `${r.points} pt ${r.status === 'Approved' ? '(earned)' : '(on approval)'}` : '—' },
       { label: 'Assign By', value: r.assignedBy || '—' },
       { label: 'Status', value: r.status },
-      { label: 'Submitted At', value: r.submittedTime ? `${r.submittedTime} (${r.lateText})` : 'Abhi nahi' },
+      { label: 'Submitted At', value: r.submittedTime ? `${r.submittedTime} (${r.lateText})` : 'Not yet' },
       { label: 'Hours', value: r.hoursSpent ? `${r.hoursSpent} h` : '—' },
-      { label: 'Kya Kiya', value: r.workDone || '—', full: true },
+      { label: 'Work Done', value: r.workDone || '—', full: true },
       { label: 'Blockers', value: r.blockers || '—', full: true },
       { label: 'Admin Review', value: r.review },
       { label: 'Admin Note', value: r.reviewNote || '—', full: true },
@@ -195,7 +195,7 @@ export default function MyTasksView() {
   })
 
   const columns = [
-    { key: 'title', label: 'Kaam', render: (r) => (
+    { key: 'title', label: 'Task', render: (r) => (
         <div className="min-w-0">
           <p className="truncate text-[13px] font-bold text-slate-800" title={r.title}>{r.title}</p>
           <span className="mt-0.5 flex items-center gap-1.5">
@@ -215,7 +215,7 @@ export default function MyTasksView() {
         r.points ? (
           <span className={`tnum inline-flex rounded-lg px-2 py-0.5 text-[12px] font-extrabold ${
             r.status === 'Approved' ? 'bg-emerald-500/12 text-emerald-600' : 'bg-amber-500/12 text-amber-600'
-          }`} title={r.status === 'Approved' ? 'Mil gaye' : 'Approve hone par milenge'}>
+          }`} title={r.status === 'Approved' ? 'Earned' : 'Earned on approval'}>
             {r.points}
           </span>
         ) : <span className="text-[12px] font-semibold text-slate-400">—</span>
@@ -264,13 +264,13 @@ export default function MyTasksView() {
                     <p className="text-[14.5px] font-extrabold leading-tight tracking-tight text-slate-800">{r.title}</p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] font-semibold text-slate-500">
                       {r.taskType ? <span className="flex items-center gap-1"><Tag size={11} />{r.taskType}</span> : null}
-                      <span className="flex items-center gap-1"><Clock size={11} />{timeLabel(r.dueTime)} tak</span>
+                      <span className="flex items-center gap-1"><Clock size={11} />Due {timeLabel(r.dueTime)}</span>
                       <span className="flex items-center gap-1"><Flag size={11} />{r.priority}</span>
                       {r.estHours ? <span className="flex items-center gap-1"><Timer size={11} />~{r.estHours} h</span> : null}
                       {r.points ? (
                         <span className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 font-bold ${
                           r.status === 'Approved' ? 'bg-emerald-500/12 text-emerald-600' : 'bg-amber-500/12 text-amber-600'
-                        }`} title={r.status === 'Approved' ? 'Ye point mil gaye' : 'Approve hone par milenge'}>
+                        }`} title={r.status === 'Approved' ? 'Points earned' : 'Earned on approval'}>
                           <Award size={11} />{r.points} pt
                         </span>
                       ) : null}
@@ -285,7 +285,7 @@ export default function MyTasksView() {
 
               {isOld && (
                 <p className="mt-2.5 flex items-center gap-1.5 rounded-xl bg-rose-500/10 px-2.5 py-1.5 text-[11.5px] font-bold text-rose-600">
-                  <AlertTriangle size={12} /> {r.date} ka kaam abhi tak pending hai
+                  <AlertTriangle size={12} /> Task from {r.date} is still pending
                 </p>
               )}
 
@@ -324,13 +324,13 @@ export default function MyTasksView() {
                 {!done && r.status === 'Pending' && (
                   <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} onClick={() => startTask(r)}
                     className="glass flex flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-[13px] font-bold text-brand-600">
-                    <Play size={15} /> Kaam Shuru Karo
+                    <Play size={15} /> Start Task
                   </motion.button>
                 )}
                 <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} onClick={() => setSubmitFor(r)}
                   className={`shine flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-[13px] font-bold text-white shadow-lg ${
                     done ? 'bg-gradient-to-r from-slate-500 to-slate-600' : 'bg-gradient-to-r from-emerald-500 to-teal-500'}`}>
-                  {done ? <><RotateCcw size={15} /> Submission Badlo</> : <><Send size={15} /> Kaam Submit Karo</>}
+                  {done ? <><RotateCcw size={15} /> Edit Submission</> : <><Send size={15} /> Submit Task</>}
                 </motion.button>
               </div>
             </motion.div>
@@ -343,9 +343,9 @@ export default function MyTasksView() {
             <div className="grid h-14 w-14 place-items-center rounded-3xl bg-emerald-500/12 text-emerald-600">
               <CheckCircle2 size={26} />
             </div>
-            <p className="text-[15px] font-extrabold text-slate-700">Aaj ke liye koi kaam assign nahi hua</p>
+            <p className="text-[15px] font-extrabold text-slate-700">No tasks assigned for today</p>
             <p className="text-[12.5px] font-medium text-slate-500">
-              Admin jaise hi kaam dega, wo yahan turant dikh jayega (bell pe notification bhi aayegi).
+              Tasks from admin will appear here instantly (with a bell notification).
             </p>
           </motion.div>
         )}
@@ -353,29 +353,29 @@ export default function MyTasksView() {
 
       {/* ── History ─────────────────────────────────────────────────────────── */}
       <Toolbar
-        title="Mera Poora Kaam History"
+        title="My Task History"
         search={search}
         setSearch={setSearch}
-        placeholder="Kaam, date ya status dhoondo…"
+        placeholder="Search task, date or status…"
         addLabel="⬇ Export CSV"
         onAdd={() => exportCSV('my-daily-work', rows, EXPORT_COLS)}
-        note={`Har din ka kaam admin assign karta hai. Shaam ${timeLabel(TASK_DUE_DEFAULT)} tak (ya jo due time diya ho) submit karna hota hai — uske baad "Late" mark hota hai. Submit karte hi detail Admin aur Super-Admin dono ko chali jaati hai.`}
+        note={`Admin assigns tasks daily. Submit by ${timeLabel(TASK_DUE_DEFAULT)} (or the given due time) — after that it is marked "Late". Submissions go to both Admin and Super-Admin.`}
       />
 
       <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1260}
-        emptyText={loading ? 'Load ho raha hai…' : 'Abhi tak koi kaam assign nahi hua'} />
+        emptyText={loading ? 'Loading…' : 'No tasks assigned yet'} />
 
       <FormModal
         open={!!submitFor}
-        title={isSubmitted(submitFor || {}) ? 'Submission Badlo' : 'Kaam Submit Karo'}
-        subtitle={submitFor ? `${submitFor.title} • ${submitFor.date} • ${timeLabel(submitFor.dueTime)} tak` : ''}
+        title={isSubmitted(submitFor || {}) ? 'Edit Submission' : 'Submit Task'}
+        subtitle={submitFor ? `${submitFor.title} • ${submitFor.date} • due ${timeLabel(submitFor.dueTime)}` : ''}
         fields={SUBMIT_FIELDS}
         initial={submitFor ? {
           workDone: submitFor.workDone || '',
           hoursSpent: submitFor.hoursSpent || '',
           blockers: submitFor.blockers || '',
         } : {}}
-        saveLabel={isSubmitted(submitFor || {}) ? 'Save Changes' : 'Submit Karo'}
+        saveLabel={isSubmitted(submitFor || {}) ? 'Save Changes' : 'Submit'}
         onSave={saveSubmit}
         onClose={() => setSubmitFor(null)}
       />

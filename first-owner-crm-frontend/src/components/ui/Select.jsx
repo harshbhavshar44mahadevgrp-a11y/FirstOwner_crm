@@ -243,7 +243,7 @@ export default function Select({
             >
               {list.length === 0 && (
                 <li className={`px-3 py-2 text-[12.5px] font-semibold ${dark ? 'text-slate-500' : 'text-slate-400'}`}>
-                  Koi option nahi
+                  No options
                 </li>
               )}
               {list.map((o, i) => {

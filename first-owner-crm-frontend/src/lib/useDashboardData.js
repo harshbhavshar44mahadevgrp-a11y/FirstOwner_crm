@@ -240,7 +240,7 @@ function computeAll(data, audience, period, currentUser) {
     { work: 'Approval Requests',     count: pendingApproval,         amount: sum(paymentApprovals, 'amount') + sum(expenseApprovals, 'amount') },
     { work: 'Document Verification', count: docPending.length,       amount: 0 },
     { work: 'Refund Processing',     count: refundPending.length,    amount: sum(refundPending, 'refund') },
-    { work: 'Customer Payment Baaki', count: customerPending.length, amount: customerPendingAmt },
+    { work: 'Customer Payment Due', count: customerPending.length, amount: customerPendingAmt },
     { work: 'Vendor Settlements',    count: vendorPending.length,    amount: vendorPending.reduce((s, v) => s + num(v.pending || v.balance), 0) },
   ]
   const pendingWorkTotal = pendingWork.reduce((s, r) => s + r.count, 0)
@@ -263,7 +263,7 @@ function computeAll(data, audience, period, currentUser) {
   const P = R.overall ? 'Total' : period === 'Today' ? 'Today' : 'Month'
   const primaryKpis = [
     { id: 'collection', label: `${P} Collection`,    value: collection,   prefix: '₹', accent: 'cyan',    trend: tr(collection, prevCollection) },
-    { id: 'custpending', label: 'Customer Baaki',    value: customerPendingAmt, prefix: '₹', accent: 'rose' },
+    { id: 'custpending', label: 'Customer Due',    value: customerPendingAmt, prefix: '₹', accent: 'rose' },
     { id: 'expense',    label: `${P} Expense`,       value: expense,      prefix: '₹', accent: 'amber',   trend: tr(expense, prevExpense) },
     { id: 'netcash',    label: 'Net Cash',           value: netCash,      prefix: '₹', accent: 'emerald', trend: tr(netCash, prevNetCash) },
     { id: 'approval',   label: 'Pending Approval',   value: pendingApproval, accent: 'violet' },
@@ -281,7 +281,7 @@ function computeAll(data, audience, period, currentUser) {
     { id: 'c-work',       label: 'Pending Work',       value: pendingWorkTotal, accent: 'fuchsia', sub: 'All pending work queues' },
     { id: 'c-approval',   label: 'Pending Approval',   value: pendingApproval,  accent: 'orange',  sub: 'Approval-only queues' },
     { id: 'c-balance',    label: 'Total Balance',      value: ledger, decimals: 2, prefix: '₹', accent: 'teal', sub: 'Bank + cash closing' },
-    { id: 'c-custpending', label: 'Customer Baaki',  value: customerPendingAmt, prefix: '₹', accent: 'rose', sub: customerPending.length + ' order me payment baaki' },
+    { id: 'c-custpending', label: 'Customer Due',  value: customerPendingAmt, prefix: '₹', accent: 'rose', sub: customerPending.length + ' orders with payment due' },
   ]
 
   /* — Account Summary table — */
@@ -290,7 +290,7 @@ function computeAll(data, audience, period, currentUser) {
     { metric: 'Total Expense',      amount: expense },
     { metric: 'Net Cash', amount: netCash, highlight: true },
     { metric: 'Total Balance',      amount: ledger },
-    { metric: 'Customer Baaki',     amount: customerPendingAmt },
+    { metric: 'Customer Due',     amount: customerPendingAmt },
   ]
 
   /* — Chart + sparkline: pichhle 7/9 din — */
@@ -328,7 +328,7 @@ export function useDashboardData(audience, period, currentUser) {
       data[c] = r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : []
       if (r.status !== 'fulfilled') failed += 1
     })
-    if (failed === COLLECTIONS.length) setError('Dashboard data load nahi ho paya.')
+    if (failed === COLLECTIONS.length) setError('Could not load dashboard data.')
     setRaw(data)
     setLoading(false)
   }, [])

@@ -6,7 +6,7 @@ import { ClipboardList, Users, ClipboardCheck } from 'lucide-react'
  * 'report'— shaam ki submissions ka report — sirf admin + super-admin
  */
 export const DAILY_TASK_TABS = [
-  { id: 'mine',   label: 'Mera Kaam',        icon: ClipboardList },
-  { id: 'team',   label: 'Kaam Assign & Track', icon: Users },
+  { id: 'mine',   label: 'My Tasks',        icon: ClipboardList },
+  { id: 'team',   label: 'Assign & Track Tasks', icon: Users },
   { id: 'report', label: 'Submissions Report', icon: ClipboardCheck },
 ]

@@ -20,7 +20,7 @@ export default function ExpenseCategoryModal({ open, mode = 'add', record, mains
 
   const submit = () => {
     if (!form.main.trim() || !form.sub.trim()) {
-      setErr('Main aur Sub category dono zaroori hain.')
+      setErr('Both Main and Sub category are required.')
       return
     }
     onSave({ ...form, main: form.main.trim(), sub: form.sub.trim(), note: form.note.trim() })
@@ -134,7 +134,7 @@ export default function ExpenseCategoryModal({ open, mode = 'add', record, mains
               <div className="flex items-center justify-between rounded-2xl bg-white/40 px-4 py-3">
                 <div>
                   <p className="text-[13px] font-bold text-slate-700">Status</p>
-                  <p className="text-[11.5px] font-medium text-slate-400">Active categories expense forms me dikhengi</p>
+                  <p className="text-[11.5px] font-medium text-slate-400">Active categories appear in expense forms</p>
                 </div>
                 <motion.button
                   whileTap={{ scale: 0.94 }}

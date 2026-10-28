@@ -28,7 +28,7 @@ function AddFundsModal({ methods, onAdd, onClose }) {
             <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-md"><BadgeIndianRupee size={17} /></div>
             <div>
               <h3 className="text-[16px] font-extrabold tracking-tight text-slate-800">Add Funds</h3>
-              <p className="text-[12px] font-medium text-slate-500">Wallet me paise daalo — ads bina ruke chalte rahenge</p>
+              <p className="text-[12px] font-medium text-slate-500">Add funds to your wallet — keep ads running without interruption</p>
             </div>
           </div>
           <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-xl text-slate-400 ring-1 ring-slate-300/60 hover:bg-slate-500/10 transition-colors"><X size={17} /></button>
@@ -95,17 +95,17 @@ export default function Wallet({ account, setAccount, transactions, addTransacti
     const id = 'pm' + Date.now().toString().slice(-5)
     setMethods((ms) => [{ id, primary: ms.length === 0, ...m }, ...ms])
     setAddMethodOpen(false)
-    toast(`${m.brand} add ho gaya 💳`, 'success')
+    toast(`${m.brand} added 💳`, 'success')
   }
 
   const addFunds = (amount, method) => {
-    if (!amount || amount <= 0) { toast('Valid amount daalo', 'warn'); return }
+    if (!amount || amount <= 0) { toast('Enter a valid amount', 'warn'); return }
     setAccount((a) => ({ ...a, balance: a.balance + amount }))
     const label = method?.type === 'upi' ? `Wallet Top-up (${method.brand})` : 'Wallet Top-up'
     const methodStr = method ? (method.type === 'upi' ? method.vpa : `${method.brand} •••• ${method.last4}`) : 'Card'
     addTransaction({ id: 't' + Date.now(), type: 'topup', label, method: methodStr, amount, date: 'Just now', status: 'success' })
     setAdding(false)
-    toast(`₹${formatINR(amount)} add ho gaye ✅ — nayi balance ₹${formatINR(balance + amount)}`, 'success')
+    toast(`₹${formatINR(amount)} added ✅ — new balance ₹${formatINR(balance + amount)}`, 'success')
   }
 
   const usedPct = Math.round((account.spentThisMonth / account.spendCap) * 100)

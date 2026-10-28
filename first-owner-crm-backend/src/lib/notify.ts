@@ -92,7 +92,7 @@ export function notifyOnCreate(col: string, row: any) {
     }
     case "customer_registrations": {
       pushNotification({
-        title: `Nayi inquiry: ${s(row.name) || s(row.customer) || "Client"}`,
+        title: `New inquiry:${s(row.name) || s(row.customer) || "Client"}`,
         desc: [s(row.service), s(row.mobile)].filter(Boolean).join(" · "),
         type: "lead", page: "customer", forRole: "admin",
       });
@@ -100,7 +100,7 @@ export function notifyOnCreate(col: string, row: any) {
     }
     case "receipts": {
       pushNotification({
-        title: "Naya receive voucher — approval chahiye",
+        title: "New receive voucher — approval needed",
         desc: [s(row.party) || s(row.customer) || s(row.name), money(row.amount ?? row.total)]
           .filter(Boolean).join(" · "),
         type: "payment", page: "receive-master", forRole: "admin",
@@ -109,7 +109,7 @@ export function notifyOnCreate(col: string, row: any) {
     }
     case "payments": {
       pushNotification({
-        title: "Naya payment voucher — approval chahiye",
+        title: "New payment voucher — approval needed",
         desc: [s(row.party) || s(row.vendor) || s(row.name), money(row.amount ?? row.total)]
           .filter(Boolean).join(" · "),
         type: "payment", page: "payment-master", forRole: "admin",
@@ -118,7 +118,7 @@ export function notifyOnCreate(col: string, row: any) {
     }
     case "approvals": {
       pushNotification({
-        title: "Naya approval request",
+        title: "New approval request",
         desc: [s(row.type) || s(row.title) || s(row.category), s(row.name) || s(row.requestedBy), money(row.amount)]
           .filter(Boolean).join(" · "),
         type: "approval", page: "approval", forRole: "admin",
@@ -137,14 +137,14 @@ export function notifyOnCreate(col: string, row: any) {
     case "staff_advances": {
       pushNotification({
         title: `Advance request: ${ownerOf(row) || "Staff"}`,
-        desc: money(row.amount) || "Staff Management me dekho",
+        desc: money(row.amount) || "See Staff Management",
         type: "payment", page: "staff", forRole: "admin",
       });
       break;
     }
     case "claims": {
       pushNotification({
-        title: `Naya claim: ${ownerOf(row) || "Staff"}`,
+        title: `New claim:${ownerOf(row) || "Staff"}`,
         desc: [s(row.type) || s(row.category), money(row.amount ?? row.total)].filter(Boolean).join(" · "),
         type: "payment", page: "reports", forRole: "admin",
       });
@@ -152,7 +152,7 @@ export function notifyOnCreate(col: string, row: any) {
     }
     case "quotations": {
       pushNotification({
-        title: `Nayi quotation: ${s(row.customer) || s(row.name) || ""}`.trim(),
+        title: `New quotation:${s(row.customer) || s(row.name) || ""}`.trim(),
         desc: [s(row.service), money(row.total ?? row.amount)].filter(Boolean).join(" · "),
         type: "lead", page: "leads", forRole: "admin",
       });
@@ -162,7 +162,7 @@ export function notifyOnCreate(col: string, row: any) {
       // Cancellation flow refund request yahin banata hai (report: 'refund')
       if (s(row.report) === "refund") {
         pushNotification({
-          title: "Refund request — approval chahiye",
+          title: "Refund request — approval needed",
           desc: [s(row.customer), s(row.service), money(row.paid ?? row.received)]
             .filter(Boolean).join(" · "),
           type: "payment", page: "reports", forRole: "admin",
@@ -175,20 +175,20 @@ export function notifyOnCreate(col: string, row: any) {
       const who = s(row.assignedTo);
       if (!who) break;
       pushNotification({
-        title: `Naya kaam mila: ${s(row.title) || "Daily work"}`,
+        title: `New task assigned: ${s(row.title) || "Daily work"}`,
         desc: [
-          s(row.assignedBy) ? `${s(row.assignedBy)} ne diya` : "",
+          s(row.assignedBy) ? `Assigned by ${s(row.assignedBy)}` : "",
           s(row.priority) ? `${s(row.priority)} priority` : "",
-          s(row.dueTime) ? `${s(row.dueTime)} tak` : "",
-        ].filter(Boolean).join(" · ") || "Daily Work page me dekho",
+          s(row.dueTime) ? `Due by ${s(row.dueTime)}` : "",
+        ].filter(Boolean).join(" · ") || "See the Daily Work page",
         type: "approval", page: "daily-tasks", forUser: who,
       });
       break;
     }
     case "credit_notes": {
       pushNotification({
-        title: `Credit note bana: ${s(row.customer) || "Client"}`,
-        desc: [money(row.amount), "agle kaam me adjust hoga"].filter(Boolean).join(" · "),
+        title: `Credit note created: ${s(row.customer) || "Client"}`,
+        desc: [money(row.amount), "will be adjusted in the next job"].filter(Boolean).join(" · "),
         type: "payment", page: "customer", forRole: "admin",
       });
       break;
@@ -206,7 +206,7 @@ const REJECTED = /reject|declin|cancel/i;
 /* Daily work task ka apna flow hai (Submitted / Approved / Rework), isliye
  * generic approve-reject wali logic se pehle yahan handle hota hai. */
 function notifyDailyTask(row: any, patch: any) {
-  const title = s(row.title) || "Kaam";
+  const title = s(row.title) || "Task";
   const emp = s(row.assignedTo);
 
   // 1) Employee/admin ne shaam ko kaam submit kiya → admin + super-admin dono ko
@@ -214,7 +214,7 @@ function notifyDailyTask(row: any, patch: any) {
   if (s(patch?.status) === "Submitted") {
     const done = s(row.workDone);
     pushNotification({
-      title: `Kaam submit hua: ${title}`,
+      title: `Task submitted: ${title}`,
       desc: [
         emp,
         Number(row.hoursSpent) ? `${Number(row.hoursSpent)} h` : "",
@@ -231,9 +231,9 @@ function notifyDailyTask(row: any, patch: any) {
   if ((review === "Approved" || review === "Rework") && emp) {
     pushNotification({
       title: review === "Approved"
-        ? `Kaam approve ho gaya ✅: ${title}`
-        : `Kaam me rework chahiye 🔁: ${title}`,
-      desc: s(row.reviewNote) || s(row.date) || "Daily Work page me dekho",
+        ? `Task approved ✅: ${title}`
+        : `Task needs rework 🔁: ${title}`,
+      desc: s(row.reviewNote) || s(row.date) || "See the Daily Work page",
       type: review === "Approved" ? "approval" : "system",
       page: "daily-tasks", forUser: emp,
     });
@@ -265,7 +265,7 @@ export function notifyOnUpdate(col: string, row: any, patch: any) {
   const owner = ownerOf(row);
   if (!owner) return;
   pushNotification({
-    title: `${label} ${ok ? "approve ho gaya ✅" : "reject ho gaya ❌"}`,
+    title: `${label} ${ok ? "approved ✅" : "rejected ❌"}`,
     desc: [s(row.service) || s(row.type) || s(row.party), money(row.amount ?? row.total)]
       .filter(Boolean).join(" · "),
     type: ok ? "approval" : "system",
@@ -329,11 +329,11 @@ export function ensureFollowupDigest() {
     const due = c.overdue + c.dueToday + c.noDate;
     if (!due) continue;
     pushNotification({
-      title: `Aaj ke follow-ups: ${due} pending`,
+      title: `Today's follow-ups: ${due} pending`,
       desc: [
         c.overdue ? `${c.overdue} overdue` : "",
-        c.dueToday ? `${c.dueToday} aaj ke` : "",
-        c.noDate ? `${c.noDate} bina date` : "",
+        c.dueToday ? `${c.dueToday} due today` : "",
+        c.noDate ? `${c.noDate} without date` : "",
       ].filter(Boolean).join(" · "),
       type: "lead", page: "leads", forUser: owner,
       kind: "followup-user", dateKey: today,
@@ -345,15 +345,15 @@ export function ensureFollowupDigest() {
   pushNotification({
     title: totalDue
       ? `Follow-up summary: ${totalDue} pending`
-      : "Follow-up summary: sab clear ✅",
+      : "Follow-up summary: all clear ✅",
     desc: totalDue
       ? [
           overdue ? `${overdue} overdue` : "",
-          dueToday ? `${dueToday} aaj ke` : "",
-          noDate ? `${noDate} bina date` : "",
-          stale ? `${stale} leads 7+ din se untouched` : "",
+          dueToday ? `${dueToday} due today` : "",
+          noDate ? `${noDate} without date` : "",
+          stale ? `${stale} leads untouched for 7+ days` : "",
         ].filter(Boolean).join(" · ")
-      : stale ? `${stale} leads 7+ din se untouched` : "Koi follow-up due nahi",
+      : stale ? `${stale} leads untouched for 7+ days` : "No follow-ups due",
     type: "lead", page: "leads", forRole: "admin",
     kind: "followup-admin", dateKey: today,
   });
@@ -399,15 +399,15 @@ export function ensureOwnerDigest() {
   const pendingApprovals = receipts.filter((r) => s(r.status).toLowerCase() === "pending").length;
 
   const parts = [
-    `${leadsKal} nayi leads`,
-    collection ? `${money(collection)} collection` : "koi collection nahi",
+    `${leadsKal} new leads`,
+    collection ? `${money(collection)} collection` : "no collection",
   ];
   const pendParts = [
     pendingApprovals ? `${pendingApprovals} approvals pending` : "",
   ].filter(Boolean);
 
   pushNotification({
-    title: `Kal ka summary (${kal.slice(8, 10)}/${kal.slice(5, 7)}): ${parts[0]}`,
+    title: `Yesterday's summary (${kal.slice(8, 10)}/${kal.slice(5, 7)}): ${parts[0]}`,
     desc: [parts[1], ...pendParts].join(" · "),
     type: "system", page: "dashboard", forRole: "admin",
     kind: "owner-digest", dateKey: today,

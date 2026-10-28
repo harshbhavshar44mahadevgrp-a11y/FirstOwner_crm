@@ -32,7 +32,7 @@ export default function ChatContacts({ contacts, activeId, onSelect, meId }) {
           <div className="grid h-full place-items-center px-4 py-10 text-center">
             <div>
               <Users2 size={26} className="mx-auto mb-2 text-slate-300" />
-              <p className="text-[12.5px] font-semibold text-slate-400">Koi active CRM user nahi mila</p>
+              <p className="text-[12.5px] font-semibold text-slate-400">No active CRM users found</p>
             </div>
           </div>
         ) : list.map((c, i) => {

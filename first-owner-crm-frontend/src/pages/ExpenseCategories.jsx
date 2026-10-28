@@ -42,7 +42,7 @@ function ConfirmDelete({ record, onCancel, onConfirm }) {
             <h3 className="text-[17px] font-extrabold tracking-tight text-slate-800">Delete this category?</h3>
             <p className="mt-1.5 text-[13px] font-medium text-slate-500">
               <span className="font-bold text-slate-700">{record.main}</span> ›{' '}
-              <span className="font-bold text-slate-700">{record.sub}</span> master list se hat jayegi.
+              <span className="font-bold text-slate-700">{record.sub}</span> will be removed from the master list.
             </p>
             <div className="mt-5 flex items-center justify-center gap-2.5">
               <motion.button
@@ -138,10 +138,10 @@ export default function ExpenseCategories() {
     try {
       if (modal.mode === 'edit' && modal.record) {
         await update(modal.record.id, data)
-        toast('Category update ho gayi', 'success')
+        toast('Category updated', 'success')
       } else {
         await add(data)
-        toast('Nayi category add ho gayi', 'success')
+        toast('New category added', 'success')
       }
       closeModal()
     } catch (e) { toast(e.message, 'error') }
@@ -170,7 +170,7 @@ export default function ExpenseCategories() {
 
   const handleExport = () => {
     const ok = doExport()
-    toast(ok === false ? 'Export ke liye koi data nahi' : 'CSV download ho gaya', ok === false ? 'warn' : 'success')
+    toast(ok === false ? 'No data to export' : 'CSV downloaded', ok === false ? 'warn' : 'success')
   }
 
   useEffect(() => {

@@ -109,11 +109,11 @@ export default function Reports() {
 
   const handleExport = () => {
     const ok = doExport()
-    toast(ok === false ? 'Export ke liye koi data nahi' : `CSV download ho gaya • ${rows.length} rows`, ok === false ? 'warn' : 'success')
+    toast(ok === false ? 'No data to export' : `CSV downloaded • ${rows.length} rows`, ok === false ? 'warn' : 'success')
   }
 
   const handlePdf = () => {
-    toast('Print dialog khul gaya — A4 PDF me save karein', 'info')
+    toast('Print dialog opened — save as A4 PDF', 'info')
     setTimeout(() => window.print(), 150)
   }
 

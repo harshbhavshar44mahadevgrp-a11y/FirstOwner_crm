@@ -87,7 +87,7 @@ export default function AdminDashboard({ audience, setAudience, period, setPerio
         actions={actions}
         onNavigate={onNavigate}
         title="Admin Quick Actions"
-        subtitle="Approvals aur team ka roz ka kaam."
+        subtitle="Approvals and the team's daily work."
       />
 
       <UpcomingDues rows={d.upcomingDues} onOpen={() => setDuesOpen(true)} />

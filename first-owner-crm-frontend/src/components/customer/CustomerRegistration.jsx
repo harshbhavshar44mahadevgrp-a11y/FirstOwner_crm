@@ -123,7 +123,7 @@ export default function CustomerRegistration({ onUseData }) {
     toast('Service page link copied', 'success')
   }
   const shareWA = () =>
-    openWhatsApp('', `Namaste! 🙏 First Owner ki service ke liye registration form yahan bharein:\n${SERVICE_PAGE_LINK}`)
+    openWhatsApp('', `Namaste! 🙏 Please fill the First Owner service registration form here:\n${SERVICE_PAGE_LINK}`)
   const openServicePage = () => window.open(SERVICE_PAGE_LINK, '_blank', 'noopener')
 
   const advance = async (r, to) => {
@@ -148,7 +148,7 @@ export default function CustomerRegistration({ onUseData }) {
   const del = async (r) => {
     const ok = await confirm({
       title: `Delete form #${r.formNo}?`,
-      message: `${r.name} ki registration Deleted me chali jayegi (Restore kar sakte ho).`,
+      message: `${r.name}'s registration will move to Deleted (can be restored).`,
       confirmLabel: 'Delete',
     })
     if (ok) {
@@ -161,7 +161,7 @@ export default function CustomerRegistration({ onUseData }) {
 
   const useData = (r) => {
     onUseData?.(r)
-    toast(`${r.name} Customer Master me add ho gaya`, 'success')
+    toast(`${r.name} added to Customer Master`, 'success')
   }
 
   return (
@@ -174,8 +174,8 @@ export default function CustomerRegistration({ onUseData }) {
               <h3 className="text-[16px] font-extrabold tracking-tight text-slate-800">Customer Registration</h3>
               <p className="mt-1 flex items-start gap-1.5 max-w-2xl text-[12.5px] font-medium text-slate-500">
                 <Info size={14} className="mt-0.5 shrink-0 text-brand-500" />
-                Share this service page link with customers. Customer service select karke registration form bhar sakta hai.
-                Submitted forms yahan pehle aayenge — check karke Verified Data use karein.
+                Share this service page link with customers. Customers can select a service and fill the registration form.
+                Submitted forms appear here first — review them, then use Verified Data.
               </p>
             </div>
             <div className="glass flex items-center gap-2.5 rounded-2xl px-4 py-2.5">

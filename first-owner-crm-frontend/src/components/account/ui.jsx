@@ -115,7 +115,7 @@ export function Toolbar({ title, note, search, setSearch, placeholder = 'Searchâ
 
 /* ---- Generic 3D data table ----
    columns: [{ key, label, align?: 'left'|'right'|'center', render?: (row) => node, cell?: string }] */
-export function DataTable({ columns, rows, empty = 'Koi record nahi mila', onRowClick }) {
+export function DataTable({ columns, rows, empty = 'No records found', onRowClick }) {
   const alignCls = (a) => (a === 'right' ? 'text-right' : a === 'center' ? 'text-center' : 'text-left')
 
   return (
@@ -159,7 +159,7 @@ export function DataTable({ columns, rows, empty = 'Koi record nahi mila', onRow
       {rows.length === 0 && (
         <div className="px-6 py-16 text-center">
           <p className="text-[14px] font-bold text-slate-500">{empty}</p>
-          <p className="mt-1 text-[12.5px] text-slate-400">Search / filter change karo ya naya record add karo.</p>
+          <p className="mt-1 text-[12.5px] text-slate-400">Change search / filters or add a new record.</p>
         </div>
       )}
     </motion.div>

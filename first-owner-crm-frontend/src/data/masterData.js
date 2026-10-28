@@ -6,7 +6,7 @@
 export const MASTER_LISTS = [
   {
     id: 'sources', title: 'Lead Sources', icon: 'Radio', grad: 'from-indigo-500 to-violet-500',
-    note: 'Leads & Follow-ups form me source dropdown',
+    note: 'Source dropdown in the Leads & Follow-ups form',
     items: ['Meta Ads', 'Google Ads', 'Instagram', 'LinkedIn', 'WhatsApp Business', 'Google Search / SEO', 'Referral', 'Website Inquiry', 'Upwork / Fiverr', 'Repeat Client'],
   },
   {

@@ -136,13 +136,13 @@ export default function ReceiveMaster() {
     try {
       if (modal.row) {
         await update(modal.row.id, { ...v, amount, totalAmount, balance })
-        toast('Invoice receipt update ho gayi', 'success')
+        toast('Invoice receipt updated', 'success')
       } else {
         const d = new Date()
         const ym = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}`
         const no = v.receiptNo || `RCP-${ym}-${String(list.length + 1).padStart(3, '0')}`
         await add({ ...v, receiptNo: no, amount, totalAmount, balance })
-        toast(`Receipt ${no} add ho gayi — Advance ₹${formatINR(amount)} received, Balance ₹${formatINR(balance)} pending`, 'success')
+        toast(`Receipt ${no} added — Advance ₹${formatINR(amount)} received, Balance ₹${formatINR(balance)} pending`, 'success')
       }
       setModal({ open: false, row: null })
     } catch (e) { toast(e.message, 'error') }
@@ -244,7 +244,7 @@ export default function ReceiveMaster() {
           {r.balance > 0 && (
             <button
               onClick={() => setAskRow(r)}
-              title="Client ko invoice / payment request bhejo (WhatsApp)"
+              title="Send invoice / payment request to client (WhatsApp)"
               className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-extrabold bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 transition-all border border-emerald-500/20"
             >
               <Send size={13} /> Invoice
@@ -264,9 +264,9 @@ export default function ReceiveMaster() {
         icon={Inbox}
         title="Client Invoices"
         accent="(Receive & Advance Tracking)"
-        subtitle="Client advance payments, total invoice value aur remaining balance tracking"
+        subtitle="Client advance payments, total invoice value and remaining balance tracking"
         onRefresh={() => toast('Client Invoices refreshed', 'info')}
-        onExport={() => { const ok = doExport(); toast(ok === false ? 'Export ke liye data nahi' : 'CSV download ho gaya', ok === false ? 'warn' : 'success') }}
+        onExport={() => { const ok = doExport(); toast(ok === false ? 'No data to export' : 'CSV downloaded', ok === false ? 'warn' : 'success') }}
       />
 
       <StatStrip cards={[
@@ -278,7 +278,7 @@ export default function ReceiveMaster() {
 
       <Toolbar
         title="Receipt & Advance Entries"
-        note="Har client advance aur remaining balance yahan auto-track hota hai. Installment aate hi +Installment click karke next payment add karo."
+        note="Client advances and remaining balances are auto-tracked here. When an installment arrives, click +Installment to add it."
         search={search}
         setSearch={setSearch}
         placeholder="Search receipt, customer, reg no, status…"
@@ -301,7 +301,7 @@ export default function ReceiveMaster() {
         </span>
       </div>
 
-      <DataTable columns={columns} rows={filtered} empty="Koi client invoice/receipt nahi mili" onRowClick={(r) => setViewRow(r)} />
+      <DataTable columns={columns} rows={filtered} empty="No client invoices/receipts found" onRowClick={(r) => setViewRow(r)} />
 
       <PaymentRequestModal open={Boolean(askRow)} row={askRow} onClose={() => setAskRow(null)} />
 
@@ -331,7 +331,7 @@ export default function ReceiveMaster() {
       <FormModal
         open={modal.open}
         title={modal.row ? `Edit Receipt — ${modal.row.receiptNo}` : 'Add New Receipt / Advance'}
-        subtitle={modal.row ? 'Receipt & balance details update karo' : 'Total deal amount, advance received aur remaining balance record karo'}
+        subtitle={modal.row ? 'Update receipt & balance details' : 'Record total deal amount, advance received and remaining balance'}
         fields={FIELDS}
         initial={modal.initial || (modal.row ? {
           ...modal.row,

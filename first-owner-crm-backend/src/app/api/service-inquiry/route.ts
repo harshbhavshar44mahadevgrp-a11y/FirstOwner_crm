@@ -161,13 +161,13 @@ export async function POST(req: NextRequest) {
     const serviceName = String(f.service || "").trim();
 
     if (!serviceName || !name || !mobile) {
-      return NextResponse.json({ ok: false, error: "Service, naam aur mobile number zaroori hai." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Service, name and mobile number are required." }, { status: 400 });
     }
     if (!String(f.requirement || "").trim()) {
-      return NextResponse.json({ ok: false, error: "Requirement details likhna zaroori hai." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Requirement details are required." }, { status: 400 });
     }
     if (!f.termsAccepted) {
-      return NextResponse.json({ ok: false, error: "Terms and Conditions accept karna zaroori hai." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "You must accept the Terms and Conditions." }, { status: 400 });
     }
 
     const existing = readAll<Order>("crm_customer_registrations");
@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
     if (pkg && num(pkg.seats) > 0) {
       const { slotsLeft } = slotsForService(serviceName, existing, pkg);
       if (slotsLeft !== null && slotsLeft <= 0) {
-        return NextResponse.json({ ok: false, error: "Is service ke saare slots is mahine full ho gaye hain. Kripya doosri date chuniye ya team se baat kariye." }, { status: 409 });
+        return NextResponse.json({ ok: false, error: "All slots for this service are full this month. Please choose another date or contact the team." }, { status: 409 });
       }
     }
 
@@ -236,13 +236,13 @@ export async function POST(req: NextRequest) {
     try {
       pushNotification({
         title: `Website inquiry: ${row.name}`,
-        desc: [row.service, row.company, row.budgetRange].filter(Boolean).join(" · ") || "Clients & Accounts me dekho",
+        desc: [row.service, row.company, row.budgetRange].filter(Boolean).join(" · ") || "See Clients & Accounts",
         type: "lead", page: "customer", forRole: "admin",
       });
     } catch {}
 
     return NextResponse.json({ ok: true, inquiryNo, service: serviceName, indicative });
   } catch {
-    return NextResponse.json({ ok: false, error: "Submit nahi ho paya. Dobara try karo." }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "Could not submit. Please try again." }, { status: 400 });
   }
 }

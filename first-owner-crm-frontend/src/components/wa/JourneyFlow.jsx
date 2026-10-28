@@ -29,8 +29,8 @@ export default function JourneyFlow({ stages, agentOn, onToggle, onEdit }) {
   return (
     <div className="space-y-3">
       <div className="glass rounded-2xl px-4 py-3 text-[12.5px] font-medium text-slate-600">
-        <span className="font-bold text-slate-700">Automation flow:</span> jaise-jaise lead aage badhti hai, agent har stage par apne aap
-        WhatsApp message bhejta hai — <span className="font-bold text-[#128c3e]">Lead → Follow-up → Quotation → Order → Post-Service</span>. Har message edit kar sakte ho.
+        <span className="font-bold text-slate-700">Automation flow:</span> as a lead progresses, the agent automatically sends
+        a WhatsApp message at each stage — <span className="font-bold text-[#128c3e]">Lead → Follow-up → Quotation → Order → Post-Service</span>. Every message is editable.
       </div>
 
       <div className="relative space-y-3">

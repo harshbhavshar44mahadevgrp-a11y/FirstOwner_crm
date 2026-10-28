@@ -97,9 +97,9 @@ export default function CashBank() {
 
   const doTransfer = (v) => {
     const amount = Number(v.amount) || 0
-    if (!v.from || !v.to) { toast('From aur To account choose karo', 'warn'); return }
-    if (v.from === v.to) { toast('From aur To account alag hone chahiye', 'warn'); return }
-    if (amount <= 0) { toast('Valid amount daalo', 'warn'); return }
+    if (!v.from || !v.to) { toast('Choose From and To accounts', 'warn'); return }
+    if (v.from === v.to) { toast('From and To accounts must be different', 'warn'); return }
+    if (amount <= 0) { toast('Enter a valid amount', 'warn'); return }
     // Ledger ki asli id 1..n receipts/payments se aati hai — transfer rows ko
     // alag range di hai taaki dono kabhi clash na karein.
     const base = 1000000 + transfers.length
@@ -110,7 +110,7 @@ export default function CashBank() {
       ...rs,
     ])
     setTransferOpen(false)
-    toast(`₹${formatINR(amount)} — ${v.from} se ${v.to} me transfer ho gaya ✅`, 'success')
+    toast(`₹${formatINR(amount)} — transferred from ${v.from} to ${v.to} ✅`, 'success')
   }
 
   const columns = [
@@ -125,8 +125,8 @@ export default function CashBank() {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.4 }} className="space-y-5 px-6 pb-12">
-      <PageHead icon={PiggyBank} title="Cash & Bank" accent="Balance" subtitle="Cash aur bank ka live ledger — har entry ke saath running balance"
-        onRefresh={() => toast('Ledger refreshed', 'info')} onExport={() => { const ok = doExport(); toast(ok === false ? 'Export ke liye data nahi' : 'CSV download ho gaya', ok === false ? 'warn' : 'success') }}>
+      <PageHead icon={PiggyBank} title="Cash & Bank" accent="Balance" subtitle="Live cash & bank ledger with running balance"
+        onRefresh={() => toast('Ledger refreshed', 'info')} onExport={() => { const ok = doExport(); toast(ok === false ? 'No data to export' : 'CSV downloaded', ok === false ? 'warn' : 'success') }}>
         <motion.button whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.95 }} onClick={() => setTransferOpen(true)}
           className="shine flex items-center gap-2 rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 px-4 py-2.5 text-[13px] font-bold text-white shadow-lg"
           style={{ boxShadow: '0 10px 26px rgba(179,154,99,0.4)' }}>
@@ -141,7 +141,7 @@ export default function CashBank() {
         { label: 'Net Movement', value: stats.net, prefix: '₹', icon: TrendingUp, grad: 'from-brand-500 to-accent-500', glow: 'rgba(61,128,85,0.3)', tint: stats.net >= 0 ? 'text-emerald-600' : 'text-rose-600', sub: 'In − out (filtered)' },
       ]} />
 
-      <Toolbar title="Cash / Bank Ledger" note="Receive aur Payment Master ki entries yahan reflect hoti hain. Transfer se cash ↔ bank paisa move karo."
+      <Toolbar title="Cash / Bank Ledger" note="Receive and Payment entries appear here. Use Transfer to move money between cash and bank."
         search={search} setSearch={setSearch} placeholder="Search particulars, account…" />
 
       <Chips options={chipOpts} value={account} onChange={setAccount} counts={counts} />
@@ -161,12 +161,12 @@ export default function CashBank() {
         </div>
       </div>
 
-      <DataTable columns={columns} rows={withBalance} empty="Koi ledger entry nahi mili" />
+      <DataTable columns={columns} rows={withBalance} empty="No ledger entries found" />
 
       <FormModal
         open={transferOpen}
         title="Transfer Money"
-        subtitle="Cash se bank ya bank se bank paisa move karo — dono taraf entry ban jayegi"
+        subtitle="Move money cash to bank or bank to bank — both sides are recorded"
         fields={transferFields(ACCOUNTS)}
         initial={{ date: '2026-07-16', from: CASH_ACCOUNT.bankName, to: 'HDFC Bank' }}
         saveLabel="Transfer Now"

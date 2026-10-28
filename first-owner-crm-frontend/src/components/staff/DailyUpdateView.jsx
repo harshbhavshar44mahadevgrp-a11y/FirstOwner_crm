@@ -39,17 +39,17 @@ const SLOT_ICON = { afternoon: Sun, evening: Moon }
 
 /* Employee ka submit form — kaam, ghante aur koi rukawat */
 const UPDATE_FIELDS = [
-  { key: 'work', label: 'Aaj kya kaam kiya', type: 'textarea', full: true,
-    placeholder: 'Point-wise likho — kaunsa client / task / kitna complete hua…' },
-  { key: 'hours', label: 'Kitne ghante lage', type: 'number' },
-  { key: 'blockers', label: 'Koi rukawat / help chahiye', type: 'text' },
+  { key: 'work', label: 'Work done today', type: 'textarea', full: true,
+    placeholder: 'List point-wise — client / task / progress…' },
+  { key: 'hours', label: 'Hours spent', type: 'number' },
+  { key: 'blockers', label: 'Blockers / help needed', type: 'text' },
 ]
 
 /* Admin ka review form */
 const REVIEW_FIELDS = [
   { key: 'review', label: 'Decision', type: 'select', options: ['Approved', 'Rework', 'Pending'] },
-  { key: 'reviewNote', label: 'Note (employee ko dikhega)', type: 'textarea', full: true,
-    placeholder: 'Kya theek hai / kya dobara karna hai…' },
+  { key: 'reviewNote', label: 'Note (visible to employee)', type: 'textarea', full: true,
+    placeholder: 'What is good / what needs rework…' },
 ]
 
 const EXPORT_COLS = [
@@ -116,7 +116,7 @@ export default function DailyUpdateView() {
   const cards = useMemo(() => {
     const scoped = isEmployee ? data.filter((r) => r.date === todayISO()) : data.filter((r) => r.date === date)
     return [
-      { id: 'total',    label: isEmployee ? 'Aaj ke Updates' : 'Updates (is din)', value: scoped.length,
+      { id: 'total',    label: isEmployee ? "Today's Updates" : 'Updates (this day)', value: scoped.length,
         icon: ClipboardCheck, grad: 'from-indigo-500 to-violet-500', glow: 'rgba(61,128,85,0.32)' },
       { id: 'ontime',   label: 'On Time',  value: scoped.filter((r) => !r.late).length,
         icon: BadgeCheck, grad: 'from-emerald-500 to-teal-500', glow: 'rgba(53,148,99,0.32)' },
@@ -147,7 +147,7 @@ export default function DailyUpdateView() {
   const saveUpdate = async (v) => {
     const slot = submitFor?.slot
     const existing = submitFor?.row
-    if (!String(v.work || '').trim()) return toast('Pehle kaam ka update likho', 'error')
+    if (!String(v.work || '').trim()) return toast('Please write your work update first', 'error')
     try {
       const payload = {
         work: String(v.work).trim(),
@@ -173,7 +173,7 @@ export default function DailyUpdateView() {
           review: 'Pending',
           reviewNote: '',
         })
-        toast(`${slot.label} submit ho gaya`, 'success')
+        toast(`${slot.label} submitted`, 'success')
       }
       setSubmitFor(null)
     } catch (e) { toast(e.message, 'error') }
@@ -188,7 +188,7 @@ export default function DailyUpdateView() {
         reviewedAt: new Date().toISOString(),
       })
       setReviewRow(null)
-      toast('Review save ho gaya', 'success')
+      toast('Review saved', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -247,8 +247,8 @@ export default function DailyUpdateView() {
             const tone = {
               submitted:        { ring: 'ring-emerald-500/30', bg: 'bg-emerald-500/10', text: 'text-emerald-600', label: 'Submitted • On Time' },
               'late-submitted': { ring: 'ring-amber-500/30',   bg: 'bg-amber-500/10',   text: 'text-amber-600',   label: 'Submitted • Late' },
-              overdue:          { ring: 'ring-rose-500/30',    bg: 'bg-rose-500/10',    text: 'text-rose-600',    label: 'Time nikal gaya — abhi do (Late lagega)' },
-              open:             { ring: 'ring-brand-500/25',   bg: 'bg-brand-500/8',    text: 'text-brand-600',   label: 'Abhi time hai' },
+              overdue:          { ring: 'ring-rose-500/30',    bg: 'bg-rose-500/10',    text: 'text-rose-600',    label: 'Time passed — submit now (will be marked Late)' },
+              open:             { ring: 'ring-brand-500/25',   bg: 'bg-brand-500/8',    text: 'text-brand-600',   label: 'On time' },
             }[state]
 
             return (
@@ -263,7 +263,7 @@ export default function DailyUpdateView() {
                     <div>
                       <p className="text-[14.5px] font-extrabold tracking-tight text-slate-800">{slot.label}</p>
                       <p className="text-[11.5px] font-semibold text-slate-500">
-                        {timeLabel(slot.due)} tak dena hai
+                        Due by {timeLabel(slot.due)}
                       </p>
                     </div>
                   </div>
@@ -296,7 +296,7 @@ export default function DailyUpdateView() {
                   onClick={() => setSubmitFor({ slot, row })}
                   className={`shine mt-4 flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-[13px] font-bold text-white shadow-lg ${
                     row ? 'bg-gradient-to-r from-slate-500 to-slate-600' : 'bg-gradient-to-r from-emerald-500 to-teal-500'}`}>
-                  {row ? <><RotateCcw size={15} /> Update Badlo</> : <><Send size={15} /> Update Submit Karo</>}
+                  {row ? <><RotateCcw size={15} /> Edit Update</> : <><Send size={15} /> Submit Update</>}
                 </motion.button>
               </motion.div>
             )
@@ -313,14 +313,14 @@ export default function DailyUpdateView() {
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
               className="field rounded-xl px-3 py-2 text-[13px] font-bold text-slate-700 focus:outline-none" />
             <button onClick={() => setDate(todayISO())}
-              className="glass rounded-xl px-3 py-2 text-[12px] font-bold text-brand-600">Aaj</button>
+              className="glass rounded-xl px-3 py-2 text-[12px] font-bold text-brand-600">Today</button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {missing.length ? (
               <>
                 <span className="flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-wide text-rose-500">
-                  <UserX size={13} /> Update baaki hai
+                  <UserX size={13} /> Update pending
                 </span>
                 {missing.map((m) => (
                   <span key={m.name} className="rounded-full bg-rose-500/10 px-2.5 py-1 text-[11.5px] font-bold text-rose-600 ring-1 ring-rose-500/25">
@@ -342,7 +342,7 @@ export default function DailyUpdateView() {
         search={search}
         setSearch={setSearch}
         placeholder="Search updates…"
-        addLabel={isEmployee ? '+ Aaj ka Update' : '⬇ Export CSV'}
+        addLabel={isEmployee ? "+ Today's Update" : '⬇ Export CSV'}
         onAdd={isEmployee
           // Jo slot abhi baaki hai wahi khulta hai (dono ho gaye to aakhri edit)
           ? () => {
@@ -350,17 +350,17 @@ export default function DailyUpdateView() {
               setSubmitFor({ slot: next, row: rowFor(next.id) })
             }
           : () => exportCSV('first-owner-daily-updates', rows, EXPORT_COLS)}
-        note={`Employee ko din me 2 baar update dena hota hai — ${timeLabel(UPDATE_SLOTS[0].due)} aur ${timeLabel(UPDATE_SLOTS[1].due)} tak. Due time ke baad diya gaya update "Late" mark hota hai (time server se liya jaata hai). Admin har update ko Approve ya Rework kar sakta hai.`}
+        note={`Employees submit 2 updates a day — by ${timeLabel(UPDATE_SLOTS[0].due)} and ${timeLabel(UPDATE_SLOTS[1].due)}. Updates after the due time are marked "Late" (server time). Admin can Approve or send each update for Rework.`}
       />
 
       <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1150}
-        emptyText={isEmployee ? 'Abhi koi update submit nahi kiya' : 'Is din ka koi update nahi mila'} />
+        emptyText={isEmployee ? 'No updates submitted yet' : 'No updates for this day'} />
 
       {/* Employee ka submit / edit form */}
       <FormModal
         open={!!submitFor}
-        title={submitFor?.row ? `${submitFor?.slot?.label} — Badlo` : `${submitFor?.slot?.label || 'Daily Update'} Submit`}
-        subtitle={submitFor?.slot ? `${timeLabel(submitFor.slot.due)} tak dena hai • ${submitFor.slot.hint}` : ''}
+        title={submitFor?.row ? `${submitFor?.slot?.label} — Edit` : `${submitFor?.slot?.label || 'Daily Update'} Submit`}
+        subtitle={submitFor?.slot ? `Due by ${timeLabel(submitFor.slot.due)} • ${submitFor.slot.hint}` : ''}
         fields={UPDATE_FIELDS}
         initial={submitFor?.row
           ? { work: submitFor.row.work, hours: submitFor.row.hours, blockers: submitFor.row.blockers }

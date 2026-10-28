@@ -42,12 +42,12 @@ export default function ReferralCreditSection({ customer }) {
     try {
       await navigator.clipboard.writeText(code)
       setCopied(true); setTimeout(() => setCopied(false), 1500)
-      toast('Referral code copy ho gaya', 'success')
-    } catch { toast('Copy nahi ho paya', 'error') }
+      toast('Referral code copied', 'success')
+    } catch { toast('Could not copy', 'error') }
   }
 
   const shareWhatsApp = () => {
-    const msg = `Namaste ${customer?.name || ''}! 🙏\n\nAapka First Owner referral code: *${code}*\n\nApne jaan-pehchaan walon ko humare paas bhejein — kaam shuru karte waqt ye code batayein. Aapko har referral ka credit milega! 🎁`
+    const msg = `Namaste ${customer?.name || ''}! 🙏\n\nYour First Owner referral code: *${code}*\n\nRefer your friends to us — ask them to share this code when they start. You earn credit for every referral! 🎁`
     const mob = String(customer?.mobile || '').replace(/\D/g, '')
     window.open(`https://wa.me/${mob.length === 10 ? '91' + mob : mob}?text=${encodeURIComponent(msg)}`, '_blank')
   }
@@ -55,7 +55,7 @@ export default function ReferralCreditSection({ customer }) {
   const markUsed = async (cn) => {
     try {
       await updateNote(cn.id, { status: 'Used', usedAt: new Date().toISOString().slice(0, 10) })
-      toast(`Credit note ₹${formatINR(cn.amount)} used mark ho gaya`, 'success')
+      toast(`Credit note ₹${formatINR(cn.amount)} marked as used`, 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -77,14 +77,14 @@ export default function ReferralCreditSection({ customer }) {
             className="grid h-8 w-8 place-items-center rounded-lg bg-white/70 text-slate-500 hover:text-violet-600 transition-colors">
             {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
           </button>
-          <button onClick={shareWhatsApp} title="Customer ko WhatsApp pe code bhejo"
+          <button onClick={shareWhatsApp} title="Send code to customer on WhatsApp"
             className="grid h-8 w-8 place-items-center rounded-lg bg-white/70 text-slate-500 hover:text-emerald-600 transition-colors">
             <MessageCircle size={14} />
           </button>
         </div>
         <p className="mt-2.5 text-[12px] font-semibold text-slate-600">
-          Ye code customer ko share karo — naye client aane par credit yahan
-          Credit Notes me dikhega.
+          Share this code with the customer — credit for new clients will appear in
+          Credit Notes.
         </p>
       </div>
 
@@ -95,7 +95,7 @@ export default function ReferralCreditSection({ customer }) {
         </p>
         {myNotes.length === 0 ? (
           <p className="text-[12px] font-medium text-slate-500">
-            Koi credit note nahi. (Cancellation pe "Credit Note" chuno to yahan dikhega.)
+            No credit notes. (Choose "Credit Note" on cancellation to see it here.)
           </p>
         ) : (
           <div className="scroll-area max-h-36 space-y-1.5 overflow-y-auto">

@@ -80,8 +80,8 @@ export default function RegisterClient() {
           setPkg(d.service.options?.[0]?.name || "");
           setDeliveryMode(d.service.deliveryModes?.[0] || "");
           setStartDate(d.service.nextDate || "");
-        } else setLoadErr(d?.error || "Service nahi mili.");
-      } catch { setLoadErr("Network error — dobara try karo."); }
+        } else setLoadErr(d?.error || "Service not found.");
+      } catch { setLoadErr("Network error — please try again."); }
       setLoading(false);
     })();
   }, [slug]);
@@ -94,9 +94,9 @@ export default function RegisterClient() {
 
   const submit = async () => {
     setErr("");
-    if (!name.trim() || !mobile.trim()) { setErr("Naam aur mobile number zaroori hai."); return; }
-    if (!requirement.trim()) { setErr("Apni requirement short me likhiye."); return; }
-    if (!terms) { setErr("Terms and Conditions accept karna zaroori hai."); return; }
+    if (!name.trim() || !mobile.trim()) { setErr("Name and mobile number are required."); return; }
+    if (!requirement.trim()) { setErr("Please briefly describe your requirement."); return; }
+    if (!terms) { setErr("You must accept the Terms and Conditions."); return; }
 
     setBusy(true);
     try {
@@ -119,8 +119,8 @@ export default function RegisterClient() {
       });
       const d = await r.json();
       if (d?.ok) setDone({ inquiryNo: d.inquiryNo, service: d.service, indicative: d.indicative });
-      else setErr(d?.error || "Submit nahi ho paya.");
-    } catch { setErr("Network error — dobara try karo."); }
+      else setErr(d?.error || "Could not submit.");
+    } catch { setErr("Network error — please try again."); }
     setBusy(false);
   };
 
@@ -138,13 +138,13 @@ export default function RegisterClient() {
           <div className="rf-card rf-success">
             <div className="rf-tick">✓</div>
             <h1>Inquiry Submitted</h1>
-            <p>Aapki inquiry mil gayi hai. Hamari team requirement review karke aapko scope, timeline aur final pricing ke saath proposal bhejegi.</p>
+            <p>We have received your inquiry. Our team will review your requirement and send a proposal with scope, timeline and final pricing.</p>
             <div className="rf-regno">{done.inquiryNo}</div>
             <div className="rf-sumgrid rf-sumgrid-2">
               <div><span>SERVICE</span><b className="rf-sm-b">{done.service}</b></div>
               <div><span>INDICATIVE</span><b>{done.indicative ? inr(done.indicative) : "On request"}</b></div>
             </div>
-            <p className="rf-note">Inquiry number note kar lijiye — aage baat karte waqt kaam aayega.</p>
+            <p className="rf-note">Please note your inquiry number for future reference.</p>
             <Link className="rf-btn" href="/services">← Back to Services</Link>
           </div>
         </div>
@@ -167,11 +167,11 @@ export default function RegisterClient() {
 
       <div className="rf-wrap">
         {loading ? (
-          <div className="rf-card rf-center"><span className="rf-spin" /> Service load ho rahi hai…</div>
+          <div className="rf-card rf-center"><span className="rf-spin" /> Loading service…</div>
         ) : loadErr || !service ? (
           <div className="rf-card rf-center">
-            <p className="rf-err">{loadErr || "Service nahi mili."}</p>
-            <Link className="rf-btn" href="/services">← Services pe wapas jao</Link>
+            <p className="rf-err">{loadErr || "Service not found."}</p>
+            <Link className="rf-btn" href="/services">← Back to Services</Link>
           </div>
         ) : (
           <>
@@ -181,7 +181,7 @@ export default function RegisterClient() {
                 <h2 className="rf-h">Service Details</h2>
                 <span className="rf-total-top">{indicative ? `${inr(indicative)} onwards` : "Price on request"}</span>
               </div>
-              <p className="rf-sub">{service.desc || "Neeche apni requirement bhariye — team scope ke hisaab se final quote bhejegi."}</p>
+              <p className="rf-sub">{service.desc || "Fill in your requirement below — our team will send a final quote based on the scope."}</p>
               <div className="rf-grid2">
                 <div className="rf-f">
                   <label>Service <i>*</i></label>
@@ -209,7 +209,7 @@ export default function RegisterClient() {
                 <div className="rf-f">
                   <label>Preferred Start Date</label>
                   <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-                  <small>{service.nextDate ? `Next available slot: ${service.nextDate}` : "Koi fixed slot nahi — apni pasand ki date choose karo."}</small>
+                  <small>{service.nextDate ? `Next available slot: ${service.nextDate}` : "No fixed slot — choose your preferred date."}</small>
                 </div>
               </div>
             </section>
@@ -252,8 +252,8 @@ export default function RegisterClient() {
                     <option value="">Select budget range</option>
                     {BUDGETS.map((b) => <option key={b} value={b}>{b}</option>)}
                   </select>
-                  <small>Isse hum aapke budget ke hisaab se sahi package suggest kar paate hain.</small></div>
-                <div className="rf-f"><label>Kab tak chahiye?</label>
+                  <small>This helps us suggest the right package for your budget.</small></div>
+                <div className="rf-f"><label>When do you need it?</label>
                   <select value={timeline} onChange={(e) => setTimeline(e.target.value)}>
                     <option value="">Select timeline</option>
                     {TIMELINES.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -262,7 +262,7 @@ export default function RegisterClient() {
               <div className="rf-f rf-f-full">
                 <label>Requirement Details <i>*</i></label>
                 <textarea rows={5} value={requirement} onChange={(e) => setRequirement(e.target.value)}
-                  placeholder="Kya banwana hai, kaunse features chahiye, koi reference website / channel ho to link — jitna detail me likhenge, quote utna accurate aayega." />
+                  placeholder="What you need built, which features, and any reference website / channel links — the more detail you share, the more accurate the quote." />
               </div>
             </section>
 
@@ -286,7 +286,7 @@ export default function RegisterClient() {
                 {busy ? <><span className="rf-spin rf-spin-sm" /> Submitting…</> : "Submit Inquiry"}
               </button>
             </div>
-            <p className="rf-foot-note">Service selected. Zaroori details bharke Submit dabao — koi payment abhi nahi.</p>
+            <p className="rf-foot-note">Service selected. Fill in the required details and click Submit — no payment needed now.</p>
           </>
         )}
       </div>

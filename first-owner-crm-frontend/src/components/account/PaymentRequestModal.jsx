@@ -46,20 +46,20 @@ const buildMessage = ({ customer, service, total, received, ask, dueDate, bank, 
   return [
     `Namaste ${customer || 'Sir/Madam'} 🙏`,
     '',
-    `*First Owner Media* ki taraf se payment reminder${service ? ` — ${service}` : ''}.`,
+    `Payment reminder from *First Owner Media*${service ? ` — ${service}` : ''}.`,
     '',
-    '*Hisaab*',
+    '*Summary*',
     `Total deal   : ${money(total)}`,
-    `Ab tak mila  : ${money(received)}`,
-    `*Baaki dena  : ${money(ask)}*`,
+    `Received     : ${money(received)}`,
+    `*Balance due : ${money(ask)}*`,
     dueDate ? `Last date    : ${niceDate(dueDate)}` : '',
-    bankBlock.length ? ['', '*Payment kahan bhejein*', ...bankBlock].join('\n') : '',
+    bankBlock.length ? ['', '*Payment details*', ...bankBlock].join('\n') : '',
     '',
-    'UPI se dena ho to QR bhi bheja hai — scan karke pay kar dijiye.',
+    'For UPI, a QR code is attached — scan to pay.',
     note ? `\n${note}` : '',
     '',
-    'Payment ke baad screenshot bhej dijiye — receipt turant bhej denge.',
-    'Dhanyavaad,',
+    'Please share a screenshot after payment — we will send the receipt right away.',
+    'Thank you,',
     '*First Owner Media*',
   ].filter((l) => l !== '').join('\n')
 }
@@ -177,12 +177,12 @@ export default function PaymentRequestModal({ open, row, onClose }) {
       note,
       paymentQr: qr,
     })
-    if (!ok) toast('Popup block ho gaya — is site ke liye popup allow karo', 'error')
+    if (!ok) toast('Popup blocked — please allow popups for this site', 'error')
   }
 
   const copy = async () => {
-    try { await navigator.clipboard.writeText(text); toast('Message copy ho gaya', 'success') }
-    catch { toast('Copy nahi hua, message select karke copy karo', 'warn') }
+    try { await navigator.clipboard.writeText(text); toast('Message copied', 'success') }
+    catch { toast('Copy failed — select the message and copy manually', 'warn') }
   }
 
   const AmtChip = ({ label, value }) => (
@@ -219,7 +219,7 @@ export default function PaymentRequestModal({ open, row, onClose }) {
                   Payment Request — {row.customer}
                 </h3>
                 <p className="text-[12px] font-medium text-slate-400">
-                  Baaki {money(pending)} · {row.service || 'Service'} · {row.receiptNo}
+                  Pending {money(pending)} · {row.service || 'Service'} · {row.receiptNo}
                 </p>
               </div>
               <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-xl bg-white/80 text-slate-500 shadow-sm transition hover:bg-white">
@@ -231,7 +231,7 @@ export default function PaymentRequestModal({ open, row, onClose }) {
               {/* Left — kitna, kab, kis number par */}
               <div className="space-y-3">
                 <div>
-                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Kitna Payment Lena Hai</p>
+                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Amount to Request</p>
                   <div className="mb-2 flex flex-wrap gap-2">
                     <AmtChip label={`Full ${money(pending)}`} value={pending} />
                     <AmtChip label={`Half ${money(half)}`} value={half} />
@@ -270,7 +270,7 @@ export default function PaymentRequestModal({ open, row, onClose }) {
                         value={bankId} onChange={(e) => setBankId(e.target.value)}
                         className="max-w-[150px] rounded-lg bg-white/80 px-2 py-1 text-[11.5px] font-bold text-slate-600 outline-none"
                       >
-                        <option value="">Saved account chuno</option>
+                        <option value="">Choose saved account</option>
                         {banks.map((b) => (
                           <option key={b.id} value={b.id}>{b.bankName} · {b.accountNo}</option>
                         ))}
@@ -286,15 +286,15 @@ export default function PaymentRequestModal({ open, row, onClose }) {
                     <BankField label="UPI ID (optional)" value={bank.upiId} onChange={setBankKey('upiId')} full />
                   </div>
                   <p className="mt-2 text-[11px] font-medium text-slate-400">
-                    Ye details yahin yaad rah jaati hain — agli baar apne aap bhar jayengi.
+                    These details are saved and will auto-fill next time.
                   </p>
                 </div>
 
                 <div>
-                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Apna Note (optional)</p>
+                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Your Note (optional)</p>
                   <input
                     value={note} onChange={(e) => { setNote(e.target.value); setEdited(false) }}
-                    placeholder="Jaise: Kal tak kar dijiye, kaam start karna hai"
+                    placeholder="e.g. Please pay by tomorrow so we can start work"
                     className="w-full rounded-xl bg-white/80 px-3 py-2.5 text-[13px] font-semibold text-slate-700 outline-none"
                   />
                 </div>
@@ -302,11 +302,11 @@ export default function PaymentRequestModal({ open, row, onClose }) {
                 <div className="rounded-2xl bg-white/70 p-3 text-center">
                   <img src={qr} alt="Scan & Pay" className="mx-auto h-36 w-36 rounded-xl object-contain" />
                   <p className="mt-1 text-[11.5px] font-bold text-slate-500">
-                    Scan &amp; Pay QR {qr !== PAYMENT_QR && '(apna)'}
+                    Scan &amp; Pay QR {qr !== PAYMENT_QR && '(custom)'}
                   </p>
                   <div className="mt-2 flex flex-wrap justify-center gap-2">
                     <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[11.5px] font-bold text-slate-600 shadow-sm transition hover:brightness-105">
-                      <ImagePlus size={13} /> Dusra QR daalo
+                      <ImagePlus size={13} /> Upload another QR
                       <input type="file" accept="image/*" className="hidden" onChange={pickQr} />
                     </label>
                     {qr !== PAYMENT_QR && (
@@ -314,7 +314,7 @@ export default function PaymentRequestModal({ open, row, onClose }) {
                         onClick={() => setQr(PAYMENT_QR)}
                         className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[11.5px] font-bold text-rose-500 shadow-sm transition hover:brightness-105"
                       >
-                        <X size={13} /> Hatao
+                        <X size={13} /> Remove
                       </button>
                     )}
                     <a
@@ -330,7 +330,7 @@ export default function PaymentRequestModal({ open, row, onClose }) {
               {/* Right — jo message jayega */}
               <div className="flex min-h-[320px] flex-col">
                 <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                  Message (apne aap bana hai — badal bhi sakte ho)
+                  Message (auto-generated — you can edit it)
                 </p>
                 <textarea
                   value={text}
@@ -342,7 +342,7 @@ export default function PaymentRequestModal({ open, row, onClose }) {
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/50 px-5 py-4">
               <button onClick={makePdf} className="inline-flex items-center gap-1.5 rounded-xl bg-white/80 px-4 py-2 text-[12.5px] font-bold text-slate-600 shadow-sm transition hover:bg-white">
-                <FileText size={14} /> PDF Banao
+                <FileText size={14} /> Create PDF
               </button>
               <button onClick={copy} className="inline-flex items-center gap-1.5 rounded-xl bg-white/80 px-4 py-2 text-[12.5px] font-bold text-slate-600 shadow-sm transition hover:bg-white">
                 <Copy size={14} /> Copy
@@ -352,7 +352,7 @@ export default function PaymentRequestModal({ open, row, onClose }) {
                 disabled={digits(mobile).length < 10}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2 text-[12.5px] font-bold text-white shadow-sm transition disabled:opacity-40 hover:brightness-110"
               >
-                <Send size={14} /> WhatsApp Bhejo
+                <Send size={14} /> Send WhatsApp
               </button>
             </div>
           </motion.div>

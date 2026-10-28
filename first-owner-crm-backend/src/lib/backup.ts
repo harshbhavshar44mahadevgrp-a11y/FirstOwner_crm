@@ -140,11 +140,11 @@ export function readBackupRaw(name: string): string | null {
 // manta hai, isliye koi bahar ki file data me nahi ghus sakti.
 export function restoreBackup(name: string) {
   const raw = readBackupRaw(name);
-  if (!raw) throw new Error("Backup file nahi mili");
+  if (!raw) throw new Error("Backup file not found");
   let data: any;
-  try { data = JSON.parse(raw); } catch { throw new Error("Backup file corrupt hai"); }
+  try { data = JSON.parse(raw); } catch { throw new Error("Backup file is corrupt"); }
   const collections = data?.collections;
-  if (!collections || typeof collections !== "object") throw new Error("Backup format galat hai");
+  if (!collections || typeof collections !== "object") throw new Error("Invalid backup format");
 
   ensureDir();
   const safetyName = `backup-prerestore-${Date.now()}.json`;

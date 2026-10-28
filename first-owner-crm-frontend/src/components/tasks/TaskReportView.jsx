@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// TaskReportView.jsx — "Shaam ki Submissions" report  [NEW]
+// TaskReportView.jsx — "Evening Submissions" report  [NEW]
 //
 // Sirf Admin / Super-Admin ke liye. Ye wahi jagah hai jahan roz shaam ko poori
 // team ka submit kiya hua kaam ek saath dikhta hai:
@@ -32,20 +32,20 @@ const GRID = 'grid-cols-[1.1fr_0.7fr_1.5fr_0.75fr_0.6fr_0.8fr_0.9fr]'
 
 const REVIEW_FIELDS = [
   { key: 'review', label: 'Decision', type: 'select', options: ['Approved', 'Rework', 'Pending'] },
-  { key: 'reviewNote', label: 'Note (employee ko dikhega)', type: 'textarea', full: true,
-    placeholder: 'Kya theek hai / kya dobara karna hai…' },
+  { key: 'reviewNote', label: 'Note (visible to employee)', type: 'textarea', full: true,
+    placeholder: 'What is good / what needs redoing…' },
 ]
 
 const EXPORT_COLS = [
   { key: 'assignedTo', label: 'Employee' },
   { key: 'date', label: 'Date' },
-  { key: 'title', label: 'Kaam' },
+  { key: 'title', label: 'Task' },
   { key: 'priority', label: 'Priority' },
   { key: 'dueTime', label: 'Due Time' },
   { key: 'submittedTime', label: 'Submitted At' },
   { key: 'lateText', label: 'On Time / Late' },
   { key: 'hoursSpent', label: 'Hours' },
-  { key: 'workDone', label: 'Kya Kaam Kiya' },
+  { key: 'workDone', label: 'Work Done' },
   { key: 'blockers', label: 'Blockers' },
   { key: 'review', label: 'Review' },
   { key: 'reviewNote', label: 'Review Note' },
@@ -102,7 +102,7 @@ export default function TaskReportView() {
       icon: BadgeCheck, grad: 'from-emerald-500 to-teal-500', glow: 'rgba(53,148,99,0.32)' },
     { id: 'late',   label: 'Late', value: stats.late,
       icon: Clock, grad: 'from-amber-500 to-orange-500', glow: 'rgba(179,154,99,0.32)' },
-    { id: 'hours',  label: 'Total Ghante', value: stats.hours, decimals: stats.hours % 1 ? 1 : 0,
+    { id: 'hours',  label: 'Total Hours', value: stats.hours, decimals: stats.hours % 1 ? 1 : 0,
       icon: Timer, grad: 'from-sky-500 to-blue-500', glow: 'rgba(56,189,248,0.32)' },
   ]
 
@@ -121,20 +121,20 @@ export default function TaskReportView() {
         reviewedAt: new Date().toISOString(),
       })
       setReviewRow(null)
-      toast('Review save ho gaya', 'success')
+      toast('Review saved', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
   const openView = (r) => setDetail({
     title: r.title,
-    subtitle: `${r.assignedTo} • ${r.date} • ${r.submittedTime || '—'} pe submit (${r.lateText})`,
+    subtitle: `${r.assignedTo} • ${r.date} • submitted ${r.submittedTime || '—'} (${r.lateText})`,
     name: r.assignedTo,
     items: [
-      { label: 'Kya Kaam Kiya', value: r.workDone || '—', full: true },
+      { label: 'Work Done', value: r.workDone || '—', full: true },
       { label: 'Ghante Lagaye', value: r.hoursSpent ? `${r.hoursSpent} h` : '—' },
       { label: 'Andaza Tha', value: r.estHours ? `${r.estHours} h` : '—' },
       { label: 'Blockers', value: r.blockers || '—', full: true },
-      { label: 'Kaam ki Details', value: r.details || '—', full: true },
+      { label: 'Task Details', value: r.details || '—', full: true },
       { label: 'Due Time', value: timeLabel(r.dueTime) },
       { label: 'Priority', value: r.priority },
       { label: 'Review', value: r.review },
@@ -152,7 +152,7 @@ export default function TaskReportView() {
           <span className="tnum text-[12px] font-semibold">{r.date}</span>
         </span>
       ) },
-    { key: 'workDone', label: 'Kaam & Kya Kiya', render: (r) => (
+    { key: 'workDone', label: 'Task & Work Done', render: (r) => (
         <div className="min-w-0">
           <p className="truncate text-[13px] font-bold text-slate-800" title={r.title}>{r.title}</p>
           <span className="flex items-center gap-1 truncate text-[11px] font-medium text-slate-500" title={r.workDone}>
@@ -191,11 +191,11 @@ export default function TaskReportView() {
           <CalendarDays size={17} className="text-brand-500" />
           <input type="date" value={from} onChange={(e) => setFrom(e.target.value)}
             className="field rounded-xl px-3 py-2 text-[13px] font-bold text-slate-700 focus:outline-none" />
-          <span className="text-[12px] font-bold text-slate-400">se</span>
+          <span className="text-[12px] font-bold text-slate-400">to</span>
           <input type="date" value={to} onChange={(e) => setTo(e.target.value)}
             className="field rounded-xl px-3 py-2 text-[13px] font-bold text-slate-700 focus:outline-none" />
           <button onClick={() => { setFrom(todayISO()); setTo(todayISO()) }}
-            className="glass rounded-xl px-3 py-2 text-[12px] font-bold text-brand-600">Sirf Aaj</button>
+            className="glass rounded-xl px-3 py-2 text-[12px] font-bold text-brand-600">Today Only</button>
           <button onClick={() => { setFrom(daysAgo(6)); setTo(todayISO()) }}
             className="glass rounded-xl px-3 py-2 text-[12px] font-bold text-brand-600">7 Din</button>
         </div>
@@ -204,7 +204,7 @@ export default function TaskReportView() {
           <div className="min-w-[190px]">
             <Select
               value={emp} onChange={(e) => setEmp(e.target.value)} ariaLabel="Employee filter"
-              options={[{ value: '', label: 'Saare log' }, ...targets.map((u) => ({ value: u.name, label: u.name }))]}
+              options={[{ value: '', label: 'Everyone' }, ...targets.map((u) => ({ value: u.name, label: u.name }))]}
               className="field rounded-xl px-3 py-2 text-[13px] font-bold text-slate-700"
             />
           </div>
@@ -219,21 +219,21 @@ export default function TaskReportView() {
       </motion.div>
 
       <Toolbar
-        title="Shaam ki Submissions"
+        title="Evening Submissions"
         search={search}
         setSearch={setSearch}
-        placeholder="Employee, kaam ya detail dhoondo…"
+        placeholder="Search employee, task or detail…"
         addLabel="⬇ Export CSV"
         onAdd={() => exportCSV(`daily-work-submissions-${from}_to_${to}`, rows, EXPORT_COLS)}
-        note="Jo bhi kaam submit hota hai wo yahan turant aa jaata hai — Admin aur Super-Admin dono ko. Bell 🔔 pe bhi notification jaati hai. Yahan se seedha Approve ya Rework kar sakte ho; note employee ko uske page pe dikh jayega."
+        note="Every submission appears here instantly for Admin and Super-Admin, with a bell 🔔 notification. Approve or send for Rework from here; your note is shown on the employee's page."
       />
 
       <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1300}
-        emptyText={loading ? 'Load ho raha hai…' : 'Is range me koi submission nahi mili'} />
+        emptyText={loading ? 'Loading…' : 'No submissions in this range'} />
 
       <FormModal
         open={!!reviewRow}
-        title="Kaam Review Karo"
+        title="Review Task"
         subtitle={reviewRow ? `${reviewRow.assignedTo} • ${reviewRow.title} • ${reviewRow.date}` : ''}
         fields={REVIEW_FIELDS}
         initial={reviewRow ? { review: reviewRow.review, reviewNote: reviewRow.reviewNote || '' } : {}}

@@ -44,7 +44,7 @@ function AddVoucherModal({ onClose, onSave }) {
           </div>
           <div>
             <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Description</label>
-            <input type="text" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Kya kharcha kiya?" className="w-full rounded-xl bg-white/50 px-4 py-2.5 text-[13px] font-bold text-slate-700 outline-none focus:ring-2 focus:ring-violet-500/50" />
+            <input type="text" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="What was the expense?" className="w-full rounded-xl bg-white/50 px-4 py-2.5 text-[13px] font-bold text-slate-700 outline-none focus:ring-2 focus:ring-violet-500/50" />
           </div>
           <div>
             <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Amount (₹)</label>
@@ -135,7 +135,7 @@ export default function OwnerVouchers() {
           }
         }
         if (added > 0) toast(`${added} vouchers imported successfully!`, 'success')
-        else toast('File me koi valid rows nahi mili', 'warn')
+        else toast('No valid rows found in file', 'warn')
       } catch (err) {
         toast('Error reading CSV', 'error')
       }
@@ -145,7 +145,7 @@ export default function OwnerVouchers() {
   }
 
   const handleDelete = async (id) => {
-    if (await confirm({ title: 'Delete Expense?', message: 'Kya aap is expense ko hamesha ke liye delete karna chahte hain?', confirmLabel: 'Delete' })) {
+    if (await confirm({ title: 'Delete Expense?', message: 'Permanently delete this expense?', confirmLabel: 'Delete' })) {
       remove(id)
       toast('Expense deleted', 'success')
     }
@@ -260,7 +260,7 @@ export default function OwnerVouchers() {
                   <tr>
                     <td colSpan={5} className="py-16 text-center text-slate-500">
                       <FileText size={40} className="mx-auto mb-3 text-slate-300" />
-                      <p className="font-bold">Koi expense nahi mila</p>
+                      <p className="font-bold">No expenses found</p>
                     </td>
                   </tr>
                 )}

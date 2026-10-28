@@ -46,7 +46,7 @@ export default function MediaLibrary({
     try {
       setItems(await listMedia())
     } catch (e) {
-      toast(e.message || 'Media load nahi hui', 'error')
+      toast(e.message || 'Could not load media', 'error')
     } finally {
       setLoading(false)
     }
@@ -82,12 +82,12 @@ export default function MediaLibrary({
       })
       // Naya media list ke upar — server bhi newest-first hi bhejta hai.
       setItems((s) => [...media, ...s])
-      if (media.length) toast(`${media.length} file server par upload ho gayi ✅`, 'success')
+      if (media.length) toast(`${media.length} file(s) uploaded to server ✅`, 'success')
       errors?.forEach((err) => toast(err, 'warn'))
       // Ek hi file thi to seedha use select kar do — ek click bachta hai.
       if (media.length === 1 && (accept === 'all' || media[0].kind === accept)) onSelect?.(media[0])
     } catch (e) {
-      toast(e.message || 'Upload fail ho gaya', 'error')
+      toast(e.message || 'Upload failed', 'error')
     } finally {
       setProgress(null)
       if (fileRef.current) fileRef.current.value = ''
@@ -95,14 +95,14 @@ export default function MediaLibrary({
   }
 
   const doDelete = async (m) => {
-    if (!window.confirm(`"${m.name}" server se permanently delete kar dein?`)) return
+    if (!window.confirm(`Permanently delete "${m.name}" from the server?`)) return
     setBusyId(m.id)
     try {
       await deleteMedia(m.id)
       setItems((s) => s.filter((x) => x.id !== m.id))
-      toast('Media delete ho gaya', 'success')
+      toast('Media deleted', 'success')
     } catch (e) {
-      toast(e.message || 'Delete nahi hua', 'error')
+      toast(e.message || 'Could not delete', 'error')
     } finally {
       setBusyId('')
     }
@@ -137,7 +137,7 @@ export default function MediaLibrary({
                 <div>
                   <h3 className="text-[15px] font-extrabold tracking-tight text-slate-100">Media Library</h3>
                   <p className="text-[11.5px] font-medium text-slate-400">
-                    Server par rakhi photos &amp; videos — har machine par same
+                    Photos &amp; videos stored on the server — same on every device
                   </p>
                 </div>
               </div>
@@ -172,7 +172,7 @@ export default function MediaLibrary({
 
               <div className="field flex min-w-[180px] flex-1 items-center gap-2 rounded-xl px-3 py-2">
                 <Search size={14} className="shrink-0 text-slate-500" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="File ka naam dhoondo…"
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by file name…"
                   className="w-full bg-transparent text-[12.5px] font-semibold text-slate-100 placeholder:text-slate-500 focus:outline-none" />
               </div>
 
@@ -201,7 +201,7 @@ export default function MediaLibrary({
               {dragging && (
                 <div className="pointer-events-none absolute inset-3 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-[#1877F2] bg-[#1877F2]/10 backdrop-blur-sm">
                   <p className="flex items-center gap-2 text-[14px] font-extrabold text-[#1877F2]">
-                    <UploadCloud size={20} /> Files yahan chhod do
+                    <UploadCloud size={20} /> Drop files here
                   </p>
                 </div>
               )}
@@ -217,13 +217,13 @@ export default function MediaLibrary({
                   className="grid w-full place-items-center rounded-2xl border-2 border-dashed border-slate-700 py-14 transition-colors hover:border-[#1877F2] hover:bg-[#1877F2]/5">
                   <UploadCloud size={30} className="text-slate-600" />
                   <p className="mt-3 text-[13.5px] font-extrabold text-slate-300">
-                    {items.length ? 'Is filter me kuch nahi mila' : 'Abhi library khaali hai'}
+                    {items.length ? 'Nothing matches this filter' : 'Library is empty'}
                   </p>
                   <p className="mt-1 text-[11.5px] font-medium text-slate-500">
-                    Photos ya videos yahan drag karo, ya click karke choose karo
+                    Drag photos or videos here, or click to choose
                   </p>
                   <p className="mt-2 text-[10.5px] font-semibold text-slate-600">
-                    JPG · PNG · WEBP · GIF · AVIF (15 MB tak) · MP4 · MOV · WEBM (200 MB tak)
+                    JPG · PNG · WEBP · GIF · AVIF (up to 15 MB) · MP4 · MOV · WEBM (up to 200 MB)
                   </p>
                 </button>
               ) : (
@@ -262,7 +262,7 @@ export default function MediaLibrary({
                         </button>
 
                         <button onClick={() => doDelete(m)} disabled={busyId === m.id}
-                          title="Server se delete karo"
+                          title="Delete from server"
                           className="absolute left-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-lg bg-slate-900/80 text-rose-300 opacity-0 backdrop-blur transition-opacity hover:bg-rose-500 hover:text-white group-hover:opacity-100">
                           {busyId === m.id ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                         </button>
@@ -280,7 +280,7 @@ export default function MediaLibrary({
               </p>
               <button onClick={onClose}
                 className="glass rounded-2xl px-5 py-2 text-[12.5px] font-bold text-slate-300 transition-colors hover:text-slate-100">
-                Band karo
+                Close
               </button>
             </div>
           </motion.div>

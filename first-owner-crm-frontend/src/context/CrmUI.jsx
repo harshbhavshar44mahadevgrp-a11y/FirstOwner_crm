@@ -45,9 +45,9 @@ export function CrmUIProvider({ children }) {
   const runExport = useCallback(() => {
     if (exporterRef.current) {
       const ok = exporterRef.current()
-      toast(ok === false ? 'Export ke liye koi data nahi' : 'CSV download ho gaya', ok === false ? 'warn' : 'success')
+      toast(ok === false ? 'No data to export' : 'CSV downloaded', ok === false ? 'warn' : 'success')
     } else {
-      toast('Is page par CSV export available nahi hai', 'info')
+      toast('CSV export is not available on this page', 'info')
     }
   }, [toast])
 

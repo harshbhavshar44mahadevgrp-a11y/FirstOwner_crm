@@ -55,30 +55,30 @@ export default function BackupPanel() {
     try {
       const d = await apiBackupNow()
       setBackups(d.backups || [])
-      toast(`Backup ban gaya — ${d.backup?.rowCount ?? ''} rows, ${d.backup?.collections ?? ''} sections`, 'success')
+      toast(`Backup created — ${d.backup?.rowCount ?? ''} rows, ${d.backup?.collections ?? ''} sections`, 'success')
     } catch (e) { toast(e.message, 'error') }
     setBusy('')
   }
 
   const download = async (name) => {
     setBusy(name)
-    try { await apiDownloadBackup(name); toast('Download shuru ho gaya', 'success') }
+    try { await apiDownloadBackup(name); toast('Download started', 'success') }
     catch (e) { toast(e.message, 'error') }
     setBusy('')
   }
 
   const restore = async (name) => {
     const sure = window.confirm(
-      `${name} se data RESTORE karna hai?\n\n` +
-      `• Abhi ka poora data pehle ek safety backup me save hoga\n` +
-      `• Phir is backup ka data wapas aa jayega\n\n` +
-      `Pakka aage badhna hai?`
+      `Restore data from ${name}?\n\n` +
+      `• All current data will first be saved to a safety backup\n` +
+      `• Then this backup's data will be restored\n\n` +
+      `Continue?`
     )
     if (!sure) return
     setBusy(name)
     try {
       const d = await apiRestoreBackup(name)
-      toast(`Restore ho gaya — ${d.restored} sections (${d.rows} rows). Page reload ho raha hai…`, 'success')
+      toast(`Restore complete — ${d.restored} sections (${d.rows} rows). Reloading page…`, 'success')
       setTimeout(() => window.location.reload(), 1200)
     } catch (e) { toast(e.message, 'error'); setBusy('') }
   }
@@ -100,7 +100,7 @@ export default function BackupPanel() {
             <h3 className="text-[15px] font-extrabold tracking-tight text-slate-800">Data Backups</h3>
             <p className="flex items-center gap-1 text-[12px] font-medium text-slate-500">
               <ShieldCheck size={12} className="text-emerald-500" />
-              Har din ka pehla use hote hi automatic backup — last 30 din safe rehte hain
+              Automatic backup on first use each day — last 30 days are kept
             </p>
           </div>
         </div>
@@ -112,7 +112,7 @@ export default function BackupPanel() {
           <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.95 }} onClick={backupNow} disabled={busy === 'now'}
             className="shine flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2.5 text-[13px] font-bold text-white shadow-lg disabled:opacity-60"
             style={{ boxShadow: '0 10px 26px rgba(53,148,99,0.35)' }}>
-            <HardDriveDownload size={15} /> {busy === 'now' ? 'Ban raha hai…' : 'Backup Now'}
+            <HardDriveDownload size={15} /> {busy === 'now' ? 'Creating…' : 'Backup Now'}
           </motion.button>
         </div>
       </div>
@@ -120,10 +120,10 @@ export default function BackupPanel() {
       {/* List */}
       <div className="scroll-area max-h-[340px] overflow-y-auto p-2.5">
         {loading && backups.length === 0 ? (
-          <p className="px-3 py-6 text-center text-[13px] font-medium text-slate-400">Backups load ho rahe hain…</p>
+          <p className="px-3 py-6 text-center text-[13px] font-medium text-slate-400">Loading backups…</p>
         ) : backups.length === 0 ? (
           <p className="px-3 py-6 text-center text-[13px] font-medium text-slate-400">
-            Abhi koi backup nahi — "Backup Now" dabao ya kal ka auto-backup ban jayega.
+            No backups yet — click "Backup Now" or wait for tomorrow's auto-backup.
           </p>
         ) : (
           <div className="space-y-1.5">

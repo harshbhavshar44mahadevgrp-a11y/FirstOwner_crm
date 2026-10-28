@@ -326,18 +326,18 @@ export async function GET(req: NextRequest) {
         if (lastErr) return withCors(req, bad(lastErr));
         // Kuch nahi mila — kyun, ye insights ke action types se batao. Messaging
         // leads (WhatsApp/Messenger) form leads nahi hote, wo API se aate hi nahi.
-        let why = "Is campaign ka koi Instant Form lead nahi mila.";
+        let why = "No Instant Form leads found for this campaign.";
         try {
           const ins = await graph(`/${campaign}/insights`, token, { fields: "actions", date_preset: "maximum" });
           const actions = ((ins.data || [])[0]?.actions || []) as any[];
           const msg = actions.find((a) => String(a.action_type).includes("lead_grouped"));
           const form = actions.find((a) => a.action_type === "lead");
           if (msg && !form) {
-            why = `Is campaign ke ${msg.value} leads WhatsApp/Messenger chat wale hain, Instant Form ke nahi — Meta inhe API se nahi deta. Ye aapko Meta Inbox / WhatsApp me hi milenge.`;
+            why = `This campaign's ${msg.value} leads are WhatsApp/Messenger chats, not Instant Form leads — Meta does not provide them via API. You will find them in Meta Inbox / WhatsApp.`;
           } else if (!msg && !form) {
-            why = "Meta ke hisaab se is campaign ka abhi ek bhi lead nahi hai.";
+            why = "According to Meta, this campaign has no leads yet.";
           } else if (formInfo.length && formInfo.every((f) => f.endsWith(":0"))) {
-            why = "Is page ke saare lead forms khaali hain (Meta 90 din se purane leads API se hata deta hai).";
+            why = "All lead forms on this page are empty (Meta removes leads older than 90 days from the API).";
           }
         } catch { /* insights na mile to general message hi sahi */ }
         return withCors(req, NextResponse.json({ ok: true, connected: true, leads: [], note: why }));
@@ -401,7 +401,7 @@ export async function POST(req: NextRequest) {
   if (op === "verify") {
     const incoming = body.accessToken ? String(body.accessToken).trim() : "";
     const token = incoming || decrypt(acc.tokenEnc);
-    if (!token && !acc.tokenEnc) return withCors(req, bad("Pehle Access Token daalo"));
+    if (!token && !acc.tokenEnc) return withCors(req, bad("Please enter the Access Token first"));
     try {
       if (token) {
         const me = await graph("/me", token, { fields: "id,name" }).catch(() => null);

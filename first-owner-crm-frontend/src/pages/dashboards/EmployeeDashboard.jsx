@@ -40,7 +40,7 @@ export default function EmployeeDashboard({ onNavigate }) {
         roleId="employee"
         loading={d.loading}
         onReload={d.reload}
-        subtitle={`Sirf aapka data · ${d.rangeLabel || 'This Month'} · Leads, calls aur attendance aapke naam par.`}
+        subtitle={`Your data only · ${d.rangeLabel || 'This Month'} · Your leads, calls and attendance.`}
       />
 
       {d.error && (

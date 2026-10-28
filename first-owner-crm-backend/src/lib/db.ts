@@ -183,7 +183,7 @@ export async function writeAllAsync(col: string, rows: any[]): Promise<void> {
     // Cloud padha hi nahi gaya — blind overwrite karke saari purani rows
     // udane se accha hai saaf fail karna. Caller ko error milega, user ko
     // "save nahi hua" dikhega, aur data waisa hi bacha rahega.
-    throw new Error(`db: ${col} cloud se padh nahi paaye — save roka gaya (data safe hai)`);
+    throw new Error(`db: ${col} could not read from cloud — save blocked (data is safe)`);
   }
 
   const merged = mergeOntoCloud(col, rows, cloudNow);
@@ -196,7 +196,7 @@ export async function writeAllAsync(col: string, rows: any[]): Promise<void> {
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`db: ${col} cloud par save fail — HTTP ${res.status} ${body.slice(0, 160)}`);
+    throw new Error(`db: ${col} cloud save failed — HTTP ${res.status} ${body.slice(0, 160)}`);
   }
 
   MEMORY_CACHE[col] = merged;

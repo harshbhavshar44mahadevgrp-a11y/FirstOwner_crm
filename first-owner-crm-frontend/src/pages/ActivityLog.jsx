@@ -181,7 +181,7 @@ export default function ActivityLog() {
 
   const handleExport = () => {
     const ok = exportCSV('activity-log', filtered, EXPORT_COLS)
-    toast(ok === false ? 'Export ke liye koi data nahi' : 'CSV download ho gaya', ok === false ? 'warn' : 'success')
+    toast(ok === false ? 'No data to export' : 'CSV downloaded', ok === false ? 'warn' : 'success')
   }
 
   useEffect(() => {

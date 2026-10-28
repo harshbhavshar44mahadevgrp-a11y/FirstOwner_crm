@@ -3,7 +3,7 @@
 //
 // Sirf Admin / Super-Admin ke liye.
 //
-//   • "+ Naya Kaam Assign" — ek hi kaam ek saath kai employee/admin ko.
+//   • "+ Assign New Task" — ek hi kaam ek saath kai employee/admin ko.
 //   • Date badal kar us din ka poora board dikhta hai — kisne kya submit kiya,
 //     kaun late tha, kiska abhi baaki hai.
 //   • Har employee ki ek chip: "Rahul 2/4" (kitna submit hua).
@@ -40,15 +40,15 @@ const GRID = 'grid-cols-[1.1fr_1.5fr_0.7fr_0.6fr_0.8fr_0.8fr_0.7fr_0.9fr]'
 /* Admin ka review form */
 const REVIEW_FIELDS = [
   { key: 'review', label: 'Decision', type: 'select', options: ['Approved', 'Rework', 'Pending'] },
-  { key: 'reviewNote', label: 'Note (employee ko dikhega)', type: 'textarea', full: true,
-    placeholder: 'Kya theek hai / kya dobara karna hai…' },
+  { key: 'reviewNote', label: 'Note (visible to employee)', type: 'textarea', full: true,
+    placeholder: 'What is good / what needs redoing…' },
 ]
 
 const EXPORT_COLS = [
   { key: 'assignedTo', label: 'Employee' },
   { key: 'date', label: 'Date' },
-  { key: 'title', label: 'Kaam' },
-  { key: 'taskType', label: 'Kaam ka Type' },
+  { key: 'title', label: 'Task' },
+  { key: 'taskType', label: 'Task Type' },
   { key: 'points', label: 'Point' },
   { key: 'priority', label: 'Priority' },
   { key: 'dueTime', label: 'Due Time' },
@@ -57,7 +57,7 @@ const EXPORT_COLS = [
   { key: 'submittedTime', label: 'Submitted At' },
   { key: 'lateText', label: 'On Time / Late' },
   { key: 'hoursSpent', label: 'Hours' },
-  { key: 'workDone', label: 'Kya Kiya' },
+  { key: 'workDone', label: 'Work Done' },
   { key: 'blockers', label: 'Blockers' },
   { key: 'review', label: 'Review' },
   { key: 'reviewNote', label: 'Review Note' },
@@ -96,15 +96,15 @@ export default function TeamTasksView() {
 
   const stats = useMemo(() => taskStats(dayRows), [dayRows])
   const cards = [
-    { id: 'total',   label: 'Assign Kiya (is din)', value: stats.total,
+    { id: 'total',   label: 'Assigned (this day)', value: stats.total,
       icon: ListTodo, grad: 'from-indigo-500 to-violet-500', glow: 'rgba(61,128,85,0.32)' },
-    { id: 'done',    label: 'Submit Ho Gaya', value: stats.submitted,
+    { id: 'done',    label: 'Submitted', value: stats.submitted,
       icon: CheckCircle2, grad: 'from-emerald-500 to-teal-500', glow: 'rgba(53,148,99,0.32)' },
-    { id: 'pending', label: 'Abhi Baaki', value: stats.pending,
+    { id: 'pending', label: 'Pending', value: stats.pending,
       icon: Clock, grad: 'from-amber-500 to-orange-500', glow: 'rgba(179,154,99,0.32)' },
     { id: 'review',  label: 'Review Pending', value: stats.reviewPending,
       icon: AlertTriangle, grad: 'from-rose-500 to-pink-500', glow: 'rgba(244,63,94,0.32)' },
-    { id: 'points',  label: 'Point (mile / diye)', value: `${stats.pointsEarned}/${stats.points}`,
+    { id: 'points',  label: 'Points (earned / given)', value: `${stats.pointsEarned}/${stats.points}`,
       icon: Award, grad: 'from-amber-500 to-orange-500', glow: 'rgba(179,154,99,0.32)' },
   ]
 
@@ -173,7 +173,7 @@ export default function TeamTasksView() {
 
     // Edit — sirf ek row badalti hai
     if (assign?.mode === 'edit') {
-      if (!sharedTitle) return toast('Kaam ka title likho', 'error')
+      if (!sharedTitle) return toast('Enter a task title', 'error')
       try {
         await update(assign.initial.id, {
           title: sharedTitle,
@@ -187,7 +187,7 @@ export default function TeamTasksView() {
           repeat: v.repeat || 'once',
         })
         setAssign(null)
-        toast('Kaam update ho gaya', 'success')
+        toast('Task updated', 'success')
       } catch (e) { toast(e.message, 'error') }
       return
     }
@@ -197,7 +197,7 @@ export default function TeamTasksView() {
     const people = (v.assignees || [])
       .map((u) => ({ ...u, taskTitle: String(u.title ?? sharedTitle).trim() }))
       .filter((u) => u.taskTitle)
-    if (!people.length) return toast('Kaam likho aur kam se kam ek banda chuno', 'error')
+    if (!people.length) return toast('Enter a task and pick at least one person', 'error')
 
     setBusy(true)
     try {
@@ -232,8 +232,8 @@ export default function TeamTasksView() {
       setDate(v.date || todayISO())
       toast(
         people.length === 1
-          ? `${people[0].name} ko kaam assign ho gaya`
-          : `${people.length} logon ko kaam assign ho gaya`,
+          ? `Task assigned to ${people[0].name}`
+          : `Task assigned to ${people.length} people`,
         'success',
       )
     } catch (e) { toast(e.message, 'error') } finally { setBusy(false) }
@@ -246,7 +246,7 @@ export default function TeamTasksView() {
       await updateUser(userId, { photo: url })
       toast('Photo lag gayi', 'success')
     } catch (e) {
-      toast(e.message || 'Photo save nahi ho payi', 'error')
+      toast(e.message || 'Photo could not be saved', 'error')
     }
   }
 
@@ -263,20 +263,20 @@ export default function TeamTasksView() {
         reviewedAt: new Date().toISOString(),
       })
       setReviewRow(null)
-      toast('Review save ho gaya', 'success')
+      toast('Review saved', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
   const removeTask = async (r) => {
     const ok = await confirm({
-      title: 'Kaam delete karein?',
-      message: `"${r.title}" — ${r.assignedTo} ke board se hat jayega.`,
+      title: 'Delete task?',
+      message: `"${r.title}" will be removed from ${r.assignedTo}'s board.`,
       confirmLabel: 'Delete',
     })
     if (!ok) return
     try {
       await remove(r.id)
-      toast('Kaam delete ho gaya', 'success')
+      toast('Task deleted', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -285,24 +285,24 @@ export default function TeamTasksView() {
     setBusy(true)
     try {
       for (const r of repeats) await add(repeatPayload(r, date, { name: currentUser?.name, role: roleId }))
-      toast(`${repeats.length} roz wale kaam ${date} ke liye ban gaye`, 'success')
+      toast(`${repeats.length} daily tasks created for ${date}`, 'success')
     } catch (e) { toast(e.message, 'error') } finally { setBusy(false) }
   }
 
   const openView = (r) => setDetail({
     title: r.title,
-    subtitle: `${r.assignedTo} • ${r.date} • ${timeLabel(r.dueTime)} tak`,
+    subtitle: `${r.assignedTo} • ${r.date} • due ${timeLabel(r.dueTime)}`,
     name: r.assignedTo,
     items: [
       { label: 'Details', value: r.details || '—', full: true },
-      { label: 'Kaam ka Type', value: r.taskType || '—' },
-      { label: 'Point', value: r.points ? `${r.points} pt ${r.status === 'Approved' ? '(mil gaye)' : '(Approve hone par milenge)'}` : '—' },
+      { label: 'Task Type', value: r.taskType || '—' },
+      { label: 'Point', value: r.points ? `${r.points} pt ${r.status === 'Approved' ? '(earned)' : '(on approval)'}` : '—' },
       { label: 'Priority', value: r.priority },
       { label: 'Status', value: r.status },
       { label: 'Progress', value: `${r.progress}%` },
-      { label: 'Submitted At', value: r.submittedTime ? `${r.submittedTime} (${r.lateText})` : 'Abhi nahi' },
+      { label: 'Submitted At', value: r.submittedTime ? `${r.submittedTime} (${r.lateText})` : 'Not yet' },
       { label: 'Hours Lagaye', value: r.hoursSpent ? `${r.hoursSpent} h` : '—' },
-      { label: 'Kya Kaam Kiya', value: r.workDone || 'Abhi submit nahi hua', full: true },
+      { label: 'Work Done', value: r.workDone || 'Not submitted yet', full: true },
       { label: 'Blockers', value: r.blockers || '—', full: true },
       { label: 'Review', value: r.review },
       { label: 'Review Note', value: r.reviewNote || '—', full: true },
@@ -315,7 +315,7 @@ export default function TeamTasksView() {
     { key: 'assignedTo', label: 'Employee', render: (r) => (
         <Avatar name={r.assignedTo} sub={r.assignedToRole || 'employee'} photo={photoOf(r)} />
       ) },
-    { key: 'title', label: 'Kaam', render: (r) => (
+    { key: 'title', label: 'Task', render: (r) => (
         <div className="min-w-0">
           <p className="truncate text-[13px] font-bold text-slate-800" title={r.title}>{r.title}</p>
           <span className="mt-0.5 flex items-center gap-1.5">
@@ -333,7 +333,7 @@ export default function TeamTasksView() {
             r.status === 'Approved'
               ? 'bg-emerald-500/12 text-emerald-600'
               : 'bg-amber-500/12 text-amber-600'
-          }`} title={r.status === 'Approved' ? 'Approve ho gaya — point mil gaye' : 'Approve hone par milenge'}>
+          }`} title={r.status === 'Approved' ? 'Approved — points earned' : 'Earned on approval'}>
             {r.points}
           </span>
         ) : <span className="text-[12px] font-semibold text-slate-400">—</span>
@@ -352,7 +352,7 @@ export default function TeamTasksView() {
               <span className="tnum text-[12.5px] font-semibold text-slate-600">{r.submittedTime || '—'}</span>
               <Pill tone={r.late ? 'amber' : 'emerald'}>{r.lateText}</Pill>
             </div>
-          : <span className="text-[12px] font-semibold text-slate-400">Baaki hai</span>
+          : <span className="text-[12px] font-semibold text-slate-400">Pending</span>
       ) },
     { key: 'review', label: 'Review', align: 'center', render: (r) => <Pill tone={reviewTone(r.review)}>{r.review}</Pill> },
     { key: 'action', label: 'Action', align: 'right', render: (r) => (
@@ -378,11 +378,11 @@ export default function TeamTasksView() {
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
               className="field rounded-xl px-3 py-2 text-[13px] font-bold text-slate-700 focus:outline-none" />
             <button onClick={() => setDate(todayISO())}
-              className="glass rounded-xl px-3 py-2 text-[12px] font-bold text-brand-600">Aaj</button>
+              className="glass rounded-xl px-3 py-2 text-[12px] font-bold text-brand-600">Today</button>
             <div className="min-w-[190px]">
               <Select
                 value={emp} onChange={(e) => setEmp(e.target.value)} ariaLabel="Employee filter"
-                options={[{ value: '', label: 'Saare log' }, ...targets.map((u) => ({ value: u.name, label: u.name }))]}
+                options={[{ value: '', label: 'Everyone' }, ...targets.map((u) => ({ value: u.name, label: u.name }))]}
                 className="field rounded-xl px-3 py-2 text-[13px] font-bold text-slate-700"
               />
             </div>
@@ -392,14 +392,14 @@ export default function TeamTasksView() {
             {repeats.length > 0 && (
               <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} disabled={busy} onClick={runRepeats}
                 className="glass flex items-center gap-2 rounded-2xl px-4 py-2.5 text-[13px] font-bold text-brand-600 disabled:opacity-50">
-                <Repeat size={15} /> Roz wale {repeats.length} kaam banao
+                <Repeat size={15} /> Create {repeats.length} daily tasks
               </motion.button>
             )}
             <motion.button whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.96 }} disabled={busy}
               onClick={() => setAssign({ mode: 'add' })}
               className="shine flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2.5 text-[13.5px] font-bold text-white shadow-lg disabled:opacity-60"
               style={{ boxShadow: '0 10px 26px rgba(53,148,99,0.4)' }}>
-              <Plus size={16} /> Naya Kaam Assign
+              <Plus size={16} /> Assign New Task
             </motion.button>
           </div>
         </div>
@@ -407,10 +407,10 @@ export default function TeamTasksView() {
         {/* Per-employee score chips */}
         <div className="flex flex-wrap items-center gap-2 border-t border-white/50 pt-3.5">
           <span className="flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-wide text-slate-400">
-            <Users size={13} /> Is din ka score
+            <Users size={13} /> Score for this day
           </span>
           {perEmployee.length === 0 && (
-            <span className="text-[12px] font-semibold text-slate-400">Is din kisi ko kaam assign nahi hua</span>
+            <span className="text-[12px] font-semibold text-slate-400">No tasks assigned on this day</span>
           )}
           {perEmployee.map((p) => {
             const all = p.total > 0 && p.done === p.total
@@ -432,7 +432,7 @@ export default function TeamTasksView() {
           {noWork.length > 0 && (
             <>
               <span className="flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-wide text-rose-500">
-                <UserX size={13} /> Kaam nahi mila
+                <UserX size={13} /> No task
               </span>
               {noWork.map((u) => (
                 <span key={u.id} className="rounded-full bg-rose-500/10 px-2.5 py-1 text-[11.5px] font-bold text-rose-600 ring-1 ring-rose-500/25">
@@ -443,24 +443,24 @@ export default function TeamTasksView() {
           )}
           {perEmployee.length > 0 && noWork.length === 0 && stats.pending === 0 && (
             <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1.5 text-[11.5px] font-bold text-emerald-600 ring-1 ring-emerald-500/25">
-              <BadgeCheck size={13} /> Sabka kaam submit ho gaya
+              <BadgeCheck size={13} /> All tasks submitted
             </span>
           )}
         </div>
       </motion.div>
 
       <Toolbar
-        title={`Team ka Kaam — ${date}`}
+        title={`Team Tasks — ${date}`}
         search={search}
         setSearch={setSearch}
-        placeholder="Employee, kaam ya status dhoondo…"
+        placeholder="Search employee, task or status…"
         addLabel="⬇ Export CSV"
         onAdd={() => exportCSV(`team-daily-work-${date}`, rows, EXPORT_COLS)}
-        note={`Kaam assign karte hi us employee ko notification chali jaati hai aur uske "Mera Kaam" page pe dikhne lagta hai. Shaam ko submit karte hi wapas aapko (Admin + Super-Admin dono ko) poori detail mil jaati hai — kya kiya, kitne ghante lage, koi rukawat. Default deadline ${timeLabel(TASK_DUE_DEFAULT)} hai.`}
+        note={`Assigning a task notifies the employee and shows it on their "My Tasks" page. When they submit, Admin and Super-Admin get full details — work done, hours spent, blockers. Default deadline is ${timeLabel(TASK_DUE_DEFAULT)}.`}
       />
 
       <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1400}
-        emptyText={loading ? 'Load ho raha hai…' : 'Is din ka koi kaam assign nahi hua'} />
+        emptyText={loading ? 'Loading…' : 'No tasks assigned on this day'} />
 
       <AssignTaskModal
         open={!!assign}
@@ -477,7 +477,7 @@ export default function TeamTasksView() {
 
       <FormModal
         open={!!reviewRow}
-        title="Kaam Review Karo"
+        title="Review Task"
         subtitle={reviewRow ? `${reviewRow.assignedTo} • ${reviewRow.title} • ${reviewRow.date}` : ''}
         fields={REVIEW_FIELDS}
         initial={reviewRow ? { review: reviewRow.review, reviewNote: reviewRow.reviewNote || '' } : {}}

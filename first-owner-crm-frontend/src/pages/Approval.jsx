@@ -33,7 +33,7 @@ export default function Approval() {
     if (status === 'Rejected') {
       const ok = await confirm({
         title: `Reject "${row.type}"?`,
-        message: `${row.name} ka request reject ho jayega.`,
+        message: `${row.name}'s request will be rejected.`,
         confirmLabel: 'Reject',
         tone: 'rose',
       })

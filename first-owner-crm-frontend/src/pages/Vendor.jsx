@@ -73,10 +73,10 @@ export default function Vendor() {
     try {
       if (modal.row) {
         await update(modal.row.id, patch)
-        toast('Vendor update ho gaya', 'success')
+        toast('Vendor updated', 'success')
       } else {
         await add(patch)
-        toast(`${patch.name} add ho gaya`, 'success')
+        toast(`${patch.name} added`, 'success')
       }
       setModal({ open: false, row: null })
     } catch (e) { toast(e.message, 'error') }
@@ -112,7 +112,7 @@ export default function Vendor() {
     {
       key: 'act', label: 'Actions', align: 'center', render: (v) => (
         <div className="flex items-center justify-center gap-1">
-          <button onClick={() => openWhatsApp(v.mobile, `Hello ${v.contact} 👋 — First Owner se baat kar rahe hain.`)} title="WhatsApp" className="grid h-8 w-8 place-items-center rounded-lg text-[#128c3e] hover:bg-emerald-500/12 transition-colors"><MessageCircle size={15} /></button>
+          <button onClick={() => openWhatsApp(v.mobile, `Hello ${v.contact} 👋 — This is First Owner.`)} title="WhatsApp" className="grid h-8 w-8 place-items-center rounded-lg text-[#128c3e] hover:bg-emerald-500/12 transition-colors"><MessageCircle size={15} /></button>
           <button onClick={() => setModal({ open: true, row: v })} className="grid h-8 w-8 place-items-center rounded-lg text-brand-600 hover:bg-brand-500/12 transition-colors"><Pencil size={15} /></button>
           <button onClick={() => del(v)} className="grid h-8 w-8 place-items-center rounded-lg text-rose-500 hover:bg-rose-500/12 transition-colors"><Trash2 size={15} /></button>
         </div>
@@ -122,8 +122,8 @@ export default function Vendor() {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.4 }} className="space-y-5 px-6 pb-12">
-      <PageHead icon={Truck} title="Vendor" accent="Master" subtitle="Hosting, software, freelancers, equipment aur marketing vendors — business, payment aur outstanding"
-        onRefresh={() => toast('Vendors refreshed', 'info')} onExport={() => { const ok = doExport(); toast(ok === false ? 'Export ke liye data nahi' : 'CSV download ho gaya', ok === false ? 'warn' : 'success') }} />
+      <PageHead icon={Truck} title="Vendor" accent="Master" subtitle="Hosting, software, freelancers, equipment and marketing vendors — business, payments and outstanding"
+        onRefresh={() => toast('Vendors refreshed', 'info')} onExport={() => { const ok = doExport(); toast(ok === false ? 'No data to export' : 'CSV downloaded', ok === false ? 'warn' : 'success') }} />
 
       <StatStrip cards={[
         { label: 'Total Business', value: stats.business, prefix: '₹', icon: Store, grad: 'from-brand-500 to-accent-500', glow: 'rgba(61,128,85,0.3)', sub: 'All vendors' },
@@ -132,7 +132,7 @@ export default function Vendor() {
         { label: 'Vendors', value: stats.vendors, icon: Truck, grad: 'from-violet-500 to-purple-500', glow: 'rgba(179,154,99,0.3)', sub: 'Registered' },
       ]} />
 
-      <Toolbar title="Vendor List" note="Outstanding = total business − paid. Payment Master se voucher banao to yahan paid update karo."
+      <Toolbar title="Vendor List" note="Outstanding = total business − paid. After creating a voucher in Payment Master, update paid here."
         search={search} setSearch={setSearch} placeholder="Search vendor, contact, city…"
         addLabel="Add Vendor" onAdd={() => setModal({ open: true, row: null })} />
 
@@ -146,12 +146,12 @@ export default function Vendor() {
         </span>
       </div>
 
-      <DataTable columns={columns} rows={filtered} empty="Koi vendor nahi mila" />
+      <DataTable columns={columns} rows={filtered} empty="No vendors found" />
 
       <FormModal
         open={modal.open}
         title={modal.row ? `Edit — ${modal.row.name}` : 'Add Vendor'}
-        subtitle={modal.row ? 'Vendor details update karo' : 'Naya vendor register karo'}
+        subtitle={modal.row ? 'Update vendor details' : 'Register a new vendor'}
         fields={FIELDS}
         initial={modal.row || { type: 'Transport', status: 'Active', totalBusiness: 0, paid: 0, city: 'Ahmedabad' }}
         saveLabel={modal.row ? 'Save Changes' : 'Add Vendor'}

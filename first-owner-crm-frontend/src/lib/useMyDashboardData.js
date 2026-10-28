@@ -217,7 +217,7 @@ function computeEmployee(data, who, R, today) {
   const kpis = [
     { id: 'my-today-leads', label: 'My Today Leads', value: leadsToday, icon: 'lead', accent: 'fuchsia', sub: 'Lead Master' },
     { id: 'my-collection-today', label: 'My Collection Today', value: collectionToday, prefix: '₹', icon: 'collection', accent: 'emerald' },
-    { id: 'my-calls', label: 'My Today Calls', value: callsToday, icon: 'call', accent: 'cyan', sub: todayReport ? 'Today' : 'Aaj report nahi' },
+    { id: 'my-calls', label: 'My Today Calls', value: callsToday, icon: 'call', accent: 'cyan', sub: todayReport ? 'Today' : 'No report today' },
     { id: 'my-total-leads', label: 'My Total Leads', value: leadsTotal, icon: 'lead', accent: 'violet', sub: myLeads.length ? 'Lead Master' : 'This month reporting' },
   ]
 
@@ -304,7 +304,7 @@ export function useMyDashboardData(currentUser) {
       data[c] = r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : []
       if (r.status !== 'fulfilled') failed += 1
     })
-    if (failed === COLLECTIONS.length) setError('Dashboard data load nahi ho paya.')
+    if (failed === COLLECTIONS.length) setError('Could not load dashboard data.')
     setRaw(data)
     setLoading(false)
   }, [])

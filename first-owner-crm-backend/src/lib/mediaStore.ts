@@ -99,15 +99,15 @@ export async function saveUpload(
   const ext = extOf(original);
   const mime = IMAGE_TYPES[ext] || VIDEO_TYPES[ext] || "";
   if (!mime) {
-    throw new Error(`"${original}" — ye file type allowed nahi hai (${ALLOWED_EXT.join(", ")})`);
+    throw new Error(`"${original}" — file type not allowed (${ALLOWED_EXT.join(", ")})`);
   }
 
   const kind: MediaKind = IMAGE_TYPES[ext] ? "image" : "video";
   const limit = kind === "image" ? MAX_IMAGE : MAX_VIDEO;
   if (file.size > limit) {
-    throw new Error(`"${original}" bahut badi hai (${mb(file.size)}) — ${kind} ki limit ${mb(limit)} hai`);
+    throw new Error(`"${original}" is too large (${mb(file.size)}) — ${kind} limit is ${mb(limit)}`);
   }
-  if (!file.size) throw new Error(`"${original}" khaali hai`);
+  if (!file.size) throw new Error(`"${original}" is empty`);
 
   ensureDir();
   // Unique naam: same naam ki do file kabhi ek doosre ko overwrite na karein,

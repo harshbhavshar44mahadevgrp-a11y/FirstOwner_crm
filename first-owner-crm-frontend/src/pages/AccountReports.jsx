@@ -149,7 +149,7 @@ export default function AccountReports() {
       return {
         name: 'first-owner-receivables',
         cards: [
-          { label: 'Total Receivable', value: due, prefix: '₹', icon: HandCoins, grad: 'from-amber-500 to-orange-500', glow: 'rgba(245,158,11,0.3)', tint: 'text-amber-600', sub: 'Customers se aana hai' },
+          { label: 'Total Receivable', value: due, prefix: '₹', icon: HandCoins, grad: 'from-amber-500 to-orange-500', glow: 'rgba(245,158,11,0.3)', tint: 'text-amber-600', sub: 'Due from customers' },
           { label: 'Overdue', value: overdue, prefix: '₹', icon: AlertCircle, grad: 'from-rose-500 to-pink-500', glow: 'rgba(244,63,94,0.3)', tint: 'text-rose-600', sub: '15+ din purana' },
           { label: 'Already Received', value: RECEIVABLE_ROWS.reduce((s, r) => s + r.received, 0), prefix: '₹', icon: ArrowDownLeft, grad: 'from-emerald-500 to-teal-500', glow: 'rgba(53,148,99,0.3)', sub: 'Collected' },
           { label: 'Open Orders', value: RECEIVABLE_ROWS.filter((r) => r.due > 0).length, icon: BookOpen, grad: 'from-brand-500 to-accent-500', glow: 'rgba(61,128,85,0.3)', sub: 'Due pending' },
@@ -175,7 +175,7 @@ export default function AccountReports() {
       return {
         name: 'first-owner-payables',
         cards: [
-          { label: 'Total Payable', value: due, prefix: '₹', icon: Banknote, grad: 'from-rose-500 to-pink-500', glow: 'rgba(244,63,94,0.3)', tint: 'text-rose-600', sub: 'Vendors ko dena hai' },
+          { label: 'Total Payable', value: due, prefix: '₹', icon: Banknote, grad: 'from-rose-500 to-pink-500', glow: 'rgba(244,63,94,0.3)', tint: 'text-rose-600', sub: 'Owed to vendors' },
           { label: 'Overdue', value: overdue, prefix: '₹', icon: AlertCircle, grad: 'from-amber-500 to-orange-500', glow: 'rgba(245,158,11,0.3)', tint: 'text-amber-600', sub: '15+ din purana' },
           { label: 'Already Paid', value: payableRows.reduce((s, p) => s + p.paid, 0), prefix: '₹', icon: ArrowUpRight, grad: 'from-emerald-500 to-teal-500', glow: 'rgba(53,148,99,0.3)', sub: 'Settled' },
           { label: 'Open Bills', value: payableRows.filter((p) => p.due > 0).length, icon: ClipboardList, grad: 'from-brand-500 to-accent-500', glow: 'rgba(61,128,85,0.3)', sub: 'Due pending' },
@@ -253,8 +253,8 @@ export default function AccountReports() {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.4 }} className="space-y-5 px-6 pb-12">
-      <PageHead icon={ClipboardList} title="Financial" accent="Reports" subtitle="Day book, receivables, payables, cash flow aur expense — sab ek jagah"
-        onRefresh={() => toast('Reports refreshed', 'info')} onExport={() => { const ok = doExport(); toast(ok === false ? 'Export ke liye data nahi' : 'CSV download ho gaya', ok === false ? 'warn' : 'success') }} />
+      <PageHead icon={ClipboardList} title="Financial" accent="Reports" subtitle="Day book, receivables, payables, cash flow and expenses — all in one place"
+        onRefresh={() => toast('Reports refreshed', 'info')} onExport={() => { const ok = doExport(); toast(ok === false ? 'No data to export' : 'CSV downloaded', ok === false ? 'warn' : 'success') }} />
 
       <Chips options={REPORT_TABS} value={tab} onChange={setTab} />
 
@@ -296,7 +296,7 @@ export default function AccountReports() {
           </motion.div>
         )}
 
-        <DataTable columns={config.cols} rows={config.rows} empty="Is report me koi data nahi" />
+        <DataTable columns={config.cols} rows={config.rows} empty="No data in this report" />
       </motion.div>
     </motion.div>
   )

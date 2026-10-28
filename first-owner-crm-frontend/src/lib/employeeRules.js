@@ -22,13 +22,13 @@ export const UPDATE_SLOTS = [
     id: 'afternoon',
     label: 'Afternoon Update',
     due: '12:40',                 // 12:40 PM tak dena hai
-    hint: 'Subah se ab tak jo kaam hua',
+    hint: 'Work done since morning',
   },
   {
     id: 'evening',
     label: 'Evening Update',
     due: '18:40',                 // 6:40 PM tak dena hai
-    hint: 'Poore din ka final kaam summary',
+    hint: 'Final summary of the full day',
   },
 ]
 

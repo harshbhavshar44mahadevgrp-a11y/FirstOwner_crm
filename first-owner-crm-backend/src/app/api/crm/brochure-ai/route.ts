@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
   if (!key) {
     return withCors(
       req,
-      bad("AI abhi set nahi hai — server par GEMINI_API_KEY daalna baaki hai.", 503)
+      bad("AI is not configured — GEMINI_API_KEY must be set on the server.", 503)
     );
   }
 
@@ -110,8 +110,8 @@ export async function POST(req: NextRequest) {
   }
 
   const text = String(body?.text || "").trim();
-  if (!text) return withCors(req, bad("Pehle client ki details likho."));
-  if (text.length > 8000) return withCors(req, bad("Details bahut lambi hain — thoda chhota karo."));
+  if (!text) return withCors(req, bad("Please enter the client details first."));
+  if (text.length > 8000) return withCors(req, bad("Details are too long — please shorten them."));
 
   // Catalog chhota rakhte hain — poora cms_packages bhejna sirf tokens jalata hai.
   const catalog = (Array.isArray(body?.packages) ? body.packages : [])
@@ -164,18 +164,18 @@ export async function POST(req: NextRequest) {
     }
 
     const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!raw) return withCors(req, bad("AI se form nahi bana. Details saaf likh kar dubara try karo.", 502));
+    if (!raw) return withCors(req, bad("AI could not build the form. Write the details clearly and try again.", 502));
 
     let form: any;
     try {
       form = JSON.parse(raw);
     } catch {
-      return withCors(req, bad("AI ka jawab samajh nahi aaya. Dubara try karo.", 502));
+      return withCors(req, bad("Could not understand the AI response. Please try again.", 502));
     }
 
     return withCors(req, NextResponse.json({ ok: true, form }));
   } catch (err: any) {
     console.error("brochure-ai failed:", err);
-    return withCors(req, bad(err?.message || "AI call fail ho gayi.", 502));
+    return withCors(req, bad(err?.message || "AI call failed.", 502));
   }
 }

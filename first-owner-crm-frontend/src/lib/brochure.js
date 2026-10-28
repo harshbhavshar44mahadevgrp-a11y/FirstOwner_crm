@@ -205,7 +205,7 @@ function servicesSection(f) {
   return `<section class="block">
   <div class="sec-head">
     <h2>Services &amp; Packages</h2>
-    <p>Aapke requirement ke hisaab se select ki gayi services aur unke packages.</p>
+    <p>Services and packages selected to match your requirements.</p>
   </div>
   ${disc > 0 && !f.hidePrices ? `<div class="offer">
     <span class="offer-pct">${disc}% OFF</span>
@@ -218,10 +218,10 @@ function servicesSection(f) {
 
 /* Company credibility — har brochure me same rehta hai. */
 const WHY = [
-  { t: 'End-to-End Delivery', d: 'Strategy, design, development aur post-launch support — sab ek hi team se.' },
-  { t: 'Dedicated Manager', d: 'Har project pe ek single point of contact, roz ka progress update.' },
-  { t: 'On-Time, Every Time', d: 'Clear milestones aur committed timeline — kaam kab tak hoga, pehle se pata.' },
-  { t: 'Post-Launch Support', d: 'Delivery ke baad bhi bug-fix aur guidance — aap akele nahi chhode jaate.' },
+  { t: 'End-to-End Delivery', d: 'Strategy, design, development and post-launch support — all from one team.' },
+  { t: 'Dedicated Manager', d: 'A single point of contact for every project, with daily progress updates.' },
+  { t: 'On-Time, Every Time', d: 'Clear milestones and committed timelines — you know the delivery date upfront.' },
+  { t: 'Post-Launch Support', d: 'Bug fixes and guidance even after delivery — you are never left alone.' },
 ]
 
 function whySection() {
@@ -509,17 +509,17 @@ export function openBrochurePreview(form) {
 export function brochureMessage(form, url) {
   const name = form.clientName ? `${form.clientName} ji` : 'Sir/Ma\'am'
   const services = (form.items || []).map((i) => `• ${i.name}`).join('\n')
-  const validity = form.validUntil ? `\n\nYe pricing ${prettyDate(form.validUntil)} tak valid hai.` : ''
+  const validity = form.validUntil ? `\n\nThis pricing is valid until ${prettyDate(form.validUntil)}.` : ''
   const from = form.preparedBy ? `\n\n— ${form.preparedBy}, ${COMPANY_BRAND.name}` : ''
 
-  return `Namaste ${name} 🙏
+  return `Hello ${name} 🙏
 
-${COMPANY_BRAND.name} ki taraf se aapke liye customized brochure taiyaar hai:
+Your customized brochure from ${COMPANY_BRAND.name} is ready:
 ${url}
 
-${services ? `Isme ye services shaamil hain:\n${services}` : ''}${validity}
+${services ? `It includes the following services:\n${services}` : ''}${validity}
 
-Link kholkar "Download PDF" pe tap karke aap ise save bhi kar sakte hain. Koi bhi sawaal ho to bata dijiye.${from}`
+Open the link and tap "Download PDF" to save it. Feel free to reach out with any questions.${from}`
 }
 
 export { prettyDate, afterDiscount, splitOptionName }

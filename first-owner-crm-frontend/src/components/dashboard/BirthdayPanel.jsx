@@ -73,13 +73,13 @@ export default function BirthdayPanel() {
   }, [registrations, customers])
 
   const wish = (p) => {
-    const msg = `Happy Birthday ${p.name}! 🎉🎂\n\n${COMPANY} parivaar ki taraf se aapko janamdin ki dher saari shubhkamnaayein! Aapka saal khushiyon aur nayi growth se bhara rahe. 🚀✨\n\nKabhi naya project plan karein to hum yaad rakhenge — special birthday discount aapka intezaar kar raha hai! 🎁`
+    const msg = `Happy Birthday ${p.name}! 🎉🎂\n\n${COMPANY} family wishes you a very happy birthday! May your year be full of joy and new growth. 🚀✨\n\nPlanning a new project? A special birthday discount is waiting for you! 🎁`
     openWhatsApp(p.mobile || '', msg)
   }
 
   if (people.length === 0) return null // koi birthday nahi to card hi na dikhe
 
-  const label = (away) => away === 0 ? 'Aaj! 🎂' : away === 1 ? 'Kal' : `${away} din me`
+  const label = (away) => away === 0 ? 'Today! 🎂' : away === 1 ? 'Tomorrow' : `In ${away} days`
 
   return (
     <motion.div
@@ -92,7 +92,7 @@ export default function BirthdayPanel() {
         </div>
         <div>
           <h3 className="text-[15px] font-extrabold tracking-tight text-slate-800">Birthdays</h3>
-          <p className="text-[11.5px] font-medium text-slate-500">Aaj aur agle 7 din — ek click me wish bhejo 🎁</p>
+          <p className="text-[11.5px] font-medium text-slate-500">Today and the next 7 days — send wishes in one click 🎁</p>
         </div>
         <span className="ml-auto flex items-center gap-1 rounded-full bg-fuchsia-500/12 px-2.5 py-1 text-[11px] font-bold text-fuchsia-600">
           <PartyPopper size={12} /> {people.length}

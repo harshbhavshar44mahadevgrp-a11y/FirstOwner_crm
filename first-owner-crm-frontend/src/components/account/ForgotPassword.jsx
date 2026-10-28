@@ -47,15 +47,15 @@ export default function ForgotPassword({ onBack }) {
       setStep('code')
       setCode('')
     } catch (err) {
-      setError(err.message || 'Code bhej nahi paye')
+      setError(err.message || 'Could not send code')
     }
     setLoading(false)
   }
 
   const submitReset = async (e) => {
     e.preventDefault()
-    if (pwd.length < 8) return setError('Naya password kam se kam 8 character ka ho')
-    if (pwd !== pwd2) return setError('Dono password ek jaise nahi hain')
+    if (pwd.length < 8) return setError('New password must be at least 8 characters')
+    if (pwd !== pwd2) return setError('Passwords do not match')
     // challengeId nahi mili — matlab is username ka reset nahi ban sakta. Server
     // ye farq nahi batata, isliye yahan bhi wahi generic error.
     if (!sent?.challengeId) return setError('Galat code. Dubara code mangwaein.')
@@ -64,7 +64,7 @@ export default function ForgotPassword({ onBack }) {
       await apiResetPassword(sent.challengeId, code, pwd)
       setStep('done')
     } catch (err) {
-      setError(err.message || 'Password reset nahi hua')
+      setError(err.message || 'Password reset failed')
     }
     setLoading(false)
   }
@@ -79,7 +79,7 @@ export default function ForgotPassword({ onBack }) {
     </motion.div>
   ) : null
 
-  const Back = ({ label = '← Wapas login par', onClick = onBack }) => (
+  const Back = ({ label = '← Back to login', onClick = onBack }) => (
     <button type="button" onClick={onClick} className="w-full text-center text-[11.5px] font-bold text-slate-400 hover:text-slate-600">
       {label}
     </button>
@@ -90,11 +90,11 @@ export default function ForgotPassword({ onBack }) {
       <div className="mt-7 space-y-4.5">
         <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.08] p-4">
           <p className="flex items-center gap-2 text-[13px] font-extrabold text-emerald-700">
-            <ShieldCheck size={16} /> Password badal gaya
+            <ShieldCheck size={16} /> Password changed
           </p>
           <p className="mt-1 text-[12px] font-medium leading-relaxed text-slate-600">
-            Naye password se login karein. Jo device pehle se logged in the, wo
-            sab logout ho gaye hain.
+            Log in with your new password. All previously
+            logged-in devices have been signed out.
           </p>
         </div>
         <Back label="Login par jaayein" />
@@ -107,11 +107,11 @@ export default function ForgotPassword({ onBack }) {
       <form onSubmit={submitReset} className="mt-7 space-y-4.5" autoComplete="off">
         <div className="rounded-2xl border border-[#2D6795]/20 bg-[#2D6795]/[0.06] p-4">
           <p className="flex items-center gap-2 text-[13px] font-extrabold text-[#1C4364]">
-            <MailCheck size={16} className="text-[#2D6795]" /> Email par code gaya
+            <MailCheck size={16} className="text-[#2D6795]" /> Code sent to email
           </p>
           <p className="mt-1 text-[12px] font-medium leading-relaxed text-slate-600">
-            6 digit ka code <b className="font-extrabold">{sent?.masked || 'registered email'}</b> par
-            bheja gaya hai. 15 minute me expire ho jayega.
+            A 6-digit code was sent to <b className="font-extrabold">{sent?.masked || 'registered email'}</b>.
+            It expires in 15 minutes.
           </p>
         </div>
 
@@ -127,19 +127,19 @@ export default function ForgotPassword({ onBack }) {
           />
         </Field>
 
-        <Field icon={Lock} label="Naya Password">
+        <Field icon={Lock} label="New Password">
           <input
             type="password" value={pwd} autoComplete="new-password"
             onChange={(e) => { setPwd(e.target.value); setError('') }}
-            placeholder="Kam se kam 8 character" className={input}
+            placeholder="At least 8 characters" className={input}
           />
         </Field>
 
-        <Field icon={Lock} label="Naya Password Dobara">
+        <Field icon={Lock} label="Confirm New Password">
           <input
             type="password" value={pwd2} autoComplete="new-password"
             onChange={(e) => { setPwd2(e.target.value); setError('') }}
-            placeholder="Wahi password dobara" className={input}
+            placeholder="Re-enter password" className={input}
           />
         </Field>
 
@@ -152,10 +152,10 @@ export default function ForgotPassword({ onBack }) {
           whileTap={{ scale: 0.98 }}
           className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2D6795] to-[#1C4364] px-6 py-3.5 text-[14.5px] font-extrabold text-white shadow-lg disabled:opacity-50"
         >
-          {loading ? 'Set ho raha hai…' : <>Password Reset Karein <ArrowRight size={18} /></>}
+          {loading ? 'Setting…' : <>Reset Password <ArrowRight size={18} /></>}
         </motion.button>
 
-        <Back label="← Code dobara mangwaana hai" onClick={() => { setStep('ask'); setError('') }} />
+        <Back label="← Request a new code" onClick={() => { setStep('ask'); setError('') }} />
       </form>
     )
   }
@@ -167,8 +167,8 @@ export default function ForgotPassword({ onBack }) {
           <ShieldCheck size={16} className="text-[#2D6795]" /> Super Admin password reset
         </p>
         <p className="mt-1 text-[12px] font-medium leading-relaxed text-slate-600">
-          Reset code Super Admin ke registered email par hi jata hai. Baaki
-          sabka password Super Admin → User Management se badalta hai.
+          The reset code goes only to the Super Admin's registered email. Other
+          users' passwords are changed via Super Admin → User Management.
         </p>
       </div>
 
@@ -189,7 +189,7 @@ export default function ForgotPassword({ onBack }) {
         whileTap={{ scale: 0.98 }}
         className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2D6795] to-[#1C4364] px-6 py-3.5 text-[14.5px] font-extrabold text-white shadow-lg disabled:opacity-50"
       >
-        {loading ? 'Code bheja ja raha hai…' : <>Reset Code Bhejein <ArrowRight size={18} /></>}
+        {loading ? 'Sending code…' : <>Send Reset Code <ArrowRight size={18} /></>}
       </motion.button>
 
       <Back />

@@ -21,7 +21,7 @@ const statusTone = {
   Rejected: 'bg-rose-500/12 text-rose-600',
 }
 const LEAVE_FIELDS = [
-  { key: 'type', label: 'Leave Type', type: 'select', options: ['Casual Leave', 'Sick Leave', 'Earned Leave', 'Half Day'] },
+  { key: 'type', label: 'Leave Type', type: 'select', options: ['Full Day', 'Half Day', 'Casual Leave', 'Sick Leave', 'Earned Leave'] },
   { key: 'from', label: 'From', type: 'date' },
   { key: 'to', label: 'To', type: 'date' },
   { key: 'days', label: 'Days', type: 'number' },
@@ -336,7 +336,7 @@ export default function MyProfile() {
           <div>
             <h3 className="text-[16px] font-extrabold tracking-tight text-slate-800">Leave &amp; Advance Requests</h3>
             <p className="mt-1 max-w-2xl text-[12.5px] font-medium text-slate-500">
-              Apply for leave ya advance salary — request seedha <span className="font-bold text-slate-600">Super Admin</span> ke panel me approval ke liye chali jayegi.
+              Apply for leave or advance salary — the request goes straight to <span className="font-bold text-slate-600">Super Admin</span> for approval.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -370,8 +370,8 @@ export default function MyProfile() {
           )) : (
             <div className="flex flex-col items-center gap-2 py-8 text-center">
               <div className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-500/10 text-slate-400"><Clock size={22} /></div>
-              <p className="text-[13px] font-bold text-slate-600">Abhi koi request nahi</p>
-              <p className="text-[12px] text-slate-400">Upar se Leave ya Advance Salary apply karo.</p>
+              <p className="text-[13px] font-bold text-slate-600">No requests yet</p>
+              <p className="text-[12px] text-slate-400">Apply for Leave or Advance Salary above.</p>
             </div>
           )}
         </div>

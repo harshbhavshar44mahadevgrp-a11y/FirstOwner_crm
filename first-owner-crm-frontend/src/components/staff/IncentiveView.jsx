@@ -93,7 +93,7 @@ export default function IncentiveView() {
 
   const handleExport = () => {
     const ok = runExport()
-    toast(ok === false ? 'Export ke liye data nahi' : 'Incentive CSV download ho gaya', ok === false ? 'warn' : 'success')
+    toast(ok === false ? 'No data to export' : 'Incentive CSV downloaded', ok === false ? 'warn' : 'success')
   }
 
   return (

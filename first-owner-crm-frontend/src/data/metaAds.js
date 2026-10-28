@@ -42,12 +42,12 @@ export const SPEND_SERIES = []
 
 /* ----- Objective options for creating an ad ----- */
 export const OBJECTIVES = [
-  { id: 'leads',      label: 'Lead Generation', desc: 'Instant form bharwa ke leads collect karo', icon: 'UserPlus',      color: 'indigo',  result: 'Leads' },
-  { id: 'messages',   label: 'Messages',        desc: 'WhatsApp / Messenger par baat shuru karwao', icon: 'MessageCircle', color: 'emerald', result: 'Chats' },
-  { id: 'traffic',    label: 'Traffic',         desc: 'Website / landing page par visits laao',      icon: 'MousePointerClick', color: 'sky', result: 'Clicks' },
-  { id: 'awareness',  label: 'Awareness',       desc: 'Zyada se zyada logon tak service pahunchao',     icon: 'Megaphone',     color: 'violet',  result: 'Reach' },
-  { id: 'engagement', label: 'Engagement',      desc: 'Post par likes, comments aur shares badhao',   icon: 'Heart',        color: 'rose',    result: 'Engagements' },
-  { id: 'sales',      label: 'Sales / Orders', desc: 'Direct service order conversions nikaalo',      icon: 'ShoppingBag',  color: 'amber',   result: 'Purchases' },
+  { id: 'leads',      label: 'Lead Generation', desc: 'Collect leads through instant forms', icon: 'UserPlus',      color: 'indigo',  result: 'Leads' },
+  { id: 'messages',   label: 'Messages',        desc: 'Start conversations on WhatsApp / Messenger', icon: 'MessageCircle', color: 'emerald', result: 'Chats' },
+  { id: 'traffic',    label: 'Traffic',         desc: 'Drive visits to your website / landing page',      icon: 'MousePointerClick', color: 'sky', result: 'Clicks' },
+  { id: 'awareness',  label: 'Awareness',       desc: 'Reach as many people as possible',     icon: 'Megaphone',     color: 'violet',  result: 'Reach' },
+  { id: 'engagement', label: 'Engagement',      desc: 'Grow likes, comments and shares on posts',   icon: 'Heart',        color: 'rose',    result: 'Engagements' },
+  { id: 'sales',      label: 'Sales / Orders', desc: 'Drive direct service order conversions',      icon: 'ShoppingBag',  color: 'amber',   result: 'Purchases' },
 ]
 
 /* ----- Call-to-action buttons ----- */

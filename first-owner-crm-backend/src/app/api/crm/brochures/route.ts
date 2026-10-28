@@ -76,7 +76,7 @@ function cleanInput(data: any) {
   }
   if (data.html !== undefined) {
     const html = String(data.html);
-    if (html.length > MAX_HTML) throw new Error("Brochure bahut bada hai — kuch services kam karo.");
+    if (html.length > MAX_HTML) throw new Error("Brochure is too large — remove some services.");
     out.html = html;
   }
   return out;
@@ -89,7 +89,7 @@ export async function GET(req: NextRequest) {
 
   if (id) {
     const row = rows.find((r) => String(r.id) === id);
-    if (!row) return withCors(req, NextResponse.json({ ok: false, error: "Brochure nahi mili" }, { status: 404 }));
+    if (!row) return withCors(req, NextResponse.json({ ok: false, error: "Brochure not found" }, { status: 404 }));
     const full = req.nextUrl.searchParams.get("full") === "1";
     return withCors(req, NextResponse.json({
       ok: true,
@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const data = cleanInput(body?.data ?? body);
-    if (!data.html) return withCors(req, NextResponse.json({ ok: false, error: "Brochure ka content khali hai" }, { status: 400 }));
+    if (!data.html) return withCors(req, NextResponse.json({ ok: false, error: "Brochure content is empty" }, { status: 400 }));
 
     const rows = readAll<any>(COL);
     const now = new Date().toISOString();
@@ -139,7 +139,7 @@ export async function PATCH(req: NextRequest) {
     const data = cleanInput(body?.data ?? {});
     const rows = readAll<any>(COL);
     const i = rows.findIndex((r) => String(r.id) === id);
-    if (i === -1) return withCors(req, NextResponse.json({ ok: false, error: "Brochure nahi mili" }, { status: 404 }));
+    if (i === -1) return withCors(req, NextResponse.json({ ok: false, error: "Brochure not found" }, { status: 404 }));
     rows[i] = { ...rows[i], ...data, updatedAt: new Date().toISOString() };
     writeAll(COL, rows);
     // Link nahi badalta — client ke paas jo URL gaya hai wo naya content dikhayega.
@@ -154,7 +154,7 @@ export async function DELETE(req: NextRequest) {
   const id = str(req.nextUrl.searchParams.get("id"));
   const rows = readAll<any>(COL);
   const next = rows.filter((r) => String(r.id) !== id);
-  if (next.length === rows.length) return withCors(req, NextResponse.json({ ok: false, error: "Brochure nahi mili" }, { status: 404 }));
+  if (next.length === rows.length) return withCors(req, NextResponse.json({ ok: false, error: "Brochure not found" }, { status: 404 }));
   writeAll(COL, next);
   return withCors(req, NextResponse.json({ ok: true }));
 }

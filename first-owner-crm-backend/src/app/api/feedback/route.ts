@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     if (s(b?.op) !== "submit") return cors(NextResponse.json({ ok: false, error: "unknown op" }, { status: 400 }));
 
     const rating = Math.max(1, Math.min(5, Number(b?.rating) || 0));
-    if (!rating) return cors(NextResponse.json({ ok: false, error: "Rating zaroori hai" }, { status: 400 }));
+    if (!rating) return cors(NextResponse.json({ ok: false, error: "Rating is required" }, { status: 400 }));
 
     const now = new Date().toISOString();
     const row = {
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
         title: low
           ? `⚠️ ${rating}★ feedback: ${row.name}`
           : `⭐ ${rating}★ feedback: ${row.name}`,
-        desc: [row.project, row.comment].filter(Boolean).join(" · ").slice(0, 90) || "Feedback section me dekho",
+        desc: [row.project, row.comment].filter(Boolean).join(" · ").slice(0, 90) || "See the Feedback section",
         type: low ? "system" : "feedback",
         page: "feedback", forRole: "admin",
       });
@@ -83,6 +83,6 @@ export async function POST(req: NextRequest) {
     // 4★+ ko Google review ka nudge dikhega (frontend response se decide karta hai)
     return cors(NextResponse.json({ ok: true, rating, askGoogleReview: rating >= 4 }));
   } catch {
-    return cors(NextResponse.json({ ok: false, error: "Submit nahi ho paya" }, { status: 400 }));
+    return cors(NextResponse.json({ ok: false, error: "Could not submit" }, { status: 400 }));
   }
 }

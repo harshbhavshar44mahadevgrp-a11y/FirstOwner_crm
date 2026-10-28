@@ -43,7 +43,7 @@ async function call(body) {
     body: JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok || !data.ok) throw new Error(data.error || 'Server error — thodi der baad try karo.')
+  if (!res.ok || !data.ok) throw new Error(data.error || 'Server error — please try again shortly.')
   return data
 }
 

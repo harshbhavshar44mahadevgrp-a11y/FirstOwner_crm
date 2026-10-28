@@ -11,6 +11,6 @@ export async function buildBrochureWithAI(text, packages) {
     body: JSON.stringify({ text, packages }),
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok || !data.ok) throw new Error(data.error || 'AI se brochure nahi ban paayi.')
+  if (!res.ok || !data.ok) throw new Error(data.error || 'AI could not generate the brochure.')
   return data.form
 }

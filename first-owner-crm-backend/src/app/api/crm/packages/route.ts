@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const data = cleanInput(body?.data ?? body);
-    if (!data.name) return withCors(req, NextResponse.json({ ok: false, error: "Service ka naam zaroori hai" }, { status: 400 }));
+    if (!data.name) return withCors(req, NextResponse.json({ ok: false, error: "Service name is required" }, { status: 400 }));
     const rows = readAll<any>("cms_packages");
     const now = new Date().toISOString();
     const row = { ...data, active: data.active ?? true, id: genId("pkg_"), createdAt: now, updatedAt: now };
@@ -129,7 +129,7 @@ export async function PATCH(req: NextRequest) {
     const data = cleanInput(body?.data ?? {});
     const rows = readAll<any>("cms_packages");
     const i = rows.findIndex((r) => String(r.id) === id);
-    if (i === -1) return withCors(req, NextResponse.json({ ok: false, error: "Service nahi mili" }, { status: 404 }));
+    if (i === -1) return withCors(req, NextResponse.json({ ok: false, error: "Service not found" }, { status: 404 }));
     rows[i] = { ...rows[i], ...data, updatedAt: new Date().toISOString() };
     writeAll("cms_packages", rows);
     const inquiries = readAll<any>("crm_customer_registrations");
@@ -144,7 +144,7 @@ export async function DELETE(req: NextRequest) {
   const id = str(req.nextUrl.searchParams.get("id"));
   const rows = readAll<any>("cms_packages");
   const next = rows.filter((r) => String(r.id) !== id);
-  if (next.length === rows.length) return withCors(req, NextResponse.json({ ok: false, error: "Service nahi mili" }, { status: 404 }));
+  if (next.length === rows.length) return withCors(req, NextResponse.json({ ok: false, error: "Service not found" }, { status: 404 }));
   writeAll("cms_packages", next);
   return withCors(req, NextResponse.json({ ok: true }));
 }

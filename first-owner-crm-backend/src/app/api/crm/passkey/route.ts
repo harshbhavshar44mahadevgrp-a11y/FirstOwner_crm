@@ -73,14 +73,14 @@ export async function POST(req: NextRequest) {
       const userId = String(b?.userId || "");
       const users = await readAllAsync<CrmUser>(USERS);
       const user = users.find((u) => String(u.id) === userId);
-      if (!user) return withCors(req, bad("User nahi mila", 404));
-      if (user.status !== "Active") return withCors(req, bad("Ye account inactive hai.", 403));
+      if (!user) return withCors(req, bad("User not found", 404));
+      if (user.status !== "Active") return withCors(req, bad("This account is inactive.", 403));
 
       // Valid session ho to theek, warna password confirm karna hoga.
       const sess = await sessionFromRequest(req);
       const bySession = sess && String(sess.userId) === userId;
       if (!bySession && !verifyPwd(String(b?.password || ""), user.pwd)) {
-        return withCors(req, bad("Password confirm karo — tabhi nayi passkey ban sakti hai.", 401));
+        return withCors(req, bad("Confirm your password to create a new passkey.", 401));
       }
 
       const existing = await listPasskeys(userId);
@@ -122,13 +122,13 @@ export async function POST(req: NextRequest) {
       const handle = String(b?.handle || "");
       const expectedChallenge = await takeChallenge(handle, "register");
       if (!expectedChallenge) {
-        return withCors(req, bad("Time nikal gaya — dobara koshish karo.", 400));
+        return withCors(req, bad("Time expired — please try again.", 400));
       }
 
       const userId = String(b?.userId || "");
       const users = await readAllAsync<CrmUser>(USERS);
       const user = users.find((u) => String(u.id) === userId);
-      if (!user) return withCors(req, bad("User nahi mila", 404));
+      if (!user) return withCors(req, bad("User not found", 404));
 
       const v = await verifyRegistrationResponse({
         response: b?.response,
@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
         requireUserVerification: true,
       });
       if (!v.verified || !v.registrationInfo) {
-        return withCors(req, bad("Passkey verify nahi ho payi.", 400));
+        return withCors(req, bad("Passkey verification failed.", 400));
       }
 
       const { credential, credentialBackedUp } = v.registrationInfo;
@@ -175,19 +175,19 @@ export async function POST(req: NextRequest) {
       const handle = String(b?.handle || "");
       const expectedChallenge = await takeChallenge(handle, "login");
       if (!expectedChallenge) {
-        return withCors(req, bad("Time nikal gaya — dobara koshish karo.", 400));
+        return withCors(req, bad("Time expired — please try again.", 400));
       }
 
       const response = b?.response;
       const credentialId = String(response?.id || "");
       const stored: PasskeyRow | null = await findByCredentialId(credentialId);
-      if (!stored) return withCors(req, bad("Ye passkey is CRM me registered nahi hai.", 401));
+      if (!stored) return withCors(req, bad("This passkey is not registered in this CRM.", 401));
 
       const users = await readAllAsync<CrmUser>(USERS);
       const user = users.find((u) => String(u.id) === String(stored.userId));
-      if (!user) return withCors(req, bad("Is passkey ka user ab maujood nahi hai.", 401));
+      if (!user) return withCors(req, bad("The user for this passkey no longer exists.", 401));
       if (user.status !== "Active") {
-        return withCors(req, bad("Ye account inactive hai. Admin se baat karo.", 403));
+        return withCors(req, bad("This account is inactive. Please contact Admin.", 403));
       }
 
       const v = await verifyAuthenticationResponse({
@@ -203,7 +203,7 @@ export async function POST(req: NextRequest) {
           transports: stored.transports as any,
         },
       });
-      if (!v.verified) return withCors(req, bad("Face / fingerprint verify nahi hua.", 401));
+      if (!v.verified) return withCors(req, bad("Face / fingerprint verification failed.", 401));
 
       // Counter aage badhao — chura kar dobara chalayi gayi response pakdi jaati hai.
       await bumpPasskey(stored.credentialId, v.authenticationInfo.newCounter);
@@ -234,7 +234,7 @@ export async function POST(req: NextRequest) {
     /* ── manage ──────────────────────────────────────────────────────────── */
     if (op === "list") {
       const userId = String(b?.userId || "");
-      if (!userId) return withCors(req, bad("userId chahiye"));
+      if (!userId) return withCors(req, bad("userId is required"));
       const rows = await listPasskeys(userId);
       // Public key bahar bhejne ki koi zarurat nahi.
       return withCors(req, NextResponse.json({
@@ -246,7 +246,7 @@ export async function POST(req: NextRequest) {
     if (op === "delete") {
       const userId = String(b?.userId || "");
       const id = String(b?.id || "");
-      if (!userId || !id) return withCors(req, bad("userId aur id chahiye"));
+      if (!userId || !id) return withCors(req, bad("userId and id are required"));
 
       // Apni hi passkey hata sakte ho — session se, ya password confirm karke.
       const sess = await sessionFromRequest(req);
@@ -254,14 +254,14 @@ export async function POST(req: NextRequest) {
         const users = await readAllAsync<CrmUser>(USERS);
         const user = users.find((u) => String(u.id) === userId);
         if (!user || !verifyPwd(String(b?.password || ""), user.pwd)) {
-          return withCors(req, bad("Password confirm karo.", 401));
+          return withCors(req, bad("Please confirm your password.", 401));
         }
       }
 
       const done = await deletePasskey(id, userId);
       return withCors(req, done
         ? NextResponse.json({ ok: true })
-        : bad("Passkey nahi mili", 404));
+        : bad("Passkey not found", 404));
     }
 
     return withCors(req, bad("bad request"));

@@ -102,7 +102,7 @@ export default function CorporateInvoiceModal({ open, onClose, onDone }) {
                 <div className="grid h-10 w-10 place-items-center rounded-2xl bg-white/15 backdrop-blur"><Building2 size={19} /></div>
                 <div>
                   <h3 className="text-[16px] font-extrabold tracking-tight">Corporate / Group Invoice</h3>
-                  <p className="text-[12px] font-medium text-white/75">Har employee ka alag ya pure group ka ek invoice</p>
+                  <p className="text-[12px] font-medium text-white/75">Separate invoice per employee, or one for the whole group</p>
                 </div>
               </div>
               <motion.button whileHover={{ rotate: 90, scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onClose}
@@ -132,9 +132,9 @@ export default function CorporateInvoiceModal({ open, onClose, onDone }) {
                 <p className="mb-2 text-[11.5px] font-bold uppercase tracking-wide text-slate-500">Invoice Mode</p>
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <ModeCard active={mode === 'individual'} icon={UserSquare2} onClick={() => setMode('individual')}
-                    title="Individual" desc={`Har employee ko alag invoice — ${count} invoices banenge (ek-ek per page).`} />
+                    title="Individual" desc={`Separate invoice per employee — ${count} invoices (one per page).`} />
                   <ModeCard active={mode === 'group'} icon={Layers} onClick={() => setMode('group')}
-                    title="Group (Combined)" desc="Pure group ka ek hi combined invoice, saath me participant list." />
+                    title="Group (Combined)" desc="One combined invoice for the whole group, with participant list." />
                 </div>
               </div>
 

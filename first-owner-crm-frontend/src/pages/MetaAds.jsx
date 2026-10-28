@@ -124,7 +124,7 @@ export default function MetaAds() {
     importingRef.current = true
     try {
       const { leads: rows, note } = await fetchCampaignLeads(c.id)
-      if (!rows.length) { toast(note || 'Is campaign me abhi koi lead form submission nahi hai', 'info'); return }
+      if (!rows.length) { toast(note || 'No lead form submissions in this campaign yet', 'info'); return }
       const existing = new Map((Array.isArray(crmLeads) ? crmLeads : [])
         .filter(l => l.metaLeadId).map(l => [String(l.metaLeadId), l]))
       const today = new Date().toISOString().slice(0, 10)
@@ -169,10 +169,10 @@ export default function MetaAds() {
         })
         added++
       }
-      const msg = added ? `${added} lead CRM me aa gaye ✅` : fixed ? `${fixed} purane lead update ho gaye ✅` : 'Sabhi leads pehle se CRM me hain'
+      const msg = added ? `${added} leads added to CRM ✅` : fixed ? `${fixed} existing leads updated ✅` : 'All leads are already in CRM'
       toast(msg, added || fixed ? 'success' : 'info')
     } catch (e) {
-      toast(e.message || 'Leads nahi mile — token check karo', 'error')
+      toast(e.message || 'Could not fetch leads — check the token', 'error')
     } finally {
       importingRef.current = false
     }
@@ -223,7 +223,7 @@ export default function MetaAds() {
               {account.verified && <BadgeCheck size={18} className="text-[#1877F2]" />}
             </h1>
             <p className="text-[12.5px] font-medium text-slate-500">
-              Facebook + Instagram · {account.businessName || 'Apna account connect karo'}{account.adAccountId ? ` · ${account.adAccountId}` : ''}
+              Facebook + Instagram · {account.businessName || 'Connect your account'}{account.adAccountId ? ` · ${account.adAccountId}` : ''}
             </p>
           </div>
         </div>
@@ -255,8 +255,8 @@ export default function MetaAds() {
           <div className="flex items-center gap-3">
             <div className="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-md"><Link2 size={18} /></div>
             <div>
-              <p className="text-[13.5px] font-extrabold text-slate-800">Apna Meta account abhi connect nahi hua</p>
-              <p className="text-[12px] font-medium text-slate-500">Ad Account ID + Access Token daal ke apna asli account jodo — abhi demo data dikh raha hai.</p>
+              <p className="text-[13.5px] font-extrabold text-slate-800">Your Meta account is not connected yet</p>
+              <p className="text-[12px] font-medium text-slate-500">Enter your Ad Account ID + Access Token to connect your account — showing demo data for now.</p>
             </div>
           </div>
           <span className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-[12.5px] font-bold text-white shadow-md">

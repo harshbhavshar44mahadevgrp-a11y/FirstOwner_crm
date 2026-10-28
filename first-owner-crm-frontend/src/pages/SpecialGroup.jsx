@@ -68,8 +68,8 @@ function TabPlaceholder({ tabId }) {
         </div>
         <h2 className="text-2xl font-extrabold tracking-tight text-slate-800">{tab?.label}</h2>
         <p className="mt-2 max-w-md text-[14px] font-medium text-slate-500">
-          Yeh tab ready hai. Iska photo/details bhej do — kaunse columns aur actions chahiye —
-          main isi 3D animated style me bana dunga. 🚀
+          This tab is ready. Share a photo/details of the columns and actions needed
+          and it will be built in the same 3D animated style. 🚀
         </p>
         <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-amber-500/12 px-4 py-1.5 text-[12.5px] font-bold text-amber-700">
           <Construction size={14} /> Coming soon
@@ -144,7 +144,7 @@ export default function SpecialGroup() {
         link: `https://firstowner.crm/f/${slugify(v.org)}-${created.id}`,
       })
       setCreateOpen(false)
-      toast('Special form ban gaya', 'success')
+      toast('Special form created', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -156,7 +156,7 @@ export default function SpecialGroup() {
         updatedAt: nowStamp(),
       })
       setEditRow(null)
-      toast('Special form update ho gaya', 'success')
+      toast('Special form updated', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 

@@ -18,7 +18,7 @@ export default function TestSmsModal({ open, settings, onClose, onSend }) {
   const submit = () => {
     const clean = mobile.replace(/\s+/g, '')
     if (!/^\d{7,13}$/.test(clean)) {
-      setErr('Valid mobile number daalo (7–13 digits).')
+      setErr('Enter a valid mobile number (7–13 digits).')
       return
     }
     onSend(clean, message)

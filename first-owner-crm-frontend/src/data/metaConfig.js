@@ -63,7 +63,7 @@ export function savePages(p) {
 /* ---- server calls ---- */
 async function handle(res) {
   const data = await res.json().catch(() => ({}))
-  if (!res.ok || !data.ok) throw new Error(data.error || 'Server se baat nahi ho payi.')
+  if (!res.ok || !data.ok) throw new Error(data.error || 'Could not reach the server.')
   return data
 }
 
@@ -105,7 +105,7 @@ export async function fetchMetaResource(resource) {
     lastMetaError = ''
     return d[resource] ?? d.stats ?? null
   } catch (e) {
-    lastMetaError = e?.message || 'Meta se data nahi aaya'
+    lastMetaError = e?.message || 'No data received from Meta'
     return null
   }
 }

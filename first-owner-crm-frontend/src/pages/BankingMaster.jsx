@@ -68,10 +68,10 @@ export default function BankingMaster() {
     try {
       if (modal.row) {
         await update(modal.row.id, patch)
-        toast('Bank account update ho gaya', 'success')
+        toast('Bank account updated', 'success')
       } else {
         await add({ primary: false, ...patch })
-        toast(`${patch.bankName} add ho gaya`, 'success')
+        toast(`${patch.bankName} added`, 'success')
       }
       setModal({ open: false, row: null })
     } catch (e) { toast(e.message, 'error') }
@@ -82,7 +82,7 @@ export default function BankingMaster() {
     try {
       const touched = list.filter((x) => x.primary || String(x.id) === String(b.id))
       for (const x of touched) await update(x.id, { primary: String(x.id) === String(b.id) })
-      toast(`${b.bankName} ab primary account hai ⭐`, 'success')
+      toast(`${b.bankName} is now the primary account ⭐`, 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -142,8 +142,8 @@ export default function BankingMaster() {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.4 }} className="space-y-5 px-6 pb-12">
-      <PageHead icon={Landmark} title="Company" accent="Bank Accounts" subtitle="Company ke saare bank accounts — balance, IFSC, primary account aur status"
-        onRefresh={() => toast('Bank accounts refreshed', 'info')} onExport={() => { const ok = doExport(); toast(ok === false ? 'Export ke liye data nahi' : 'CSV download ho gaya', ok === false ? 'warn' : 'success') }} />
+      <PageHead icon={Landmark} title="Company" accent="Bank Accounts" subtitle="All company bank accounts — balance, IFSC, primary account and status"
+        onRefresh={() => toast('Bank accounts refreshed', 'info')} onExport={() => { const ok = doExport(); toast(ok === false ? 'No data to export' : 'CSV downloaded', ok === false ? 'warn' : 'success') }} />
 
       <StatStrip cards={[
         { label: 'Total Bank Balance', value: stats.balance, prefix: '₹', decimals: 2, icon: Landmark, grad: 'from-emerald-500 to-teal-500', glow: 'rgba(53,148,99,0.3)', tint: 'text-emerald-600', sub: 'Active accounts only' },
@@ -152,16 +152,16 @@ export default function BankingMaster() {
         { label: 'Active Accounts', value: stats.active, icon: CheckCircle2, grad: 'from-sky-500 to-blue-500', glow: 'rgba(141,151,84,0.3)', sub: 'Usable for payments' },
       ]} />
 
-      <Toolbar title="Bank Accounts" note="Receive aur Payment Master me yahi accounts dropdown me aate hain. ⭐ se primary account set karo."
+      <Toolbar title="Bank Accounts" note="These accounts appear in Receive and Payment dropdowns. Use ⭐ to set the primary account."
         search={search} setSearch={setSearch} placeholder="Search bank, IFSC, holder…"
         addLabel="Add Bank" onAdd={() => setModal({ open: true, row: null })} />
 
-      <DataTable columns={columns} rows={filtered} empty="Koi bank account nahi mila" />
+      <DataTable columns={columns} rows={filtered} empty="No bank accounts found" />
 
       <FormModal
         open={modal.open}
         title={modal.row ? `Edit — ${modal.row.bankName}` : 'Add Bank Account'}
-        subtitle={modal.row ? 'Bank account details update karo' : 'Naya bank account register karo'}
+        subtitle={modal.row ? 'Update bank account details' : 'Register a new bank account'}
         fields={FIELDS}
         initial={modal.row || { type: 'Current', status: 'Active', holder: 'First Owner Pvt Ltd' }}
         saveLabel={modal.row ? 'Save Changes' : 'Add Bank'}

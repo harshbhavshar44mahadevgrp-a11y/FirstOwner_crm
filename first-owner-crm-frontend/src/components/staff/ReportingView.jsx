@@ -127,7 +127,7 @@ export default function ReportingView() {
         status: v.status || 'Submitted',
       })
       setAddOpen(false)
-      toast('Daily report add ho gaya', 'success')
+      toast('Daily report added', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 

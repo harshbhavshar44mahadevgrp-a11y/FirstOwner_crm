@@ -49,7 +49,7 @@ export const shortWhen = (v) => {
 export const dayLabel = (v) => {
   const d = toDate(v)
   const today = new Date()
-  if (d.toDateString() === today.toDateString()) return 'Aaj'
+  if (d.toDateString() === today.toDateString()) return 'Today'
   const yest = new Date(today)
   yest.setDate(today.getDate() - 1)
   if (d.toDateString() === yest.toDateString()) return 'Kal'

@@ -30,7 +30,7 @@ export default function TransferLeadsModal({ open, source, employees = [], leadC
   }, [open, source])
 
   const submit = () => {
-    if (!target) { setErr('Kis employee ko leads dene hain wo select karo.'); return }
+    if (!target) { setErr('Select the employee to receive the leads.'); return }
     onConfirm(target)
   }
 

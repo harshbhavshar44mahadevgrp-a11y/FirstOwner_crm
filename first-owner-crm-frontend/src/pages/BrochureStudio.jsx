@@ -51,8 +51,8 @@ const plusDays = (n) => {
 
 const AI_PLACEHOLDER = [
   'Client Rahul Mehta, Mehta Interiors, 98765 43210, rahul@mehta.in',
-  'Unko website chahiye 45000 me, aur Meta ads monthly 15000 me',
-  'Reels bhi karenge — 10 reels ka 12000',
+  'They need a website for 45000, and Meta ads for 15000 monthly',
+  'Also reels — 10 reels for 12000',
   '10% discount de dena',
 ].join('\n')
 
@@ -145,7 +145,7 @@ function PackageRow({ pkg, picked, onToggle, onToggleOption, hidePrices }) {
             <div className="space-y-1.5 border-t border-slate-200/70 px-3 py-2.5">
               {!pkg.options?.length && (
                 <p className="py-1 text-[12px] font-medium text-slate-400">
-                  Is service ke koi package tiers set nahi hain — brochure me sirf naam aur description aayega.
+                  No package tiers set for this service — only the name and description will appear.
                 </p>
               )}
               {(pkg.options || []).map((o) => {
@@ -191,9 +191,9 @@ function SavedList({ rows, busy, onRefresh, onEdit, onDelete, onShare, onOpen })
     return (
       <div className="glass-strong grid place-items-center rounded-3xl px-8 py-16 text-center">
         <BookOpen size={34} className="mb-3 text-slate-300" />
-        <p className="text-[15px] font-bold text-slate-700">Abhi koi brochure nahi bani</p>
+        <p className="text-[15px] font-bold text-slate-700">No brochures yet</p>
         <p className="mt-1.5 max-w-sm text-[13px] font-medium text-slate-500">
-          "New Brochure" tab me jaake client ke liye pehli brochure banao — 2 minute ka kaam hai.
+          Go to the "New Brochure" tab to create your first client brochure — it takes 2 minutes.
         </p>
       </div>
     )
@@ -236,10 +236,10 @@ function SavedList({ rows, busy, onRefresh, onEdit, onDelete, onShare, onOpen })
             <button onClick={() => onOpen(b)} title="Brochure kholo" className="grid h-9 w-9 place-items-center rounded-xl bg-white/70 text-slate-500 hover:bg-white hover:text-brand-600">
               <Eye size={15} />
             </button>
-            <button onClick={() => onShare(b)} title="Link copy karo" className="grid h-9 w-9 place-items-center rounded-xl bg-white/70 text-slate-500 hover:bg-white hover:text-brand-600">
+            <button onClick={() => onShare(b)} title="Copy link" className="grid h-9 w-9 place-items-center rounded-xl bg-white/70 text-slate-500 hover:bg-white hover:text-brand-600">
               <Copy size={15} />
             </button>
-            <button onClick={() => onEdit(b)} title="Edit karo" className="grid h-9 w-9 place-items-center rounded-xl bg-white/70 text-slate-500 hover:bg-white hover:text-amber-600">
+            <button onClick={() => onEdit(b)} title="Edit" className="grid h-9 w-9 place-items-center rounded-xl bg-white/70 text-slate-500 hover:bg-white hover:text-amber-600">
               <Pencil size={15} />
             </button>
             <button onClick={() => onDelete(b)} title="Delete" className="grid h-9 w-9 place-items-center rounded-xl bg-white/70 text-slate-500 hover:bg-rose-50 hover:text-rose-600">
@@ -288,7 +288,7 @@ export default function BrochureStudio() {
       const rows = await listPackages()
       setPackages(rows.filter((p) => p.active !== false))
     } catch (e) {
-      toast(e.message || 'Packages load nahi ho paye', 'error')
+      toast(e.message || 'Failed to load packages', 'error')
     } finally {
       setLoadingPkgs(false)
     }
@@ -301,7 +301,7 @@ export default function BrochureStudio() {
       const by = roleId === 'employee' ? currentUser?.name : undefined
       setSaved(await listBrochures(by))
     } catch (e) {
-      toast(e.message || 'Brochures load nahi ho payin', 'error')
+      toast(e.message || 'Failed to load brochures', 'error')
     } finally {
       setLoadingSaved(false)
     }
@@ -312,7 +312,7 @@ export default function BrochureStudio() {
 
   /* ---- AI: employee ki likhi details se poora form ---- */
   const runAI = async () => {
-    if (!aiText.trim()) return toast('Pehle client ki details likho.', 'warn')
+    if (!aiText.trim()) return toast('Enter client details first.', 'warn')
     setAiBusy(true)
     try {
       const out = await buildBrochureWithAI(aiText, packages)
@@ -340,9 +340,9 @@ export default function BrochureStudio() {
           })),
         })),
       }))
-      toast(out.summary || 'Brochure ban gayi — neeche check kar lo.', 'success')
+      toast(out.summary || 'Brochure created — please review below.', 'success')
     } catch (e) {
-      toast(e.message || 'AI se brochure nahi ban paayi.', 'error')
+      toast(e.message || 'AI could not create the brochure.', 'error')
     } finally {
       setAiBusy(false)
     }
@@ -423,7 +423,7 @@ export default function BrochureStudio() {
 
   /* ---- Save ---- */
   const doSave = async () => {
-    if (!ready) { toast('Kam se kam ek service select karo', 'warn'); return null }
+    if (!ready) { toast('Select at least one service', 'warn'); return null }
     setSaving(true)
     try {
       const rep = {
@@ -437,10 +437,10 @@ export default function BrochureStudio() {
       setEditingId(res.id)
       setShareUrl(res.url)
       setSavedSnap(JSON.stringify(form))
-      toast(editingId ? 'Brochure update ho gayi — link wahi hai' : 'Brochure save ho gayi, link taiyaar hai')
+      toast(editingId ? 'Brochure updated — link unchanged' : 'Brochure saved, link is ready')
       return res.url
     } catch (e) {
-      toast(e.message || 'Save nahi ho payi', 'error')
+      toast(e.message || 'Save failed', 'error')
       return null
     } finally {
       setSaving(false)
@@ -453,7 +453,7 @@ export default function BrochureStudio() {
     const url = dirty ? await doSave() : shareUrl
     if (!url) return
     if (!form.clientMobile) {
-      toast('Client ka mobile number nahi hai — WhatsApp khul jayega, number aap chun lena', 'info')
+      toast('No client mobile number — WhatsApp will open, choose the contact there', 'info')
     }
     openWhatsApp(form.clientMobile, brochureMessage(form, url))
   }
@@ -463,7 +463,7 @@ export default function BrochureStudio() {
     if (!link) return
     try {
       await navigator.clipboard.writeText(link)
-      toast('Link copy ho gaya')
+      toast('Link copied')
     } catch {
       toast(link, 'info')
     }
@@ -482,16 +482,16 @@ export default function BrochureStudio() {
       // chhue hi "unsaved changes" ka warning dikhta.
       setSavedSnap(JSON.stringify(next))
       setTab('new')
-      toast('Brochure edit ke liye khul gayi')
+      toast('Brochure opened for editing')
     } catch (e) {
-      toast(e.message || 'Brochure khul nahi payi', 'error')
+      toast(e.message || 'Could not open brochure', 'error')
     }
   }
 
   const removeSaved = async (row) => {
     const ok = await confirm({
-      title: 'Brochure delete karein?',
-      message: `${row.clientName || 'Ye brochure'} ka share link band ho jayega — client us link pe brochure nahi dekh payega.`,
+      title: 'Delete brochure?',
+      message: `The share link for ${row.clientName || 'this brochure'} will stop working — the client won't be able to view it.`,
       confirmLabel: 'Delete',
     })
     if (!ok) return
@@ -499,9 +499,9 @@ export default function BrochureStudio() {
       await deleteBrochure(row.id)
       setSaved((s) => s.filter((r) => r.id !== row.id))
       if (editingId === row.id) { setEditingId(null); setShareUrl('') }
-      toast('Brochure delete ho gayi')
+      toast('Brochure deleted')
     } catch (e) {
-      toast(e.message || 'Delete nahi ho payi', 'error')
+      toast(e.message || 'Delete failed', 'error')
     }
   }
 
@@ -528,7 +528,7 @@ export default function BrochureStudio() {
           <div>
             <h1 className="text-[19px] font-extrabold tracking-tight text-slate-800">Brochure Studio</h1>
             <p className="text-[12.5px] font-medium text-slate-500">
-              Client ke liye customized service brochure banao aur WhatsApp pe bhejo
+              Create a customized service brochure for a client and send it on WhatsApp
             </p>
           </div>
         </div>
@@ -571,8 +571,8 @@ export default function BrochureStudio() {
           <div className="space-y-4">
             <Section
               icon={Wand2}
-              title="AI se banao"
-              hint="Sab kuch ek hi box me likho — client ka naam, number, mail, kya dena hai, kitne paise. Neeche ka poora form khud bhar jayega."
+              title="Create with AI"
+              hint="Write everything in one box — client name, number, email, services and pricing. The form below fills itself."
             >
               <TextArea
                 value={aiText}
@@ -586,15 +586,15 @@ export default function BrochureStudio() {
                 className="mt-3 flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-accent-500 px-5 py-2.5 text-[13px] font-bold text-white shadow-lg disabled:opacity-50"
               >
                 {aiBusy
-                  ? <><Loader2 size={15} className="animate-spin" /> Ban rahi hai…</>
+                  ? <><Loader2 size={15} className="animate-spin" /> Creating…</>
                   : <><Sparkles size={15} /> Brochure bana do</>}
               </button>
               <p className="mt-2 text-[11.5px] font-medium text-slate-400">
-                AI website ke asli packages me se hi services chunta hai. Bhejne se pehle ek baar khud padh lena.
+                AI picks services only from the website's real packages. Review it once before sending.
               </p>
             </Section>
 
-            <Section icon={UserRound} title="Client Details" hint="Brochure ke cover pe yahi naam aayega">
+            <Section icon={UserRound} title="Client Details" hint="This name appears on the brochure cover">
               <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
                 <Field label="Client Name">
                   <TextInput value={form.clientName} onChange={set('clientName')} placeholder="Rahul Mehta" />
@@ -602,10 +602,10 @@ export default function BrochureStudio() {
                 <Field label="Company / Business">
                   <TextInput value={form.clientCompany} onChange={set('clientCompany')} placeholder="Mehta Interiors" />
                 </Field>
-                <Field label="WhatsApp Number" hint="Isi number pe brochure ka link jayega">
+                <Field label="WhatsApp Number" hint="The brochure link is sent to this number">
                   <TextInput value={form.clientMobile} onChange={set('clientMobile')} inputMode="numeric" placeholder="98765 43210" />
                 </Field>
-                <Field label="Email" hint="Optional — record ke liye">
+                <Field label="Email" hint="Optional — for records">
                   <TextInput value={form.clientEmail} onChange={set('clientEmail')} placeholder="rahul@mehta.in" />
                 </Field>
                 <Field label="Brochure Title">
@@ -617,7 +617,7 @@ export default function BrochureStudio() {
             <Section
               icon={Package}
               title="Services & Packages"
-              hint="Website ke asli packages — jo client ko dikhane hain wahi tick karo"
+              hint="Website packages — tick the ones to show the client"
               right={
                 <button onClick={loadPackages} className="flex items-center gap-1.5 rounded-xl bg-white/60 px-3 py-1.5 text-[12px] font-bold text-slate-600 hover:bg-white">
                   <RefreshCw size={13} className={loadingPkgs ? 'animate-spin' : ''} /> Sync
@@ -640,7 +640,7 @@ export default function BrochureStudio() {
                 <div className="grid place-items-center py-10 text-slate-400"><Loader2 className="animate-spin" size={24} /></div>
               ) : !filteredPkgs.length ? (
                 <p className="py-8 text-center text-[13px] font-medium text-slate-400">
-                  {pkgSearch ? 'Is naam ki koi service nahi mili.' : 'Koi active service package nahi mila.'}
+                  {pkgSearch ? 'No service found with this name.' : 'No active service packages found.'}
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -661,24 +661,24 @@ export default function BrochureStudio() {
                 <div className="mt-3 flex items-center gap-2 rounded-2xl bg-emerald-500/10 px-4 py-2.5">
                   <Check size={15} className="text-emerald-600" />
                   <span className="text-[12.5px] font-bold text-emerald-700">
-                    {form.items.length} service · {form.items.reduce((n, i) => n + i.options.length, 0)} packages brochure me
+                    {form.items.length} service · {form.items.reduce((n, i) => n + i.options.length, 0)} packages in brochure
                   </span>
                 </div>
               )}
             </Section>
 
-            <Section icon={Sparkles} title="Personal Touch" hint="Yahi cheez brochure ko 'template' se 'personal' banati hai">
+            <Section icon={Sparkles} title="Personal Touch" hint="This is what makes the brochure personal, not a template">
               <div className="space-y-3">
-                <Field label="Intro — cover ke neeche" hint="Client ke saath hui baat ka ek line reference">
+                <Field label="Intro — below the cover" hint="A one-line reference to your conversation with the client">
                   <TextArea
                     value={form.intro} onChange={set('intro')} rows={3}
-                    placeholder="Aapke saath meeting ke baad humne ye plan taiyaar kiya hai…"
+                    placeholder="Following our meeting, we have prepared this plan for you…"
                   />
                 </Field>
-                <Field label="Personal Note — brochure ke end me">
+                <Field label="Personal Note — end of brochure">
                   <TextArea
                     value={form.note} onChange={set('note')} rows={3}
-                    placeholder="Rahul ji, aapke business ke liye main AI & Animated website suggest karunga kyunki…"
+                    placeholder="Rahul ji, for your business I would recommend an AI & Animated website because…"
                   />
                 </Field>
               </div>
@@ -753,9 +753,9 @@ export default function BrochureStudio() {
                 <div className="grid h-[520px] place-items-center px-8 text-center">
                   <div>
                     <Package size={34} className="mx-auto mb-3 text-slate-300" />
-                    <p className="text-[14px] font-bold text-slate-600">Ek service select karo</p>
+                    <p className="text-[14px] font-bold text-slate-600">Select a service</p>
                     <p className="mt-1.5 text-[12.5px] font-medium text-slate-400">
-                      Jaise hi koi service tick karoge, brochure yahan live ban jayegi.
+                      Tick a service and the brochure will build here live.
                     </p>
                   </div>
                 </div>
@@ -771,7 +771,7 @@ export default function BrochureStudio() {
                     <div className={`flex items-center gap-2 border-t border-white/50 px-4 py-3 ${dirty ? 'bg-amber-500/10' : 'bg-emerald-500/8'}`}>
                       <Link2 size={14} className={`shrink-0 ${dirty ? 'text-amber-600' : 'text-emerald-600'}`} />
                       <span className={`min-w-0 flex-1 truncate text-[12px] font-semibold ${dirty ? 'text-amber-800' : 'text-emerald-800'}`}>
-                        {dirty ? 'Changes save nahi hue — link abhi purani brochure dikhata hai' : shareUrl}
+                        {dirty ? 'Unsaved changes — the link still shows the old brochure' : shareUrl}
                       </span>
                       <button
                         onClick={() => (dirty ? doSave() : copyLink())}
@@ -816,8 +816,8 @@ export default function BrochureStudio() {
 
                 <p className="pt-1 text-center text-[11px] font-medium leading-relaxed text-slate-400">
                   {shareUrl
-                    ? 'Client link kholega to usse "Download PDF" ka option milega. Views Saved tab me dikhte hain.'
-                    : 'Save karte hi ek share link banega — wahi WhatsApp pe jayega.'}
+                    ? 'The client gets a "Download PDF" option on the link. Views appear in the Saved tab.'
+                    : 'Saving creates a share link — that is what gets sent on WhatsApp.'}
                 </p>
               </div>
             </div>

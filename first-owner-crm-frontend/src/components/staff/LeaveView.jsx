@@ -14,8 +14,8 @@ import { useAuth } from '../../context/Auth'
 
 const GRID = 'grid-cols-[1.5fr_1.1fr_1fr_1fr_0.6fr_1.7fr_1fr_1.5fr]'
 
-const LEAVE_TYPES = ['Half Day', 'Sick Leave']
-const leaveTypeTone = { 'Half Day': 'amber', 'Sick Leave': 'rose' }
+const LEAVE_TYPES = ['Full Day', 'Half Day', 'Sick Leave']
+const leaveTypeTone = { 'Full Day': 'violet', 'Half Day': 'amber', 'Sick Leave': 'rose' }
 
 // Leave kam se kam 48 ghante pehle apply karni hai.
 const NOTICE_HOURS = 48
@@ -118,16 +118,16 @@ export default function LeaveView() {
 
   const setStatus = (r, status) => {
     setLeaveStatus(r.id, status)
-    toast(`${r.emp} ki leave ${status.toLowerCase()}`, status === 'Approved' ? 'success' : 'warn')
+    toast(`${r.emp}'s leave ${status.toLowerCase()}`, status === 'Approved' ? 'success' : 'warn')
   }
 
   const handleAdd = (v) => {
     if (scope.isOwnOnly && !noticeOk(v.from)) {
-      return toast(`Leave kam se kam ${NOTICE_HOURS} ghante pehle apply karni hoti hai. "From" date ${minLeaveDate()} ya uske baad ki rakhiye.`, 'error')
+      return toast(`Leave must be applied at least ${NOTICE_HOURS} hours in advance. Set the "From" date to ${minLeaveDate()} or later.`, 'error')
     }
     addLeave(v)
     setAddOpen(false)
-    toast('Leave application submit ho gayi', 'success')
+    toast('Leave application submitted', 'success')
   }
 
   const columns = [
@@ -164,14 +164,14 @@ export default function LeaveView() {
         placeholder="Search Leave Applications…"
         addLabel="+ Apply Leave"
         onAdd={() => setAddOpen(true)}
-        note={`⏰ Leave Rule: application kam se kam ${NOTICE_HOURS} ghante (2 din) pehle daalni hoti hai — uske baad wali date par apply nahi hoga. Pending applications inline approve / reject ho sakti hain; processed wali audit trail ke liye lock rehti hain.`}
+        note={`⏰ Leave Rule: apply at least ${NOTICE_HOURS} hours (2 days) in advance — later requests are not accepted. Pending applications can be approved / rejected inline; processed ones stay locked for audit.`}
       />
       <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1300} emptyText="No leave applications found" />
 
       <FormModal
         open={addOpen}
         title="Apply for Leave"
-        subtitle={`Leave kam se kam ${NOTICE_HOURS} ghante pehle apply karni hai (sabse pehli allowed date: ${minLeaveDate()}).`}
+        subtitle={`Apply at least ${NOTICE_HOURS} hours in advance (earliest allowed date: ${minLeaveDate()}).`}
         fields={formFields}
         initial={formInitial}
         saveLabel="Submit Application"

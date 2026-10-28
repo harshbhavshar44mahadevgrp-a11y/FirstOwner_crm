@@ -87,7 +87,7 @@ export default function CommandCenter({
               Super Admin <span className="text-gradient">Command Center</span>
             </h2>
             <p className="mt-0.5 max-w-3xl text-[12px] font-medium text-slate-500">
-              {rangeLabel || '2026-07-01 to 2026-07-31'} · collection (paisa aaya) vs expense (paisa gaya)
+              {rangeLabel || '2026-07-01 to 2026-07-31'} · collection (money in) vs expense (money out)
               by approved payment date · account balance by live cash ledger
             </p>
           </div>

@@ -59,13 +59,13 @@ export default function SecuritySection() {
   useEffect(() => { loadHistory() }, [loadHistory])
 
   const change = async () => {
-    if (newP.length < 6) { toast('Naya password kam se kam 6 character ka ho', 'error'); return }
-    if (newP !== confirmP) { toast('Naya password aur confirm match nahi kar rahe', 'error'); return }
+    if (newP.length < 6) { toast('New password must be at least 6 characters', 'error'); return }
+    if (newP !== confirmP) { toast('New password and confirmation do not match', 'error'); return }
     setBusy(true)
     try {
       await apiChangePassword(currentUser.id, oldP, newP)
       setOldP(''); setNewP(''); setConfirmP('')
-      toast('Password badal gaya ✅ — agli baar naye password se login karein', 'success')
+      toast('Password changed ✅ — use the new password next time you log in', 'success')
     } catch (e) { toast(e.message, 'error') }
     setBusy(false)
   }
@@ -79,25 +79,25 @@ export default function SecuritySection() {
           <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-accent-400 text-white shadow-sm"><KeyRound size={16} /></div>
           <div>
             <h3 className="text-[14.5px] font-extrabold text-slate-800">Password Change</h3>
-            <p className="text-[11.5px] font-medium text-slate-500">Apna password khud badlo — surakshit rahо</p>
+            <p className="text-[11.5px] font-medium text-slate-500">Change your password — stay secure</p>
           </div>
         </div>
         <div className="space-y-3">
           <div>
-            <label className="mb-1 block text-[12px] font-bold text-slate-600">Purana password</label>
-            <PwdInput value={oldP} onChange={(e) => setOldP(e.target.value)} placeholder="Abhi ka password" />
+            <label className="mb-1 block text-[12px] font-bold text-slate-600">Current password</label>
+            <PwdInput value={oldP} onChange={(e) => setOldP(e.target.value)} placeholder="Current password" />
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-bold text-slate-600">Naya password</label>
-            <PwdInput value={newP} onChange={(e) => setNewP(e.target.value)} placeholder="Kam se kam 6 character" />
+            <label className="mb-1 block text-[12px] font-bold text-slate-600">New password</label>
+            <PwdInput value={newP} onChange={(e) => setNewP(e.target.value)} placeholder="At least 6 characters" />
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-bold text-slate-600">Naya password dobara</label>
+            <label className="mb-1 block text-[12px] font-bold text-slate-600">Confirm new password</label>
             <PwdInput value={confirmP} onChange={(e) => setConfirmP(e.target.value)} placeholder="Confirm" />
           </div>
           <motion.button whileTap={{ scale: 0.97 }} onClick={change} disabled={busy || !oldP || !newP}
             className="shine flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-accent-500 px-5 py-2.5 text-[13.5px] font-bold text-white shadow-lg disabled:opacity-50">
-            <Check size={15} /> {busy ? 'Badal raha hai…' : 'Password Update Karo'}
+            <Check size={15} /> {busy ? 'Updating…' : 'Update Password'}
           </motion.button>
         </div>
       </motion.div>
@@ -109,11 +109,11 @@ export default function SecuritySection() {
           <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-sm"><History size={16} /></div>
           <div>
             <h3 className="text-[14.5px] font-extrabold text-slate-800">Login History</h3>
-            <p className="text-[11.5px] font-medium text-slate-500">Aapke recent logins — koi anjaan dikhe to password badlein</p>
+            <p className="text-[11.5px] font-medium text-slate-500">Your recent logins — change your password if you see anything unfamiliar</p>
           </div>
         </div>
         {history.length === 0 ? (
-          <p className="py-6 text-center text-[12.5px] font-medium text-slate-400">Abhi koi login record nahi.</p>
+          <p className="py-6 text-center text-[12.5px] font-medium text-slate-400">No login records yet.</p>
         ) : (
           <div className="scroll-area max-h-64 space-y-1.5 overflow-y-auto">
             {history.map((h, i) => (

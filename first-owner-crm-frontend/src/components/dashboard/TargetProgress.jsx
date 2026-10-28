@@ -21,7 +21,7 @@ export default function TargetProgress({ inc }) {
         </div>
         <div>
           <h2 className="text-[18px] font-extrabold tracking-tight text-slate-800">My Target & Incentive</h2>
-          <p className="mt-0.5 text-[12px] font-medium text-slate-500">Is mahine ka target aur achievement.</p>
+          <p className="mt-0.5 text-[12px] font-medium text-slate-500">This month's target and achievement.</p>
         </div>
       </div>
 
@@ -33,7 +33,7 @@ export default function TargetProgress({ inc }) {
         <div className="text-right">
           <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Target</p>
           <p className="tnum mt-1 text-[18px] font-extrabold leading-none text-slate-500">
-            {inc.target > 0 ? `₹${formatINR(inc.target)}` : 'Set nahi hai'}
+            {inc.target > 0 ? `₹${formatINR(inc.target)}` : 'Not set'}
           </p>
         </div>
       </div>

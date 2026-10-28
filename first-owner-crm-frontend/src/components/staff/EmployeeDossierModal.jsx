@@ -287,7 +287,7 @@ export default function EmployeeDossierModal({ open, employee, onClose }) {
               <div className="space-y-2.5">
                 {filteredTasks.length === 0 ? (
                   <div className="py-12 text-center text-slate-400 font-medium text-[13px]">
-                    Is period me is employee ke koi tasks nahi mile.
+                    No tasks found for this employee in this period.
                   </div>
                 ) : (
                   filteredTasks.map((t, idx) => (
@@ -315,7 +315,7 @@ export default function EmployeeDossierModal({ open, employee, onClose }) {
               <div className="space-y-2.5">
                 {filteredUpdates.length === 0 ? (
                   <div className="py-12 text-center text-slate-400 font-medium text-[13px]">
-                    Is period me koi daily work updates submit nahi huye.
+                    No daily work updates submitted in this period.
                   </div>
                 ) : (
                   filteredUpdates.map((u, idx) => (
@@ -341,7 +341,7 @@ export default function EmployeeDossierModal({ open, employee, onClose }) {
               <div className="space-y-2.5">
                 {filteredAttendance.length === 0 && filteredCuts.length === 0 ? (
                   <div className="py-12 text-center text-slate-400 font-medium text-[13px]">
-                    Attendance & Salary Cut ka record clean hai.
+                    Attendance & salary cut record is clean.
                   </div>
                 ) : (
                   <>
@@ -379,7 +379,7 @@ export default function EmployeeDossierModal({ open, employee, onClose }) {
               <div className="space-y-2.5">
                 {empCustomers.length === 0 ? (
                   <div className="py-12 text-center text-slate-400 font-medium text-[13px]">
-                    Is employee ko koi clients / leads assign nahi huye.
+                    No clients / leads assigned to this employee.
                   </div>
                 ) : (
                   empCustomers.map((c, idx) => (

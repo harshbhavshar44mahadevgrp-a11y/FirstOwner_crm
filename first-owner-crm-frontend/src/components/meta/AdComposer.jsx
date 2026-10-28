@@ -183,7 +183,7 @@ export default function AdComposer({ audiences = [], connected = [], onLaunch })
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
       <div className="space-y-4">
-        <Section n={1} icon={Target} title="Objective — kya chahiye?">
+        <Section n={1} icon={Target} title="Objective — what do you want?">
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {OBJECTIVES.map((o) => {
               const Icon = OBJ_ICONS[o.icon] || Target
@@ -466,8 +466,8 @@ export default function AdComposer({ audiences = [], connected = [], onLaunch })
 
             {!library.length && !uploading && (
               <p className="px-1 text-[11.5px] font-semibold leading-tight text-slate-400">
-                Photo/video yahan drag karo ya <span className="text-[#1877F2]">Upload</span> dabao —<br />
-                file server par save hogi, har machine par dikhegi.
+                Drag a photo/video here or click <span className="text-[#1877F2]">Upload</span> —<br />
+                files are saved on the server and visible on every device.
               </p>
             )}
           </div>
@@ -481,7 +481,7 @@ export default function AdComposer({ audiences = [], connected = [], onLaunch })
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[12px] font-extrabold text-slate-700">{creative.name}</p>
                 <p className="text-[10.5px] font-semibold text-slate-400">
-                  {creative.kind === 'video' ? 'Video' : 'Photo'} · {prettySize(creative.size)} · server par saved
+                  {creative.kind === 'video' ? 'Video' : 'Photo'} · {prettySize(creative.size)} · saved on server
                 </p>
               </div>
               <button onClick={() => setCreative({ name: 'Default Creative', url: '' })} title="Media hatao"
@@ -588,7 +588,7 @@ export default function AdComposer({ audiences = [], connected = [], onLaunch })
             style={{ boxShadow: '0 12px 30px rgba(24,119,242,0.45)' }}>
             {launching ? <><motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }}><Rocket size={17} /></motion.span> Publishing…</> : <><Rocket size={17} strokeWidth={2.3} /> Publish &amp; Go Live</>}
           </motion.button>
-          <p className="mt-2 text-center text-[11px] font-medium text-slate-400">Ad review me 15 min lagte hain · fir automatically LIVE</p>
+          <p className="mt-2 text-center text-[11px] font-medium text-slate-400">Ad review takes ~15 min · then goes LIVE automatically</p>
         </motion.div>
       </div>
 

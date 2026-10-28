@@ -305,7 +305,7 @@ export function reminderHTML(d = {}) {
     <div class="sign">
       <div>
         <p class="thanks">Thank you for your business.</p>
-        <p>Ye reminder hai, tax invoice nahi. Payment mil chuki ho to is message ko anadekha kar dein.</p>
+        <p>This is a reminder, not a tax invoice. If payment has already been made, please ignore this message.</p>
       </div>
       <div class="for">
         <b>For ${esc(firm)}</b>

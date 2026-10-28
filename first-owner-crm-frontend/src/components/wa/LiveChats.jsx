@@ -150,7 +150,7 @@ export default function LiveChats({ chats, updateChat, addChat, removeChat, agen
           <div className="shrink-0 border-t border-white/60 bg-white/70 px-3 py-2.5 backdrop-blur">
             <div className="flex items-center gap-2">
               <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()}
-                placeholder={botLive ? 'Customer ki taraf se message type karo — AutoBot reply karega 🤖' : 'Manually reply as First Owner…'}
+                placeholder={botLive ? 'Type a message as the customer — AutoBot will reply 🤖' : 'Manually reply as First Owner…'}
                 className="flex-1 rounded-2xl border border-slate-200/70 bg-white px-3.5 py-2 text-[13px] font-medium text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#25d366]/40" />
               <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.92 }} onClick={send}
                 className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#25d366] text-white shadow-md">
@@ -158,7 +158,7 @@ export default function LiveChats({ chats, updateChat, addChat, removeChat, agen
               </motion.button>
             </div>
             <p className="mt-1 pl-1 text-[10.5px] font-medium text-slate-400">
-              {botLive ? 'Bot ON hai — aap customer message likho, bot khud jawab dega (keyword rules se).' : 'Bot OFF hai — aap khud reply kar rahe ho. Bot Active karo to automation chालu.'}
+              {botLive ? 'Bot is ON — type a customer message and the bot will reply (via keyword rules).' : 'Bot is OFF — you are replying manually. Activate the bot to enable automation.'}
             </p>
           </div>
         </div>

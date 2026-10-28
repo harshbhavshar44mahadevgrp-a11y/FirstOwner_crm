@@ -51,7 +51,7 @@ export default function DuplicateMerge({ rows, onMerge }) {
 
     const ok = await confirm({
       title: `Merge ${others.length} record${others.length === 1 ? '' : 's'} into "${kept.name}"?`,
-      message: 'Duplicate records ko "Merged" mark kiya jayega (delete nahi honge). Kept record me combined business, paid, orders aur persons aa jayenge.',
+      message: 'Duplicate records will be marked "Merged" (not deleted). The kept record will get the combined business, paid, orders and persons.',
       confirmLabel: 'Merge Selected',
     })
     if (!ok) return
@@ -72,7 +72,7 @@ export default function DuplicateMerge({ rows, onMerge }) {
       await onMerge?.(id, keptPatch, others.map((o) => o.id))
       toast(`${others.length} duplicate${others.length === 1 ? '' : 's'} merged into ${kept.name}`, 'success')
     } catch (e) {
-      toast(e.message || 'Merge nahi ho paya', 'error')
+      toast(e.message || 'Could not merge', 'error')
     }
   }
 
@@ -165,7 +165,7 @@ export default function DuplicateMerge({ rows, onMerge }) {
                   <div className="mt-3 flex items-center justify-between">
                     <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-slate-400">
                       <ShieldCheck size={13} className="text-emerald-500" />
-                      Keep <span className="font-bold text-slate-600">{g.records.find((r) => r.id === id)?.name}</span> — baaki merge honge
+                      Keep <span className="font-bold text-slate-600">{g.records.find((r) => r.id === id)?.name}</span> — others will be merged
                     </p>
                     <motion.button
                       whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.95 }}
@@ -190,7 +190,7 @@ export default function DuplicateMerge({ rows, onMerge }) {
                 <CheckCircle2 size={30} />
               </div>
               <p className="text-[15px] font-bold text-slate-600">No duplicate customers found</p>
-              <p className="text-[13px] text-slate-400">Sab records unique hain — customer master clean hai. 🎉</p>
+              <p className="text-[13px] text-slate-400">All records are unique — customer master is clean. 🎉</p>
             </motion.div>
           )}
         </AnimatePresence>

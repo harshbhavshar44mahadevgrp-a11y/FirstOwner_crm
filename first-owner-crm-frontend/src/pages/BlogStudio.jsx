@@ -13,7 +13,7 @@ import Select from '../components/ui/Select'
 
 /*
  * Blog Studio — the CRM's blog creation + approval workflow.
- *   Employee : AI se blog likhwao → review → "Approval ke liye bhejo"
+ *   Employee : AI se blog likhwao → review → "Send for Approval"
  *   Super Admin : pending blogs padho → Approve (website pe live) / Reject
  * Data lives on the SERVER (main website), so both roles see the same queue.
  */
@@ -48,7 +48,7 @@ export default function BlogStudio() {
     try {
       const rows = await listBlogs(isSuperAdmin ? {} : { authorId: currentUser?.id })
       setPosts(rows)
-    } catch (e) { setLoadErr(e.message || 'Load nahi ho paya.') }
+    } catch (e) { setLoadErr(e.message || 'Failed to load.') }
     setLoading(false)
   }, [isSuperAdmin, currentUser?.id])
 
@@ -61,23 +61,23 @@ export default function BlogStudio() {
   }), [posts])
 
   const generate = async () => {
-    if (!topic.trim()) return toast('Pehle koi topic ya keyword likho', 'warn')
+    if (!topic.trim()) return toast('Enter a topic or keyword first', 'warn')
     setBusy('ai')
     try {
       const post = await aiWriteBlog(topic.trim(), category || undefined)
       setDraft(post)
-      toast('AI ne blog likh diya — ab review karo', 'success')
+      toast('AI wrote the blog — please review it', 'success')
     } catch (e) { toast(e.message, 'error') }
     setBusy('')
   }
 
   const submit = async () => {
-    if (!draft?.title?.trim()) return toast('Draft khaali hai', 'warn')
+    if (!draft?.title?.trim()) return toast('Draft is empty', 'warn')
     setBusy('submit')
     try {
       await submitBlog(draft, { id: currentUser?.id, name: currentUser?.name })
       setDraft(null); setTopic(''); setCategory('')
-      toast('Blog Super Admin ko approval ke liye bhej diya', 'success')
+      toast('Blog sent to Super Admin for approval', 'success')
       load()
     } catch (e) { toast(e.message, 'error') }
     setBusy('')
@@ -86,8 +86,8 @@ export default function BlogStudio() {
   const decide = async (row, action) => {
     if (action === 'reject') {
       const ok = await confirm({
-        title: `"${row.title}" reject karein?`,
-        message: 'Ye blog website pe publish nahi hoga. Employee ko rejected dikhega.',
+        title: `Reject "${row.title}"?`,
+        message: 'This blog won\'t be published. The employee will see it as rejected.',
         confirmLabel: 'Reject', tone: 'rose',
       })
       if (!ok) return
@@ -96,10 +96,10 @@ export default function BlogStudio() {
     try {
       if (action === 'approve') {
         await approveBlog(row.id, currentUser?.name || 'Super Admin')
-        toast('Approved — blog website pe live ho gaya', 'success')
+        toast('Approved — blog is live on the website', 'success')
       } else {
         await rejectBlog(row.id, currentUser?.name || 'Super Admin', '')
-        toast('Blog reject kar diya', 'warn')
+        toast('Blog rejected', 'warn')
       }
       load()
     } catch (e) { toast(e.message, 'error') }
@@ -108,13 +108,13 @@ export default function BlogStudio() {
 
   const remove = async (row) => {
     const ok = await confirm({
-      title: `"${row.title}" delete karein?`,
-      message: 'Ye poori tarah hat jayega — website se bhi.',
+      title: `Delete "${row.title}"?`,
+      message: 'This will be removed completely, including from the website.',
       confirmLabel: 'Delete', tone: 'rose',
     })
     if (!ok) return
     setBusy(row.id)
-    try { await deleteBlog(row.id); toast('Delete ho gaya', 'warn'); load() }
+    try { await deleteBlog(row.id); toast('Deleted', 'warn'); load() }
     catch (e) { toast(e.message, 'error') }
     setBusy('')
   }
@@ -138,8 +138,8 @@ export default function BlogStudio() {
           </h1>
           <p className="text-[12.5px] font-medium text-slate-500">
             {isSuperAdmin
-              ? 'Employees ke bheje hue blogs approve karo — approve karte hi website pe live.'
-              : 'AI se blog likhwao aur Super Admin ko approval ke liye bhejo.'}
+              ? 'Approve blogs submitted by employees — they go live on approval.'
+              : 'Write blogs with AI and send them to Super Admin for approval.'}
           </p>
         </div>
       </motion.div>
@@ -168,14 +168,14 @@ export default function BlogStudio() {
         <div className="glass-strong glass-sheen depth-1 rounded-3xl p-5">
           <div className="mb-3 flex items-center gap-2">
             <Sparkles size={17} className="text-brand-600" />
-            <h2 className="text-[16px] font-extrabold text-slate-800">AI se naya blog likhwao</h2>
+            <h2 className="text-[16px] font-extrabold text-slate-800">Write a new blog with AI</h2>
           </div>
           <div className="grid gap-3 sm:grid-cols-[1fr_220px]">
             <div>
               <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">Topic / Keyword</label>
               <input
                 className="w-full rounded-2xl border border-slate-200 bg-white/70 px-4 py-2.5 text-[13.5px] font-medium text-slate-700 outline-none focus:border-brand-400"
-                placeholder="e.g. Spiti Valley me winter service kaise plan karein"
+                placeholder="e.g. How to plan a winter trip to Spiti Valley"
                 value={topic} onChange={(e) => setTopic(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !busy) generate() }}
               />
@@ -197,7 +197,7 @@ export default function BlogStudio() {
             className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-accent-500 px-5 py-2.5 text-[13.5px] font-bold text-white shadow-lg disabled:opacity-60"
           >
             {busy === 'ai' ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-            {busy === 'ai' ? 'AI likh raha hai…' : 'AI se likhwao'}
+            {busy === 'ai' ? 'AI is writing…' : 'Write with AI'}
           </motion.button>
         </div>
       )}
@@ -209,7 +209,7 @@ export default function BlogStudio() {
             initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
             className="glass-strong glass-sheen depth-2 rounded-3xl p-5 ring-1 ring-emerald-400/30"
           >
-            <h2 className="mb-3 text-[16px] font-extrabold text-slate-800">📝 Review karo, phir bhejo</h2>
+            <h2 className="mb-3 text-[16px] font-extrabold text-slate-800">📝 Review, then submit</h2>
             <div className="space-y-3">
               <div>
                 <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">Title</label>
@@ -258,7 +258,7 @@ export default function BlogStudio() {
                 className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2.5 text-[13.5px] font-bold text-white shadow-lg disabled:opacity-60"
               >
                 {busy === 'submit' ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-                Approval ke liye bhejo
+                Send for Approval
               </motion.button>
               <button onClick={() => setDraft(null)}
                 className="rounded-2xl border border-slate-200 px-5 py-2.5 text-[13.5px] font-bold text-slate-600 hover:bg-slate-50">
@@ -283,16 +283,16 @@ export default function BlogStudio() {
 
         {loading ? (
           <div className="py-10 text-center text-[13px] font-medium text-slate-500">
-            <Loader2 size={20} className="mx-auto mb-2 animate-spin text-brand-500" /> Load ho raha hai…
+            <Loader2 size={20} className="mx-auto mb-2 animate-spin text-brand-500" /> Loading…
           </div>
         ) : loadErr ? (
           <div className="rounded-2xl bg-rose-500/8 p-4 text-[13px] font-medium text-rose-600">{loadErr}</div>
         ) : !posts.length ? (
           <div className="py-10 text-center">
             <div className="mb-2 text-3xl">📝</div>
-            <div className="text-[13.5px] font-bold text-slate-700">Abhi koi blog nahi</div>
+            <div className="text-[13.5px] font-bold text-slate-700">No blogs yet</div>
             <div className="text-[12.5px] text-slate-500">
-              {isSuperAdmin ? 'Jab employee blog bhejenge, yahan dikhenge.' : 'Upar topic daal ke AI se blog banao.'}
+              {isSuperAdmin ? 'Blogs submitted by employees will appear here.' : 'Enter a topic above to create a blog with AI.'}
             </div>
           </div>
         ) : (
@@ -316,7 +316,7 @@ export default function BlogStudio() {
                     <Eye size={15} />
                   </button>
                   {p.status === 'approved' && (
-                    <a href={blogLiveUrl(p.slug)} target="_blank" rel="noreferrer" title="Website pe dekho"
+                    <a href={blogLiveUrl(p.slug)} target="_blank" rel="noreferrer" title="View on website"
                       className="rounded-lg border border-slate-200 p-2 text-emerald-600 hover:bg-emerald-50">
                       <ExternalLink size={15} />
                     </a>

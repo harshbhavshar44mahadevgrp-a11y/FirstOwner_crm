@@ -130,14 +130,14 @@ export async function verifyOtp(
 ): Promise<{ ok: true; userId: string } | { ok: false; error: string }> {
   const list = await rows();
   const i = list.findIndex((r) => r.id === challengeId);
-  if (i < 0) return { ok: false, error: "Code ki request purani ho gayi. Dubara login karo." };
+  if (i < 0) return { ok: false, error: "This code request has expired. Please log in again." };
 
   const row = list[i];
-  if (row.usedAt) return { ok: false, error: "Ye code pehle hi use ho chuka hai." };
+  if (row.usedAt) return { ok: false, error: "This code has already been used." };
   if (new Date(row.expiresAt).getTime() < Date.now())
-    return { ok: false, error: "Code expire ho gaya. Dubara login karo." };
+    return { ok: false, error: "Code expired. Please log in again." };
   if (row.tries >= MAX_TRIES)
-    return { ok: false, error: "Bahut zyada galat koshish. Dubara login karo." };
+    return { ok: false, error: "Too many incorrect attempts. Please log in again." };
 
   const given = digitsOnly(code);
   if (given.length !== 6 || hash(given, row.id) !== row.codeHash) {
@@ -146,7 +146,7 @@ export async function verifyOtp(
     const left = MAX_TRIES - list[i].tries;
     return {
       ok: false,
-      error: left > 0 ? `Galat code. ${left} koshish bachi hai.` : "Bahut zyada galat koshish. Dubara login karo.",
+      error: left > 0 ? `Incorrect code. ${left} attempt(s) left.` : "Too many incorrect attempts. Please log in again.",
     };
   }
 
@@ -159,7 +159,7 @@ export async function verifyOtp(
 /* ── SMS bhejna ──────────────────────────────────────────────────────────── */
 
 const TEXT = (code: string) =>
-  `${code} — First Owner CRM ka login code. 5 minute me expire ho jayega. Kisi ko mat batao.`;
+  `${code} — your First Owner CRM login code. It expires in 5 minutes. Do not share it with anyone.`;
 
 async function sendSms(mobile: string, code: string): Promise<void> {
   const p = provider();

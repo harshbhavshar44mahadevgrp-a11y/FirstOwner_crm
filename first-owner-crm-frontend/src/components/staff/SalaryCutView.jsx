@@ -86,9 +86,9 @@ export default function SalaryCutView() {
   const formFields = useMemo(() => [
     { key: 'emp', label: 'Select Employee', type: 'select', options: empList, icon: User },
     { key: 'cutType', label: 'Cut Type', type: 'select', options: CUT_TYPES, icon: Scissors },
-    { key: 'amount', label: 'Salary Cut / Deduction (₹)', type: 'number', icon: Coins, placeholder: 'Half/Full Day chuna ho to khaali chhod do' },
+    { key: 'amount', label: 'Salary Cut / Deduction (₹)', type: 'number', icon: Coins, placeholder: 'Leave blank if Half/Full Day is selected' },
     { key: 'date', label: 'From Date', type: 'date', icon: CalendarDays },
-    { key: 'toDate', label: 'To Date (khaali chhodo = sirf 1 din)', type: 'date', icon: CalendarRange },
+    { key: 'toDate', label: 'To Date (leave blank = 1 day)', type: 'date', icon: CalendarRange },
     { key: 'reason', label: 'Deduction Reason / Remarks', type: 'textarea', icon: StickyNote, full: true, placeholder: 'e.g. Late arrival / Advance adjustment' },
   ], [empList])
 
@@ -165,7 +165,7 @@ export default function SalaryCutView() {
     const reason = v.reason || ''
     const date = v.date || new Date().toISOString().split('T')[0]
 
-    if (!empName) return toast('Kripya employee select karein', 'error')
+    if (!empName) return toast('Please select an employee', 'error')
 
     const targetUser = (userRows || []).find((u) => u?.name?.toLowerCase() === empName.toLowerCase() || u?.username?.toLowerCase() === empName.toLowerCase())
     const targetStaff = (staffRows || []).find((s) => s?.name?.toLowerCase() === empName.toLowerCase() || s?.username?.toLowerCase() === empName.toLowerCase())
@@ -179,9 +179,9 @@ export default function SalaryCutView() {
     const amount = perDay ? perDay * days : Number(v.amount) || 0
 
     if (cutType !== CUT_TYPES[0] && !perDay && !Number(v.amount)) {
-      return toast(`${empName} ki salary set nahi hai — amount khud bharein`, 'error')
+      return toast(`${empName} has no salary set — enter the amount manually`, 'error')
     }
-    if (amount <= 0) return toast('Cut amount 0 se bada hona chahiye', 'error')
+    if (amount <= 0) return toast('Cut amount must be greater than 0', 'error')
 
     try {
       await addCut({
@@ -223,16 +223,16 @@ export default function SalaryCutView() {
       }
 
       setAddOpen(false)
-      toast(`${empName}: ${days > 1 ? `${days} din ka ` : ''}${cutType === CUT_TYPES[0] ? '' : cutType + ' '}cut ₹${formatINR(amount)} apply ho gaya`, 'success')
+      toast(`${empName}: ${days > 1 ? `${days}-day ` : ''}${cutType === CUT_TYPES[0] ? '' : cutType + ' '}cut of ₹${formatINR(amount)} applied`, 'success')
     } catch (e) {
-      toast(e.message || 'Salary cut apply nahi ho paya', 'error')
+      toast(e.message || 'Could not apply salary cut', 'error')
     }
   }
 
   const handleDeleteCut = async (c) => {
     const ok = await confirm({
       title: 'Remove Salary Cut?',
-      message: `Kya aap ${c.emp} ka ₹${formatINR(c.amount)} ka salary cut hatana chahte hain?`,
+      message: `Remove ${c.emp}'s salary cut of ₹${formatINR(c.amount)}?`,
       confirmLabel: 'Remove Cut'
     })
     if (!ok) return
@@ -268,9 +268,9 @@ export default function SalaryCutView() {
         })
       }
 
-      toast(`${c.emp} ka salary cut remove ho gaya`, 'success')
+      toast(`${c.emp}'s salary cut removed`, 'success')
     } catch (e) {
-      toast(e.message || 'Delete fail ho gaya', 'error')
+      toast(e.message || 'Delete failed', 'error')
     }
   }
 
@@ -307,7 +307,7 @@ export default function SalaryCutView() {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
       <StatCards cards={cards} />
       <label className="glass depth-1 flex w-fit items-center gap-2 rounded-2xl px-4 py-2.5 text-[12px] font-bold text-slate-600">
-        <CalendarDays size={15} className="text-[#2D6795]" /> Mahina
+        <CalendarDays size={15} className="text-[#2D6795]" /> Month
         <input
           type="month" value={month} max={thisMonth}
           onChange={(e) => { setMonth(e.target.value || thisMonth); setExpanded(null) }}
@@ -325,7 +325,7 @@ export default function SalaryCutView() {
       />
       {groups.length === 0 ? (
         <div className="glass depth-1 rounded-3xl px-6 py-14 text-center text-[13px] font-semibold text-slate-400">
-          {monthLabel(month)} me koi salary cut nahi
+          No salary cuts in {monthLabel(month)}
         </div>
       ) : (
         <div className="space-y-3">
@@ -384,7 +384,7 @@ export default function SalaryCutView() {
                                 {r.date || '—'}{r.toDate ? ` → ${r.toDate}` : ''}
                               </span>
                               {Number(r.days) > 1 && (
-                                <span className="shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-600">{r.days} din</span>
+                                <span className="shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-600">{r.days} days</span>
                               )}
                               <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-bold ${tone}`}>{t}</span>
                               <span className="tnum shrink-0 rounded-md border border-rose-100 bg-rose-50 px-2 py-0.5 text-[11.5px] font-bold text-rose-600">

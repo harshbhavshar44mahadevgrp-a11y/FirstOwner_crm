@@ -22,7 +22,7 @@ export default function RoleSelect({ value, onChange, placeholder = 'Select your
   })).concat({
     value: PORTAL_OPTION,
     label: 'Attendance Portal',
-    desc: 'Sirf attendance — Check-In / Check-Out, Half Day aur salary cut.',
+    desc: 'Attendance only — Check-In / Check-Out, Half Day and salary cut.',
     icon: CalendarCheck2,
     badge: ROLES[ROLE_ORDER[ROLE_ORDER.length - 1]].badge,
   }), [])

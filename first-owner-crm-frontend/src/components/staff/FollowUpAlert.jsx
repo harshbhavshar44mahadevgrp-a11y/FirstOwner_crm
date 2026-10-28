@@ -20,7 +20,7 @@ const BUCKET_PILL = {
   noDate:   'bg-violet-500/12 text-violet-600',
   upcoming: 'bg-slate-400/15 text-slate-500',
 }
-const BUCKET_TEXT = { overdue: 'Overdue', dueToday: 'Aaj', noDate: 'Date nahi', upcoming: 'Aane wala' }
+const BUCKET_TEXT = { overdue: 'Overdue', dueToday: 'Today', noDate: 'No date', upcoming: 'Upcoming' }
 
 function PersonRow({ r, i }) {
   const top = r.leads.slice(0, 3)
@@ -46,7 +46,7 @@ function PersonRow({ r, i }) {
             </span>
           )}
           <span className="tnum rounded-full bg-amber-500/12 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-700">
-            {r.dueNow} baaki
+            {r.dueNow} pending
           </span>
         </div>
       </div>
@@ -63,7 +63,7 @@ function PersonRow({ r, i }) {
             </div>
           ))}
           {r.leads.length > top.length && (
-            <p className="text-[10.5px] font-semibold text-slate-400">+{r.leads.length - top.length} aur…</p>
+            <p className="text-[10.5px] font-semibold text-slate-400">+{r.leads.length - top.length} more…</p>
           )}
         </div>
       )}
@@ -101,7 +101,7 @@ export default function FollowUpAlert({ open, data, kind = 'Employee', onClose, 
                 </div>
                 <div className="min-w-0">
                   <h3 className="truncate text-[16px] font-extrabold tracking-tight text-slate-800">Follow-up Time Alert</h3>
-                  <p className="text-[11.5px] font-medium text-slate-500">{kind} ka baaki kaam</p>
+                  <p className="text-[11.5px] font-medium text-slate-500">{kind} pending work</p>
                 </div>
               </div>
               <button
@@ -117,13 +117,13 @@ export default function FollowUpAlert({ open, data, kind = 'Employee', onClose, 
               <div className="flex items-start gap-2.5 rounded-2xl bg-amber-500/10 px-3.5 py-3">
                 <BellRing size={16} className="mt-0.5 shrink-0 text-amber-600" />
                 <p className="text-[12.5px] font-semibold leading-snug text-slate-700">
-                  Follow-up ka time ho gaya. Customer call / WhatsApp priority me complete karo.
+                  Follow-ups are due. Prioritise customer calls / WhatsApp.
                 </p>
               </div>
 
               <p className="mt-3 flex items-center gap-2 text-[12px] font-semibold text-slate-500">
                 <PhoneCall size={13} className="text-rose-500" />
-                Aaj: {newLeadsToday} naye lead · {totals.dueToday || 0} follow-up aaj ke
+                Today: {newLeadsToday} new leads · {totals.dueToday || 0} follow-ups due
               </p>
 
               {/* Stat chips */}
@@ -138,12 +138,12 @@ export default function FollowUpAlert({ open, data, kind = 'Employee', onClose, 
 
               {/* Per-person breakdown */}
               <p className="mt-4 mb-2 text-[10.5px] font-bold uppercase tracking-wide text-slate-400">
-                Kiska kitna kaam baaki
+                Pending work by person
               </p>
               <div className="space-y-2">
                 {rows.length === 0 && !unassigned?.dueNow && (
                   <div className="flex items-center gap-2 rounded-2xl bg-emerald-500/10 px-3.5 py-3 text-[12.5px] font-semibold text-emerald-700">
-                    <CheckCircle2 size={15} /> Sab clear — kisi ka follow-up baaki nahi hai.
+                    <CheckCircle2 size={15} /> All clear — no pending follow-ups.
                   </div>
                 )}
                 {rows.map((r, i) => <PersonRow key={r.id || r.name} r={r} i={i} />)}
@@ -151,10 +151,10 @@ export default function FollowUpAlert({ open, data, kind = 'Employee', onClose, 
                 {unassigned?.dueNow > 0 && (
                   <div className="rounded-2xl bg-violet-500/10 px-3.5 py-3">
                     <p className="text-[12.5px] font-bold text-violet-700">
-                      {unassigned.dueNow} follow-up kisi ko assign nahi
+                      {unassigned.dueNow} follow-ups unassigned
                     </p>
                     <p className="mt-0.5 text-[11.5px] font-medium text-violet-600/80">
-                      Lead Master me jaakar inhe kisi {kind.toLowerCase()} ko de do.
+                      Assign them to a {kind.toLowerCase()} in Lead Master.
                     </p>
                   </div>
                 )}

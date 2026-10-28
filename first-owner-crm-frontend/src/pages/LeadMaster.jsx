@@ -25,7 +25,7 @@ const LEAD_FIELDS = [
   { key: 'leadBy', label: 'Lead By', type: 'select', options: EMPLOYEES },
   { key: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS },
   { key: 'notes', label: 'Notes', type: 'textarea', full: true },
-  { key: 'employeeNotes', label: 'Employee Notes (sirf Admin dekh sakte hain)', type: 'textarea', full: true, placeholder: 'Client se baat ka apna note…' },
+  { key: 'employeeNotes', label: 'Employee Notes (visible to Admin only)', type: 'textarea', full: true, placeholder: 'Your notes from the client conversation…' },
 ]
 
 const EXPORT_COLS = [
@@ -138,7 +138,7 @@ export default function LeadMaster() {
         status: 'Warm', ...v,
       })
       setAddOpen(false)
-      toast('Naya lead add ho gaya', 'success')
+      toast('New lead added', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -146,14 +146,14 @@ export default function LeadMaster() {
     try {
       await update(editLead.id, { ...v, updatedBy: v.leadBy || editLead.leadBy })
       setEditLead(null)
-      toast('Lead update ho gaya', 'success')
+      toast('Lead updated', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
   const handleDelete = async (lead) => {
     const ok = await confirm({
       title: `Delete "${lead.name}"?`,
-      message: 'Ye lead permanently hat jayegi. Wapas nahi aayegi.',
+      message: 'This lead will be permanently deleted. This cannot be undone.',
       confirmLabel: 'Delete',
     })
     if (ok) {
@@ -165,7 +165,7 @@ export default function LeadMaster() {
   }
 
   const shareLead = (lead) =>
-    openWhatsApp(lead.mobile, `Namaste ${lead.name}! 🙏\nAapki *${lead.service}* enquiry ke liye dhanyavaad. First Owner team jaldi aapse contact karegi.\n\n— First Owner`)
+    openWhatsApp(lead.mobile, `Hello ${lead.name}! 🙏\nThank you for your *${lead.service}* enquiry. The First Owner team will contact you shortly.\n\n— First Owner`)
   const chatLead = (lead) => openWhatsApp(lead.mobile)
 
   const selected = rows.find((l) => l.id === selectedId) || null
@@ -274,7 +274,7 @@ export default function LeadMaster() {
       {/* Server status */}
       {rowsLoading && (
         <div className="rounded-2xl bg-brand-500/8 px-4 py-3 text-[13px] font-medium text-brand-700">
-          Leads server se load ho rahi hain…
+          Loading leads…
         </div>
       )}
       {rowsError && (
@@ -338,9 +338,9 @@ export default function LeadMaster() {
         subtitle="Auto message template for each pipeline stage"
         fields={STAGES.map((s) => ({ key: s.id, label: `${s.label} message`, type: 'textarea', full: true }))}
         initial={{
-          new: 'Namaste! Aapki enquiry mil gayi hai, dhanyavaad. 🙏',
-          contacted: 'Humne aapse contact kiya. Service details bhej rahe hain.',
-          quotation: 'Aapka quotation taiyaar hai. Kripya review karein.',
+          new: 'Hello! We have received your enquiry, thank you. 🙏',
+          contacted: 'Thanks for speaking with us. Sharing the service details now.',
+          quotation: 'Your quotation is ready. Please review it.',
         }}
         saveLabel="Save Messages"
         onSave={() => { setWaOpen(false); toast('Stage-wise WA messages saved', 'success') }}

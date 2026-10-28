@@ -22,9 +22,9 @@ import { Pill } from '../staff/ui'
 const norm = (v) => String(v || '').trim().toLowerCase()
 
 const TEAM_CARDS = [
-  { key: 'total',     label: 'Assign Kiya', grad: 'from-indigo-500 to-violet-500' },
-  { key: 'submitted', label: 'Submit Hua',  grad: 'from-emerald-500 to-teal-500' },
-  { key: 'pending',   label: 'Abhi Baaki',  grad: 'from-amber-500 to-orange-500' },
+  { key: 'total',     label: 'Assigned', grad: 'from-indigo-500 to-violet-500' },
+  { key: 'submitted', label: 'Submitted',  grad: 'from-emerald-500 to-teal-500' },
+  { key: 'pending',   label: 'Pending',  grad: 'from-amber-500 to-orange-500' },
   { key: 'late',      label: 'Late',        grad: 'from-rose-500 to-pink-500' },
 ]
 
@@ -72,11 +72,11 @@ export default function TodayTasksPanel({ onNavigate }) {
             <ListTodo size={20} strokeWidth={2.1} />
           </div>
           <div>
-            <h2 className="text-[18px] font-extrabold tracking-tight text-slate-800">Aaj ka Kaam</h2>
+            <h2 className="text-[18px] font-extrabold tracking-tight text-slate-800">Today's Tasks</h2>
             <p className="mt-0.5 text-[12px] font-medium text-slate-500">
               {isBoss
-                ? 'Team ko diya gaya roz ka kaam aur shaam ki submissions.'
-                : 'Jo kaam aaj ke liye mila hai — shaam ko yahin se submit karo.'}
+                ? 'Daily tasks assigned to the team and evening submissions.'
+                : 'Tasks assigned to you today — submit them here by evening.'}
             </p>
           </div>
         </div>
@@ -111,7 +111,7 @@ export default function TodayTasksPanel({ onNavigate }) {
       {mine.length > 0 && (
         <div className="mt-5">
           <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-            Mera Kaam ({mine.filter(isSubmitted).length}/{mine.length} submit)
+            My Tasks ({mine.filter(isSubmitted).length}/{mine.length} submitted)
           </p>
           <div className="space-y-1.5">
             {mine.slice(0, 5).map((r, i) => {
@@ -135,7 +135,7 @@ export default function TodayTasksPanel({ onNavigate }) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] font-bold text-slate-800">{r.title}</span>
                     <span className="block truncate text-[11px] font-medium text-slate-500">
-                      {timeLabel(r.dueTime)} tak · {meta.label}
+                      Due {timeLabel(r.dueTime)} · {meta.label}
                     </span>
                   </span>
                   <Pill tone={priorityTone(r.priority)}>{r.priority}</Pill>
@@ -154,7 +154,7 @@ export default function TodayTasksPanel({ onNavigate }) {
       {/* Admin / super-admin: aaj ki latest submissions */}
       {isBoss && latest.length > 0 && (
         <div className="mt-5 border-t border-white/50 pt-4">
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">Aaj ki Submissions</p>
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">Today's Submissions</p>
           <div className="space-y-1.5">
             {latest.map((r, i) => (
               <motion.button

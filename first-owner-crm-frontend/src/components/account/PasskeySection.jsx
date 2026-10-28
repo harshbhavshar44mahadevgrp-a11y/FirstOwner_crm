@@ -53,7 +53,7 @@ export default function PasskeySection() {
     try {
       setRows(await listPasskeys(userId))
     } catch (e) {
-      setErr(e.message || 'Passkeys load nahi ho payi.')
+      setErr(e.message || 'Could not load passkeys.')
     }
     setLoading(false)
   }, [userId])
@@ -71,15 +71,15 @@ export default function PasskeySection() {
   }, [supported])
 
   const add = async () => {
-    if (!password.trim()) { setErr('Apna password daalo — pehchaan pakki karne ke liye.'); return }
+    if (!password.trim()) { setErr('Enter your password to verify your identity.'); return }
     setBusy(true); setErr('')
     try {
       await registerPasskey({ userId, password: password.trim() })
       setPassword(''); setAdding(false)
       await load()
-      toast('Ho gaya — ab Face / Fingerprint se login kar sakte ho', 'success')
+      toast('Done — you can now log in with Face / Fingerprint', 'success')
     } catch (e) {
-      setErr(e.message || 'Passkey banayi nahi ja saki.')
+      setErr(e.message || 'Could not create passkey.')
     }
     setBusy(false)
   }
@@ -87,17 +87,17 @@ export default function PasskeySection() {
   const remove = async (row) => {
     const ok = await confirm({
       title: 'Ye device hatayein?',
-      message: `"${row.deviceLabel}" se Face / Fingerprint login band ho jayega. Password se login phir bhi chalega.`,
-      confirmLabel: 'Hatao',
+      message: `"${row.deviceLabel}" will no longer allow Face / Fingerprint login. Password login will still work.`,
+      confirmLabel: 'Remove',
     })
     if (!ok) return
     try {
       await deletePasskey({ userId, id: row.id })
       await load()
-      toast('Device hata diya', 'success')
+      toast('Device removed', 'success')
     } catch (e) {
       // Session na ho to server password maangta hai — saaf-saaf bata dete hain.
-      toast(e.message || 'Hataya nahi ja saka', 'error')
+      toast(e.message || 'Could not remove', 'error')
     }
   }
 
@@ -115,7 +115,7 @@ export default function PasskeySection() {
         <div className="min-w-0 flex-1">
           <h3 className="text-[15px] font-extrabold tracking-tight text-slate-800">Face / Fingerprint Login</h3>
           <p className="mt-0.5 text-[12px] font-medium text-slate-500">
-            Password type kiye bina login — device khud pehchan leta hai.
+            Log in without typing a password — your device recognises you.
           </p>
         </div>
         {rows.length > 0 && (
@@ -129,8 +129,8 @@ export default function PasskeySection() {
       {!supported && (
         <p className="mt-4 flex items-start gap-2 rounded-2xl bg-amber-500/10 px-3.5 py-3 text-[12px] font-semibold text-amber-700">
           <AlertTriangle size={15} className="mt-0.5 shrink-0" />
-          Is browser me Face / Fingerprint login support nahi hai. Chrome ya Edge me kholo.
-          Passkey sirf HTTPS site par chalti hai (localhost par bhi chalti hai).
+          This browser does not support Face / Fingerprint login. Open in Chrome or Edge.
+          Passkeys work only on HTTPS sites (and localhost).
         </p>
       )}
 
@@ -138,20 +138,20 @@ export default function PasskeySection() {
       {supported && !hasBuiltIn && (
         <p className="mt-4 flex items-start gap-2 rounded-2xl bg-amber-500/10 px-3.5 py-3 text-[12px] font-semibold text-amber-700">
           <Smartphone size={15} className="mt-0.5 shrink-0" />
-          Is laptop me Windows Hello / fingerprint set nahi hai — koi baat nahi,{' '}
-          <b className="font-extrabold">phone se ho jayega</b>. Neeche wala button dabao, screen par
-          QR aayega; use apne phone se scan karke Face ID / fingerprint lagao. Aage se laptop par
-          bhi wahi phone se login ho jayega.
+          Windows Hello / fingerprint is not set up on this laptop — no problem,{' '}
+          <b className="font-extrabold">use your phone</b>. Click the button below, a QR code will appear;
+          scan it with your phone and use Face ID / fingerprint. After that you can log in
+          on this laptop with your phone.
         </p>
       )}
 
       {/* Registered devices */}
       <div className="mt-4 space-y-2">
-        {loading && <p className="text-[12.5px] font-semibold text-slate-400">Load ho raha hai…</p>}
+        {loading && <p className="text-[12.5px] font-semibold text-slate-400">Loading…</p>}
 
         {!loading && rows.length === 0 && (
           <p className="rounded-2xl border border-dashed border-slate-300/70 px-3.5 py-4 text-center text-[12.5px] font-semibold text-slate-400">
-            Abhi kisi device par chalu nahi hai
+            Not enabled on any device yet
           </p>
         )}
 
@@ -165,13 +165,13 @@ export default function PasskeySection() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-bold text-slate-800">{r.deviceLabel}</p>
                 <p className="text-[11px] font-medium text-slate-400">
-                  Bana: {fmt(r.createdAt)}
-                  {r.lastUsedAt ? ` · Last use: ${fmt(r.lastUsedAt)}` : ' · abhi use nahi hua'}
+                  Created: {fmt(r.createdAt)}
+                  {r.lastUsedAt ? ` · Last use: ${fmt(r.lastUsedAt)}` : ' · not used yet'}
                 </p>
               </div>
               <button
                 onClick={() => remove(r)}
-                title="Is device se hatao"
+                title="Remove this device"
                 className="grid h-8 w-8 shrink-0 place-items-center rounded-xl text-slate-400 transition-colors hover:bg-rose-500/10 hover:text-rose-500"
               >
                 <Trash2 size={15} />
@@ -190,14 +190,14 @@ export default function PasskeySection() {
               onClick={() => { setAdding(true); setErr('') }}
               className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-brand-500/25 bg-brand-500/[0.06] px-5 py-3 text-[13.5px] font-extrabold text-brand-600 transition-colors hover:border-brand-500/50 hover:bg-brand-500/12"
             >
-              <Plus size={16} /> Naya device jodo (laptop ya phone)
+              <Plus size={16} /> Add new device (laptop or phone)
             </motion.button>
           ) : (
             <div className="rounded-2xl border border-slate-200/70 bg-white/60 p-4">
-              <p className="text-[12.5px] font-bold text-slate-700">Pehchaan pakki karo</p>
+              <p className="text-[12.5px] font-bold text-slate-700">Verify your identity</p>
               <p className="mt-0.5 text-[11.5px] font-medium text-slate-500">
-                Apna CRM password ek baar daalo. Phir browser poochega — is laptop ka
-                Windows Hello / fingerprint use karna hai, ya phone se QR scan karna hai.
+                Enter your CRM password once. The browser will then ask whether to use
+                this laptop's Windows Hello / fingerprint or scan a QR with your phone.
               </p>
 
               <div className="relative mt-3">
@@ -206,7 +206,7 @@ export default function PasskeySection() {
                   value={password}
                   onChange={(e) => { setPassword(e.target.value); setErr('') }}
                   onKeyDown={(e) => e.key === 'Enter' && !busy && add()}
-                  placeholder="Apna password"
+                  placeholder="Your password"
                   autoComplete="current-password"
                   className="w-full rounded-xl border border-slate-200/80 bg-white/70 px-3.5 py-2.5 pr-10 text-[13px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-400/50"
                 />
@@ -234,8 +234,8 @@ export default function PasskeySection() {
                   className="shine flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-500 to-accent-500 px-5 py-2.5 text-[13px] font-extrabold text-white shadow-lg disabled:opacity-60"
                 >
                   {busy
-                    ? <><Loader2 size={15} className="animate-spin" /> Device se pooch rahe hain…</>
-                    : <><Check size={15} /> Chalu Karo</>}
+                    ? <><Loader2 size={15} className="animate-spin" /> Waiting for device…</>
+                    : <><Check size={15} /> Enable</>}
                 </motion.button>
               </div>
             </div>
@@ -247,28 +247,28 @@ export default function PasskeySection() {
           Bina iske log sochte hain ki "face" option kahin chhupa hua hai. */}
       <div className="mt-4 rounded-2xl border border-slate-200/70 bg-white/50 p-3.5">
         <p className="text-[11.5px] font-extrabold uppercase tracking-wide text-slate-500">
-          Kis device par kya milega
+          What each device supports
         </p>
         <div className="mt-2 space-y-1.5 text-[11.5px] font-medium text-slate-600">
           <p className="flex gap-2">
             <Smartphone size={14} className="mt-0.5 shrink-0 text-brand-500" />
-            <span><b className="font-bold text-slate-700">Phone</b> — Face ID / face unlock ya fingerprint.
-              Laptop par QR aayega, phone se scan karke chehra dikha do.</span>
+            <span><b className="font-bold text-slate-700">Phone</b> — Face ID / face unlock or fingerprint.
+              A QR appears on the laptop; scan it with your phone and verify.</span>
           </p>
           <p className="flex gap-2">
             <Laptop size={14} className="mt-0.5 shrink-0 text-brand-500" />
-            <span><b className="font-bold text-slate-700">Laptop</b> — face tabhi jab usme
-              <b className="font-bold text-slate-700"> IR camera</b> ho (Windows Hello ki zarurat).
-              Normal webcam se face nahi hota. Fingerprint reader ho to wo chalega, warna PIN.</span>
+            <span><b className="font-bold text-slate-700">Laptop</b> — face only if it has an
+              <b className="font-bold text-slate-700"> IR camera</b> (Windows Hello required).
+              A normal webcam won't work for face. A fingerprint reader works, otherwise PIN.</span>
           </p>
         </div>
       </div>
 
       <p className="mt-3 flex items-start gap-1.5 text-[11px] font-medium leading-relaxed text-slate-400">
         <ShieldCheck size={13} className="mt-0.5 shrink-0 text-brand-400" />
-        Face, fingerprint ya PIN — kuch bhi ho, wo server par kabhi nahi jata. Sab device ke
-        security chip me hi rehta hai; server ke paas sirf ek public key hoti hai. Password se
-        login hamesha chalta rahega, isliye device kho jaye to bhi aap bahar nahi honge.
+        Face, fingerprint or PIN never leaves your device. It stays in the device's
+        security chip; the server only stores a public key. Password login always
+        works, so you won't be locked out if you lose a device.
       </p>
     </motion.div>
   )

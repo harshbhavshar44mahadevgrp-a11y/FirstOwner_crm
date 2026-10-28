@@ -34,8 +34,8 @@ function notFound() {
 <title>Brochure not available</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f1f5f9;color:#0f172a}
 .b{text-align:center;padding:40px;max-width:420px}h1{font-size:20px;margin:0 0 10px}p{color:#64748b;font-size:14px;line-height:1.6;margin:0}</style>
-</head><body><div class="b"><h1>Ye brochure ab available nahi hai</h1>
-<p>Link expire ho gaya hai ya brochure hata di gayi hai. Apne First Owner Tech contact person se naya link maang lijiye.</p>
+</head><body><div class="b"><h1>This brochure is no longer available</h1>
+<p>The link has expired or the brochure was removed. Please ask your First Owner Tech contact for a new link.</p>
 </div></body></html>`,
     { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
   );

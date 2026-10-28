@@ -108,7 +108,7 @@ export default function PayrollView() {
       key: 'net', label: 'Net Payable', align: 'right',
       render: (r) => (
         <span className={`tnum text-[13px] font-extrabold ${r.base ? 'text-emerald-600' : 'text-slate-400'}`}>
-          {r.base ? `₹${formatINR(r.net)}` : 'salary set nahi'}
+          {r.base ? `₹${formatINR(r.net)}` : 'salary not set'}
         </span>
       ),
     },
@@ -117,7 +117,7 @@ export default function PayrollView() {
   if (!isSuperAdmin) {
     return (
       <div className="glass depth-1 rounded-3xl px-6 py-14 text-center text-[13px] font-semibold text-slate-400">
-        Monthly Payroll sirf Super Admin dekh sakte hain
+        Only Super Admin can view Monthly Payroll
       </div>
     )
   }
@@ -130,7 +130,7 @@ export default function PayrollView() {
         search={search}
         setSearch={setSearch}
         placeholder="Search employee…"
-        note="Sabki mahine-wise salary. Net = base + incentive − salary cut − approved advance, sirf isi mahine ki entries se. Mahina khatam hote hi agla mahina saaf shuru hota hai aur purane mahine jab chaahe wapas dekhe ja sakte hain."
+        note="Month-wise salary for everyone. Net = base + incentive − salary cut − approved advance, from this month's entries only. Each new month starts fresh; past months can be viewed anytime."
       >
         <div className="glass flex items-center gap-2 rounded-2xl px-4 py-2.5">
           <CalendarRange size={16} className="shrink-0 text-slate-400" />
@@ -163,13 +163,13 @@ export default function PayrollView() {
         rows={rows}
         gridCols={GRID}
         minWidth={1050}
-        emptyText={`${monthLabel(month)} me koi employee / salary entry nahi`}
+        emptyText={`${monthLabel(month)} : no employee / salary entries`}
       />
 
       {rows.some((r) => !r.base) && (
         <p className="flex items-center gap-1.5 px-1 text-[12px] font-semibold text-amber-600">
           <Trophy size={13} className="shrink-0" />
-          Kuch employees ki base salary set nahi hai — Employee List me salary bharne par unka net apne aap aa jayega.
+          Some employees have no base salary set — add it in Employee List and net will be calculated automatically.
         </p>
       )}
     </motion.div>

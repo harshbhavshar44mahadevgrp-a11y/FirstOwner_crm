@@ -84,11 +84,11 @@ export default function PaymentMaster() {
     try {
       if (modal.row) {
         await update(modal.row.id, { ...v, amount })
-        toast('Payment voucher update ho gaya', 'success')
+        toast('Payment voucher updated', 'success')
       } else {
         const no = v.voucherNo || `PV-2607-${String(list.length + 1).padStart(3, '0')}`
         await add({ ...v, voucherNo: no, amount, status: v.status || 'Pending' })
-        toast(`Voucher ${no} add ho gaya — ₹${formatINR(amount)} paid`, 'success')
+        toast(`Voucher ${no} added — ₹${formatINR(amount)} paid`, 'success')
       }
       setModal({ open: false, row: null })
     } catch (e) { toast(e.message, 'error') }
@@ -97,7 +97,7 @@ export default function PaymentMaster() {
   const approve = async (p) => {
     try {
       await update(p.id, { status: 'Approved' })
-      toast(`${p.voucherNo} approve ho gaya ✅`, 'success')
+      toast(`${p.voucherNo} approved ✅`, 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -134,8 +134,8 @@ export default function PaymentMaster() {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.4 }} className="space-y-5 px-6 pb-12">
-      <PageHead icon={Send} title="Payment" accent="Master" subtitle="Vendor, staff aur office ke saare payments — voucher entry, approval aur mode tracking"
-        onRefresh={() => toast('Payments refreshed', 'info')} onExport={() => { const ok = doExport(); toast(ok === false ? 'Export ke liye data nahi' : 'CSV download ho gaya', ok === false ? 'warn' : 'success') }} />
+      <PageHead icon={Send} title="Payment" accent="Master" subtitle="All vendor, staff and office payments — voucher entry, approval and mode tracking"
+        onRefresh={() => toast('Payments refreshed', 'info')} onExport={() => { const ok = doExport(); toast(ok === false ? 'No data to export' : 'CSV downloaded', ok === false ? 'warn' : 'success') }} />
 
       <StatStrip cards={[
         { label: 'Total Paid', value: stats.total, prefix: '₹', icon: Banknote, grad: 'from-rose-500 to-pink-500', glow: 'rgba(244,63,94,0.3)', tint: 'text-rose-600', sub: 'Approved vouchers' },
@@ -144,7 +144,7 @@ export default function PaymentMaster() {
         { label: 'Total Vouchers', value: stats.count, icon: FileText, grad: 'from-violet-500 to-purple-500', glow: 'rgba(179,154,99,0.3)', sub: 'Entries' },
       ]} />
 
-      <Toolbar title="Payment Vouchers" note="Har payment-out ki entry — kis vendor/staff ko, kis category me, kis bank se gaya. Pending voucher ko ✓ se approve karo."
+      <Toolbar title="Payment Vouchers" note="Every payment-out entry — to which vendor/staff, category and bank. Approve pending vouchers with ✓."
         search={search} setSearch={setSearch} placeholder="Search voucher, party, category…"
         addLabel="Add Payment" onAdd={() => setModal({ open: true, row: null })} />
 
@@ -158,12 +158,12 @@ export default function PaymentMaster() {
         </span>
       </div>
 
-      <DataTable columns={columns} rows={filtered} empty="Koi payment voucher nahi mila" />
+      <DataTable columns={columns} rows={filtered} empty="No payment vouchers found" />
 
       <FormModal
         open={modal.open}
         title={modal.row ? `Edit Voucher — ${modal.row.voucherNo}` : 'Add New Payment'}
-        subtitle={modal.row ? 'Voucher details update karo' : 'Vendor / staff ko kiya gaya payment record karo'}
+        subtitle={modal.row ? 'Update voucher details' : 'Record a payment made to a vendor / staff'}
         fields={FIELDS}
         initial={modal.row || { date: '2026-07-16', mode: 'Bank Transfer', bank: 'HDFC Bank', partyType: 'Vendor', status: 'Pending', approvedBy: 'Anand Jethwa' }}
         saveLabel={modal.row ? 'Save Changes' : 'Add Payment'}

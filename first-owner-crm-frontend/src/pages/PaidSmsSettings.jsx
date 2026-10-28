@@ -131,7 +131,7 @@ export default function PaidSmsSettings() {
 
   const exportCSV = () => {
     const ok = exportLogsCSV('sms-logs', logs, SMS_EXPORT_COLS)
-    flash(ok === false ? 'Export ke liye koi SMS log nahi' : 'SMS logs CSV download ho gaya', ok === false ? 'error' : 'success')
+    flash(ok === false ? 'No SMS logs to export' : 'SMS logs CSV downloaded', ok === false ? 'error' : 'success')
   }
 
   useEffect(() => {
@@ -249,7 +249,7 @@ export default function PaidSmsSettings() {
           <Field
             label="API Key / Token"
             icon={KeyRound}
-            hint="Paid SMS gateway API key — HTTP add karke bhejta hai."
+            hint="Paid SMS gateway API key — sent via HTTP."
           >
             <TextInput
               type={showKey ? 'text' : 'password'}
@@ -280,7 +280,7 @@ export default function PaidSmsSettings() {
           <Field
             label="POST Body Template"
             icon={Code2}
-            hint="Sirf POST method ke liye. Blank chhodo to API URL template hi use hoga."
+            hint="POST method only. Leave blank to use the API URL template."
           >
             <TextArea value={s.postBodyTemplate} onChange={set('postBodyTemplate')} rows={2} mono />
           </Field>

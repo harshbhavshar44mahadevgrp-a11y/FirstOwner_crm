@@ -14,7 +14,7 @@ const url = `${BASE}/api/crm/packages`
 
 async function handle(res) {
   const data = await res.json().catch(() => ({}))
-  if (!res.ok || !data.ok) throw new Error(data.error || 'Server se baat nahi ho payi.')
+  if (!res.ok || !data.ok) throw new Error(data.error || 'Could not reach the server.')
   return data
 }
 

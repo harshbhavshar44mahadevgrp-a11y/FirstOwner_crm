@@ -154,7 +154,7 @@ export default function Overview({ account, stats, onGoTab }) {
           </div>
           <div>
             <h3 className="text-[15px] font-extrabold tracking-tight text-slate-800">Conversion Funnel</h3>
-            <p className="text-[12px] font-medium text-slate-500">Reach se order tak — this month ka journey</p>
+            <p className="text-[12px] font-medium text-slate-500">From reach to order — this month's journey</p>
           </div>
         </div>
 
@@ -195,7 +195,7 @@ export default function Overview({ account, stats, onGoTab }) {
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500/10 to-teal-500/10 px-4 py-3">
           <Zap size={16} className="text-emerald-600" />
           <p className="text-[12.5px] font-semibold text-slate-600">
-            <span className="font-extrabold text-emerald-700">Insight:</span> Saputara Camp campaign ka CPL sabse kam (₹35) hai — budget yahan badhane se aur leads aa sakti hain.
+            <span className="font-extrabold text-emerald-700">Insight:</span> Saputara Camp has the lowest CPL (₹35) — increasing its budget could bring more leads.
           </p>
         </div>
       </motion.div>

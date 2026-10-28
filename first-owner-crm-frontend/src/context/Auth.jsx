@@ -35,7 +35,7 @@ export function AuthProvider({ children }) {
       setAuthError('')
       return list
     } catch (e) {
-      setAuthError(e.message || 'Server se connect nahi ho paya.')
+      setAuthError(e.message || 'Could not connect to the server.')
       return []
     }
   }, [])
@@ -75,7 +75,7 @@ export function AuthProvider({ children }) {
       enter(r.user)
       return { ok: true }
     } catch (e) {
-      return { ok: false, error: e.message || 'Login nahi ho paya' }
+      return { ok: false, error: e.message || 'Login failed' }
     }
   }, [enter])
 
@@ -85,7 +85,7 @@ export function AuthProvider({ children }) {
       enter(await apiVerifyOtp(challengeId, code))
       return { ok: true }
     } catch (e) {
-      return { ok: false, error: e.message || 'Code verify nahi hua' }
+      return { ok: false, error: e.message || 'Code verification failed' }
     }
   }, [enter])
 
@@ -101,7 +101,7 @@ export function AuthProvider({ children }) {
       refreshUsers()
       return { ok: true }
     } catch (e) {
-      return { ok: false, error: e.message || 'Face login nahi ho paya' }
+      return { ok: false, error: e.message || 'Face login failed' }
     }
   }, [refreshUsers])
 

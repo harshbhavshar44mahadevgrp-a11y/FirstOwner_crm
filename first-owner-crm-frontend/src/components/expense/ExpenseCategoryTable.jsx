@@ -129,7 +129,7 @@ export default function ExpenseCategoryTable({ items, onView, onEdit, onDelete, 
                     <Inbox size={30} />
                   </div>
                   <p className="text-[15px] font-bold text-slate-600">No expense categories found</p>
-                  <p className="text-[13px] text-slate-400">Search clear karo ya nayi category add karo.</p>
+                  <p className="text-[13px] text-slate-400">Clear the search or add a new category.</p>
                 </motion.div>
               )}
             </AnimatePresence>

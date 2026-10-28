@@ -47,13 +47,13 @@ function UserFormModal({ open, mode, initial, onSave, onClose, usernameTaken }) 
   const set = (k) => (v) => { setForm((f) => ({ ...f, [k]: v })); setErr('') }
 
   const save = () => {
-    if (!form.name?.trim()) return setErr('Naam daalo')
-    if (!form.username?.trim()) return setErr('Username daalo')
+    if (!form.name?.trim()) return setErr('Enter a name')
+    if (!form.username?.trim()) return setErr('Enter a username')
     // New user must have a password. While EDITING, a blank box means
     // "keep the existing password" — so it is optional there.
-    if (mode !== 'edit' && !form.password?.trim()) return setErr('Password daalo')
+    if (mode !== 'edit' && !form.password?.trim()) return setErr('Enter a password')
     if (form.password?.trim() && form.password.trim().length < 6) return setErr('Password kam se kam 6 character ka rakho')
-    if (usernameTaken(form.username.trim(), form.id)) return setErr('Ye username already use me hai')
+    if (usernameTaken(form.username.trim(), form.id)) return setErr('This username is already taken')
 
     const payload = { ...form, name: form.name.trim(), username: form.username.trim() }
     // Don't send an empty password on edit — that would wipe the real one.
@@ -76,7 +76,7 @@ function UserFormModal({ open, mode, initial, onSave, onClose, usernameTaken }) 
             <div className="flex items-center justify-between bg-gradient-to-r from-brand-600 to-accent-500 px-5 py-3.5 text-white">
               <div>
                 <p className="text-[14px] font-extrabold leading-none">{mode === 'edit' ? 'Edit User' : 'Add New User'}</p>
-                <p className="mt-1 text-[11px] font-medium text-white/70">Role, access aur credentials set karo</p>
+                <p className="mt-1 text-[11px] font-medium text-white/70">Set role, access and credentials</p>
               </div>
               <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg bg-white/15 hover:bg-white/25"><X size={16} /></button>
             </div>
@@ -116,7 +116,7 @@ function UserFormModal({ open, mode, initial, onSave, onClose, usernameTaken }) 
                   </div>
                   {mode === 'edit' && (
                     <p className="mt-1 text-[11px] font-medium text-slate-400">
-                      Password badalna ho tabhi bharo — warna purana hi chalega.
+                      Fill only to change the password — otherwise the current one stays.
                     </p>
                   )}
                 </Field>
@@ -149,7 +149,7 @@ function UserFormModal({ open, mode, initial, onSave, onClose, usernameTaken }) 
 
               {/* role access preview */}
               <div className="mt-4 rounded-2xl border border-slate-200/70 bg-white/40 p-3">
-                <p className="text-[10.5px] font-bold uppercase tracking-wide text-brand-600">{roleLabel(form.role)} ko dikhega</p>
+                <p className="text-[10.5px] font-bold uppercase tracking-wide text-brand-600">Visible to {roleLabel(form.role)}</p>
                 <p className="mt-1 text-[11.5px] font-medium text-slate-500">{ROLES[form.role]?.desc}</p>
               </div>
 
@@ -182,7 +182,7 @@ function ConfirmDelete({ user, onCancel, onConfirm }) {
             className="glass-strong depth-3 relative z-10 w-full max-w-sm rounded-3xl p-6 text-center">
             <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-3xl bg-gradient-to-br from-rose-500 to-red-500 text-white shadow-lg"><AlertTriangle size={26} /></div>
             <h3 className="text-[17px] font-extrabold tracking-tight text-slate-800">Delete this user?</h3>
-            <p className="mt-1.5 text-[13px] font-medium text-slate-500"><span className="font-bold text-slate-700">{user.name}</span> ({user.username}) ka account permanently hat jayega.</p>
+            <p className="mt-1.5 text-[13px] font-medium text-slate-500"><span className="font-bold text-slate-700">{user.name}</span> ({user.username})'s account will be permanently deleted.</p>
             <div className="mt-5 flex justify-center gap-2.5">
               <button onClick={onCancel} className="rounded-2xl px-4 py-2.5 text-[13px] font-bold text-slate-600 hover:bg-white/60">Cancel</button>
               <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.95 }} onClick={onConfirm}
@@ -255,17 +255,17 @@ export default function UserManagement() {
         flash('New user created ✅')
       }
       setModal((m) => ({ ...m, open: false }))
-    } catch (e) { flash(e.message || 'Save nahi ho paya') }
+    } catch (e) { flash(e.message || 'Could not save') }
   }
   const toggleStatus = async (u) => {
     try {
       await updateUser(u.id, { status: u.status === 'Active' ? 'Inactive' : 'Active' })
       flash(u.status === 'Active' ? 'User deactivated' : 'User activated')
-    } catch (e) { flash(e.message || 'Update nahi ho paya') }
+    } catch (e) { flash(e.message || 'Could not update') }
   }
   const doDelete = async () => {
     try { await deleteUser(confirm); flash('User deleted ✅') }
-    catch (e) { flash(e.message || 'Delete nahi ho paya') }
+    catch (e) { flash(e.message || 'Could not delete') }
     setConfirm(null)
   }
 
@@ -287,7 +287,7 @@ export default function UserManagement() {
           <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-accent-400 text-white shadow-lg"><UsersRound size={23} strokeWidth={2.1} /></div>
           <div>
             <h1 className="text-[22px] font-extrabold tracking-tight text-slate-800">User <span className="text-gradient">Management</span></h1>
-            <p className="text-[12.5px] font-medium text-slate-500">Users, roles, access aur passwords — sab Super Admin ke control me</p>
+            <p className="text-[12.5px] font-medium text-slate-500">Users, roles, access and passwords — all controlled by Super Admin</p>
           </div>
         </div>
         <motion.button whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.95 }} onClick={openAdd}
@@ -369,10 +369,10 @@ export default function UserManagement() {
                             className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-bold text-brand-600 hover:bg-brand-500/12" title="Edit / Change password"><Pencil size={13} /> Edit</motion.button>
                           <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.9 }} onClick={() => toggleStatus(u)} disabled={isSelf}
                             className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-bold transition-colors ${u.status === 'Active' ? 'text-amber-600 hover:bg-amber-500/12' : 'text-emerald-600 hover:bg-emerald-500/12'} disabled:opacity-30`}
-                            title={isSelf ? 'Apne aap ko deactivate nahi kar sakte' : ''}><Power size={13} /> {u.status === 'Active' ? 'Off' : 'On'}</motion.button>
+                            title={isSelf ? 'You cannot deactivate yourself' : ''}><Power size={13} /> {u.status === 'Active' ? 'Off' : 'On'}</motion.button>
                           <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.9 }} onClick={() => setConfirm(u)} disabled={isSelf}
                             className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-bold text-rose-600 hover:bg-rose-500/12 disabled:opacity-30"
-                            title={isSelf ? 'Apna account delete nahi kar sakte' : ''}><Trash2 size={13} /> Del</motion.button>
+                            title={isSelf ? 'You cannot delete your own account' : ''}><Trash2 size={13} /> Del</motion.button>
                         </div>
                       </div>
                     </motion.div>

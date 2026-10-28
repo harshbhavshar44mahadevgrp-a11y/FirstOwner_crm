@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Share Your Feedback — First Owner",
-  description: "Aapka project kaisa raha? 1 minute me apna feedback dijiye.",
+  description: "How was your project? Share your feedback in 1 minute.",
   robots: { index: false, follow: false },
 };
 

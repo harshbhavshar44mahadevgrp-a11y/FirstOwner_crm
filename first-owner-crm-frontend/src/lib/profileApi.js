@@ -20,7 +20,7 @@ async function call(body) {
     body: JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok || !data.ok) throw new Error(data.error || 'Server error — thodi der baad try karo.')
+  if (!res.ok || !data.ok) throw new Error(data.error || 'Server error — please try again shortly.')
   return data
 }
 
@@ -54,7 +54,7 @@ export async function listProfiles({ status, authorId } = {}) {
     cache: 'no-store',
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok || !data.ok) throw new Error(data.error || 'Profiles load nahi ho paye.')
+  if (!res.ok || !data.ok) throw new Error(data.error || 'Could not load profiles.')
   return data.profiles || []
 }
 
@@ -64,7 +64,7 @@ export async function uploadPhoto(file) {
   fd.append('file', file)
   const res = await fetch(`${BASE}/api/upload`, { method: 'POST', body: fd })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok || !data.ok || !data.urls?.[0]) throw new Error(data.error || 'Photo upload nahi ho payi.')
+  if (!res.ok || !data.ok || !data.urls?.[0]) throw new Error(data.error || 'Photo upload failed.')
   return data.urls[0]
 }
 

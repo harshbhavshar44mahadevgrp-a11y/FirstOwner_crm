@@ -22,7 +22,7 @@ async function call(body) {
     body: JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok || !data.ok) throw new Error(data.error || 'Server se baat nahi ho payi.')
+  if (!res.ok || !data.ok) throw new Error(data.error || 'Could not reach the server.')
   return data
 }
 
@@ -50,7 +50,7 @@ export async function anyPasskeysExist() {
  */
 export async function registerPasskey({ userId, password, label } = {}) {
   if (!browserSupportsWebAuthn()) {
-    throw new Error('Is browser me Face / Fingerprint login support nahi hai. Chrome ya Edge use karo.')
+    throw new Error('This browser does not support Face / Fingerprint login. Please use Chrome or Edge.')
   }
 
   const start = await call({ op: 'registerStart', userId, password })
@@ -59,7 +59,7 @@ export async function registerPasskey({ userId, password, label } = {}) {
   try {
     response = await startRegistration({ optionsJSON: start.options })
   } catch (err) {
-    throw new Error(prettyWebAuthnError(err, 'Passkey banayi nahi ja saki.'))
+    throw new Error(prettyWebAuthnError(err, 'Could not create passkey.'))
   }
 
   const done = await call({ op: 'registerFinish', userId, handle: start.handle, response, label })
@@ -73,7 +73,7 @@ export async function registerPasskey({ userId, password, label } = {}) {
  */
 export async function loginWithPasskey() {
   if (!browserSupportsWebAuthn()) {
-    throw new Error('Is browser me Face / Fingerprint login support nahi hai.')
+    throw new Error('This browser does not support Face / Fingerprint login.')
   }
 
   const start = await call({ op: 'loginStart' })
@@ -82,7 +82,7 @@ export async function loginWithPasskey() {
   try {
     response = await startAuthentication({ optionsJSON: start.options })
   } catch (err) {
-    throw new Error(prettyWebAuthnError(err, 'Face / fingerprint verify nahi hua.'))
+    throw new Error(prettyWebAuthnError(err, 'Face / fingerprint verification failed.'))
   }
 
   const done = await call({ op: 'loginFinish', handle: start.handle, response })
@@ -108,16 +108,16 @@ function prettyWebAuthnError(err, fallback) {
   const msg = String(err?.message || '')
 
   if (name === 'NotAllowedError') {
-    return 'Aapne cancel kar diya ya time nikal gaya. Dobara koshish karo.'
+    return 'Cancelled or timed out. Please try again.'
   }
   if (name === 'InvalidStateError') {
-    return 'Is device par aapki passkey pehle se bani hui hai.'
+    return 'A passkey already exists on this device.'
   }
   if (name === 'NotSupportedError') {
-    return 'Ye device Face / Fingerprint login support nahi karta.'
+    return 'This device does not support Face / Fingerprint login.'
   }
   if (name === 'SecurityError' || /https|secure context|relying party/i.test(msg)) {
-    return 'Passkey sirf HTTPS site par kaam karti hai (localhost par bhi chalti hai).'
+    return 'Passkeys work only on HTTPS sites (and localhost).'
   }
   return msg || fallback
 }

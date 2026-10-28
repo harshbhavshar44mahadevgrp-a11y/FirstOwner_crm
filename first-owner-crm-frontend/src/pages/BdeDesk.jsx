@@ -34,19 +34,19 @@ const FIELDS = [
   { key: 'industry', label: 'Industry' },
   { key: 'city', label: 'Location', icon: MapPin },
   { key: 'linkedin', label: 'LinkedIn Profile Link', full: true, icon: Link2 },
-  { key: 'source', label: 'Kahan se mila', type: 'select', options: SOURCES },
+  { key: 'source', label: 'Source', type: 'select', options: SOURCES },
   { key: 'requirement', label: 'Requirement / Service', full: true },
   { key: 'status', label: 'Status', type: 'select', options: STATUS },
-  { key: 'talkedOn', label: 'Baat hui (date)', type: 'date', icon: CalendarClock },
+  { key: 'talkedOn', label: 'Contacted on', type: 'date', icon: CalendarClock },
   { key: 'nextFollowUp', label: 'Next Follow-up', type: 'date', icon: CalendarClock },
-  { key: 'notes', label: 'Response / Baat ka summary', type: 'textarea', full: true, icon: StickyNote },
+  { key: 'notes', label: 'Response / Conversation summary', type: 'textarea', full: true, icon: StickyNote },
 ]
 
 /* Purani entry kholte waqt: upar poori baat-cheet ki history (read-only),
  * neeche ek box jisme aaj ka naya update likh ke save karna hai. */
 const LOG_FIELDS = [
-  { key: 'newUpdate', label: 'Naya update — client se aaj kya baat hui', type: 'textarea', full: true, icon: MessageSquare,
-    placeholder: 'Jaise: connection accept kiya, pricing maangi…' },
+  { key: 'newUpdate', label: 'New update — today\'s conversation with the client', type: 'textarea', full: true, icon: MessageSquare,
+    placeholder: 'e.g. accepted connection, asked for pricing…' },
   { key: 'talkLog', label: 'Poori baat-cheet (history)', type: 'textarea', full: true, rows: 6, readOnly: true, icon: History },
 ]
 const EDIT_FIELDS = [...FIELDS, ...LOG_FIELDS]
@@ -77,8 +77,8 @@ const ADMIN_ACTIONS = ['Pending', 'Reviewed', 'BDE ko wapas bheja', 'Team ko ass
 const adminFields = (staffNames) => [
   ...EDIT_FIELDS,
   { key: 'adminAction', label: 'Admin Action', type: 'select', options: ADMIN_ACTIONS },
-  { key: 'assignedTo', label: 'Assign to', type: 'select', options: ['— koi nahi —', ...staffNames] },
-  { key: 'adminRemark', label: 'Admin remark / instruction (BDE ko dikhega)', type: 'textarea', full: true, icon: StickyNote },
+  { key: 'assignedTo', label: 'Assign to', type: 'select', options: ['— none —', ...staffNames] },
+  { key: 'adminRemark', label: 'Admin remark / instruction (visible to BDE)', type: 'textarea', full: true, icon: StickyNote },
 ]
 
 const GRID = 'grid-cols-[1.4fr_1fr_1.3fr_0.9fr_1.1fr_0.9fr]'
@@ -128,7 +128,7 @@ function DayBar({ rows, day, setDay }) {
   return (
     <div className="glass-strong depth-1 flex flex-wrap items-center gap-2 rounded-3xl p-3">
       {chip('', 'Sab din', rows.length)}
-      {days.map(([d, n]) => chip(d, d === today() ? 'Aaj ka kaam' : d, n))}
+      {days.map(([d, n]) => chip(d, d === today() ? 'Today\'s work' : d, n))}
     </div>
   )
 }
@@ -149,16 +149,16 @@ function BdeToday({ rows, onOpen }) {
   return (
     <div className="grid gap-3 lg:grid-cols-[1fr_2fr]">
       <div className="glass-strong depth-1 rounded-3xl p-5">
-        <p className="text-[12px] font-bold uppercase tracking-wide text-slate-500">Aaj ka target</p>
+        <p className="text-[12px] font-bold uppercase tracking-wide text-slate-500">Today's target</p>
         <p className="mt-1 text-[22px] font-extrabold text-slate-800">{done} / {DAILY_TARGET}</p>
         <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/60">
           <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} />
         </div>
       </div>
       <div className="glass-strong depth-1 rounded-3xl p-5">
-        <p className="text-[12px] font-bold uppercase tracking-wide text-slate-500">Aaj ke follow-ups · {due.length}</p>
+        <p className="text-[12px] font-bold uppercase tracking-wide text-slate-500">Today's follow-ups · {due.length}</p>
         {due.length === 0 ? (
-          <p className="mt-2 text-[13px] font-semibold text-slate-500">Aaj koi follow-up baaki nahi 🎉</p>
+          <p className="mt-2 text-[13px] font-semibold text-slate-500">No follow-ups pending today 🎉</p>
         ) : (
           <div className="mt-2 flex flex-wrap gap-2">
             {due.map((r) => (
@@ -169,7 +169,7 @@ function BdeToday({ rows, onOpen }) {
                   r.nextFollowUp < t ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'
                 }`}
               >
-                {r.clientName || '—'} · {r.nextFollowUp < t ? `overdue ${r.nextFollowUp}` : 'aaj'}
+                {r.clientName || '—'} · {r.nextFollowUp < t ? `overdue ${r.nextFollowUp}` : 'today'}
               </button>
             ))}
           </div>
@@ -183,7 +183,7 @@ function EntryTable({ rows, showBde, onOpen }) {
   if (!rows.length) {
     return (
       <div className="glass-strong rounded-3xl p-10 text-center text-[13.5px] font-semibold text-slate-500">
-        Abhi koi entry nahi hai.
+        No entries yet.
       </div>
     )
   }
@@ -221,7 +221,7 @@ function EntryTable({ rows, showBde, onOpen }) {
                 <p className="flex gap-2 text-[11.5px] font-bold" onClick={(e) => e.stopPropagation()}>
                   <a href={`tel:${r.mobile}`} className="text-brand-600 hover:underline">Call</a>
                   <a
-                    href={`https://wa.me/91${digits(r.mobile)}?text=${encodeURIComponent(`Hello ${r.clientName || ''}, First Owner se baat kar raha hoon.`)}`}
+                    href={`https://wa.me/91${digits(r.mobile)}?text=${encodeURIComponent(`Hello ${r.clientName || ''}, this is First Owner reaching out.`)}`}
                     target="_blank" rel="noreferrer"
                     className="text-emerald-600 hover:underline"
                   >WhatsApp</a>
@@ -305,9 +305,9 @@ export default function BdeDesk() {
   }
 
   const handleAdd = async (v) => {
-    if (!String(v.clientName || '').trim()) return toast('Lead ka naam to daaliye', 'error')
+    if (!String(v.clientName || '').trim()) return toast('Please enter the lead name', 'error')
     const dup = digits(v.mobile) && rows.find((r) => digits(r.mobile) === digits(v.mobile))
-    if (dup) return toast(`Ye number pehle se ${dup.bdeName || 'kisi BDE'} ke paas hai (${dup.clientName})`, 'error')
+    if (dup) return toast(`This number is already with ${dup.bdeName || 'another BDE'} (${dup.clientName})`, 'error')
     try {
       await add({
         ...v,
@@ -319,7 +319,7 @@ export default function BdeDesk() {
         adminSeen: false,
       })
       setAddOpen(false)
-      toast('Lead entry save ho gayi ✅', 'success')
+      toast('Lead entry saved ✅', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -331,7 +331,7 @@ export default function BdeDesk() {
       const patch = isBoss
         ? {
             ...base,
-            assignedTo: base.assignedTo === '— koi nahi —' ? '' : base.assignedTo,
+            assignedTo: base.assignedTo === '— none —' ? '' : base.assignedTo,
             handledBy: who,
             handledAt: new Date().toISOString(),
             adminSeen: true,
@@ -345,7 +345,7 @@ export default function BdeDesk() {
           }
       await update(detail.id, patch)
       setDetail(null)
-      toast(isBoss ? 'Lead handle ho gayi ✅' : 'Entry update ho gayi ✅', 'success')
+      toast(isBoss ? 'Lead handled ✅' : 'Entry updated ✅', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -353,7 +353,7 @@ export default function BdeDesk() {
     try {
       await remove(detail.id)
       setDetail(null)
-      toast('Entry delete ho gayi', 'success')
+      toast('Entry deleted', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -370,8 +370,8 @@ export default function BdeDesk() {
           <h2 className="text-[18px] font-extrabold tracking-tight text-slate-800">BDE Desk</h2>
           <p className="text-[12.5px] font-medium text-slate-500">
             {isBoss
-              ? 'Har BDE ki bheji hui lead entries — naam pe click karke uski details dekhiye.'
-              : 'Jis bhi lead se baat hui, uski entry yahan add kijiye.'}
+              ? 'Lead entries submitted by each BDE — click a name to view details.'
+              : 'Add an entry here for every lead you speak with.'}
           </p>
         </div>
       </motion.div>
@@ -380,7 +380,7 @@ export default function BdeDesk() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {byBde.length === 0 && (
             <div className="glass-strong rounded-3xl p-8 text-center text-[13.5px] font-semibold text-slate-500 sm:col-span-2 xl:col-span-3">
-              {loading ? 'Load ho raha hai…' : 'Abhi kisi BDE ne entry nahi bheji.'}
+              {loading ? 'Loading…' : 'No BDE has submitted an entry yet.'}
             </div>
           )}
           {byBde.map((b) => (
@@ -395,7 +395,7 @@ export default function BdeDesk() {
                 <Pill tone="sky">{b.total} leads</Pill>
                 <Pill tone="emerald">{b.converted} converted</Pill>
                 <Pill tone="amber">{b.pending} pending</Pill>
-                {b.unseen > 0 && <Pill tone="rose">● {b.unseen} naya update</Pill>}
+                {b.unseen > 0 && <Pill tone="rose">● {b.unseen} new update</Pill>}
               </div>
             </motion.button>
           ))}
@@ -405,8 +405,8 @@ export default function BdeDesk() {
       {(!isBoss || openBde) && (
         <>
           <Toolbar
-            title={openBde ? `${openBde.bdeName} ki lead entries` : 'Meri lead entries'}
-            note={isBoss ? undefined : 'Entry save hote hi admin aur super-admin ko aapke naam se dikh jayegi.'}
+            title={openBde ? `${openBde.bdeName}'s lead entries` : 'My lead entries'}
+            note={isBoss ? undefined : 'Once saved, admin and super-admin will see the entry under your name.'}
             search={search}
             setSearch={setSearch}
             placeholder="Lead, mobile, company…"
@@ -423,7 +423,7 @@ export default function BdeDesk() {
 
           {!isBoss && !isBde ? (
             <div className="glass-strong rounded-3xl p-8 text-center text-[13.5px] font-semibold text-slate-500">
-              Ye section sirf BDE role ke liye hai.
+              This section is only for the BDE role.
             </div>
           ) : (
             <>
@@ -449,8 +449,8 @@ export default function BdeDesk() {
         title={detail?.clientName || 'Lead'}
         subtitle={
           isBoss
-            ? `${detail?.bdeName || 'BDE'} ne bheji — status, assign aur remark yahin se handle kijiye`
-            : (detail?.adminRemark ? `Admin ka remark: ${detail.adminRemark}` : 'Apni entry update kijiye')
+            ? `${detail?.bdeName || 'BDE'} submitted this — manage status, assignment and remarks here`
+            : (detail?.adminRemark ? `Admin remark: ${detail.adminRemark}` : 'Update your entry')
         }
         fields={isBoss ? adminFields(staffNames) : EDIT_FIELDS}
         initial={detail || {}}
@@ -463,7 +463,7 @@ export default function BdeDesk() {
       <FormModal
         open={addOpen}
         title="Nayi Lead Entry"
-        subtitle="Jis lead se baat hui uski poori details"
+        subtitle="Full details of the lead you spoke with"
         fields={FIELDS}
         initial={{ status: 'Interested', source: 'Cold Call', talkedOn: today() }}
         saveLabel="Save Entry"

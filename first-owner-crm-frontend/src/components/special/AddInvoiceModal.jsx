@@ -37,7 +37,7 @@ export default function AddInvoiceModal({ open, onClose, onSave, record = null }
   const finalPayable = Math.max(0, net + gstAmount - num(form.discount))
 
   const submit = () => {
-    if (!form.customer.trim() || net <= 0) { setErr('Customer name aur Net Package zaroori hai.'); return }
+    if (!form.customer.trim() || net <= 0) { setErr('Customer name and Net Package are required.'); return }
     onSave({
       ...form,
       net,

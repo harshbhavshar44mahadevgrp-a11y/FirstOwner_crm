@@ -48,10 +48,10 @@ export default function FeedbackClient() {
         }),
       });
       const d = await r.json();
-      if (!d.ok) throw new Error(d.error || "Submit nahi ho paya");
+      if (!d.ok) throw new Error(d.error || "Could not submit");
       setDone({ rating: d.rating, askGoogleReview: d.askGoogleReview });
     } catch (e: any) {
-      setErr(e?.message || "Kuch galat ho gaya. Dobara try karein.");
+      setErr(e?.message || "Something went wrong. Please try again.");
     }
     setBusy(false);
   };
@@ -64,12 +64,12 @@ export default function FeedbackClient() {
         <div className="fb-wrap">
           <div className="fb-card fb-success">
             <div className="fb-emoji">{done.rating >= 4 ? "🎉" : "🙏"}</div>
-            <h1>Dhanyavaad!</h1>
-            <p className="fb-sub">Aapka feedback humein mil gaya. Aapke words humare liye keemti hain.</p>
+            <h1>Thank you!</h1>
+            <p className="fb-sub">We have received your feedback. Your words mean a lot to us.</p>
             {done.askGoogleReview && (
               <>
-                <p className="fb-google-note">Aapko delivery pasand aayi — kya aap 30 second me Google par bhi review denge? Isse humein bahut madad milti hai. 🌟</p>
-                <a className="fb-btn" href={GOOGLE_REVIEW_URL} target="_blank" rel="noreferrer">⭐ Google par review dein</a>
+                <p className="fb-google-note">Glad you liked the delivery — would you take 30 seconds to leave us a Google review? It helps us a lot. 🌟</p>
+                <a className="fb-btn" href={GOOGLE_REVIEW_URL} target="_blank" rel="noreferrer">⭐ Review us on Google</a>
               </>
             )}
           </div>
@@ -90,8 +90,8 @@ export default function FeedbackClient() {
 
       <div className="fb-wrap">
         <div className="fb-card">
-          <h1 className="fb-title">Aapka project kaisa raha?</h1>
-          <p className="fb-sub">{project ? <><b>{project}</b> ka experience batayein</> : "Apna experience batayein"} — sirf 1 minute.</p>
+          <h1 className="fb-title">How was your project?</h1>
+          <p className="fb-sub">{project ? <>Tell us about your <b>{project}</b> experience</> : "Tell us about your experience"} — just 1 minute.</p>
 
           {/* Stars */}
           <div className="fb-stars" onMouseLeave={() => setHover(0)}>
@@ -104,31 +104,31 @@ export default function FeedbackClient() {
           </div>
           <p className="fb-rating-label">
             {active === 0 ? "Tap to rate" :
-             active <= 2 ? "😔 Sorry — kahan kami rahi?" :
-             active === 3 ? "🙂 Theek tha" :
-             active === 4 ? "😊 Achha tha!" : "🤩 Zabardast!"}
+             active <= 2 ? "😔 Sorry — where did we fall short?" :
+             active === 3 ? "🙂 It was okay" :
+             active === 4 ? "😊 It was good!" : "🤩 Excellent!"}
           </p>
 
           {/* Fields */}
           <div className="fb-field">
-            <label>Aapka naam</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Naam" />
+            <label>Your name</label>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" />
           </div>
           <div className="fb-field">
             <label>Comment (optional)</label>
             <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={4}
-              placeholder="Kya achha laga? Kya aur behtar ho sakta hai?" />
+              placeholder="What did you like? What could be better?" />
           </div>
 
           <label className="fb-check">
             <input type="checkbox" checked={recommend} onChange={(e) => setRecommend(e.target.checked)} />
-            <span>Main {COMPANY} ko doston ko recommend karunga</span>
+            <span>I would recommend {COMPANY} to friends</span>
           </label>
 
           {err && <p className="fb-err">{err}</p>}
 
           <button className="fb-btn" onClick={submit} disabled={busy}>
-            {busy ? "Bhej rahe hain…" : "Feedback bhejein"}
+            {busy ? "Sending…" : "Send Feedback"}
           </button>
         </div>
       </div>

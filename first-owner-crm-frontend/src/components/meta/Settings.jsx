@@ -49,7 +49,7 @@ export default function Settings({ account, setAccount, connected, setConnected 
 
   /* ---- REAL token verification — runs on the server (no CORS block) ---- */
   const verify = async () => {
-    if (!form.accessToken?.trim() && !form.hasToken) { toast('Pehle apna Access Token daalo', 'warn'); return }
+    if (!form.accessToken?.trim() && !form.hasToken) { toast('Enter your Access Token first', 'warn'); return }
     setVerifying(true)
     try {
       const acc = await verifyTokenOnServer(form.accessToken?.trim())
@@ -66,21 +66,21 @@ export default function Settings({ account, setAccount, connected, setConnected 
     try {
       const acc = await saveAccountToServer(form)
       setForm(acc); setAccount(acc)
-      toast(acc.connected ? 'Meta account save ho gaya ✅' : 'Details save ho gayi — token + Ad Account ID daalne par connect hoga', acc.connected ? 'success' : 'info')
+      toast(acc.connected ? 'Meta account saved ✅' : 'Details saved — add token + Ad Account ID to connect', acc.connected ? 'success' : 'info')
     } catch (e) {
-      toast(e.message || 'Save nahi ho paya', 'error')
+      toast(e.message || 'Could not save', 'error')
     }
   }
 
   const disconnect = async () => {
-    const ok = await confirm({ title: 'Disconnect Meta account?', message: 'Saved token aur account details CRM se hat jaayengi.', confirmLabel: 'Disconnect' })
+    const ok = await confirm({ title: 'Disconnect Meta account?', message: 'The saved token and account details will be removed from CRM.', confirmLabel: 'Disconnect' })
     if (ok) {
       try {
         const cleared = await disconnectOnServer()
         setForm(cleared); setAccount(cleared)
-        toast('Meta account disconnect ho gaya', 'success')
+        toast('Meta account disconnected', 'success')
       } catch (e) {
-        toast(e.message || 'Disconnect nahi ho paya', 'error')
+        toast(e.message || 'Could not disconnect', 'error')
       }
     }
   }
@@ -90,10 +90,10 @@ export default function Settings({ account, setAccount, connected, setConnected 
   const addPage = () => {
     const id = 'pg' + Date.now().toString().slice(-5)
     setConnected((ps) => [...ps, { id, type: 'facebook', name: '', handle: '', followers: 0, reach: 0, verified: false, linked: true }])
-    toast('Nayi page row add ki — details bhar do', 'info')
+    toast('New page row added — fill in the details', 'info')
   }
   const delPage = async (p) => {
-    const ok = await confirm({ title: 'Remove this page?', message: p.name ? `"${p.name}" hat jaayega.` : 'Empty row', confirmLabel: 'Remove' })
+    const ok = await confirm({ title: 'Remove this page?', message: p.name ? `"${p.name}" will be removed.` : 'Empty row', confirmLabel: 'Remove' })
     if (ok) { setConnected((ps) => ps.filter((x) => x.id !== p.id)); toast('Page removed', 'success') }
   }
 
@@ -116,7 +116,7 @@ export default function Settings({ account, setAccount, connected, setConnected 
                 {isVerified ? `Connected as ${form.verifiedName}` : isConnected ? 'Account details saved' : 'Not connected yet'}
               </p>
               <p className="text-[12.5px] font-medium text-white/80">
-                {isVerified ? `Meta ID ${form.verifiedId} · token verified` : isConnected ? 'Token save hai — "Verify" dabao live check ke liye' : 'Apna Ad Account ID + Access Token daalo neeche'}
+                {isVerified ? `Meta ID ${form.verifiedId} · token verified` : isConnected ? 'Token saved — click "Verify" to check live' : 'Enter your Ad Account ID + Access Token below'}
               </p>
             </div>
           </div>
@@ -128,7 +128,7 @@ export default function Settings({ account, setAccount, connected, setConnected 
       </motion.div>
 
       {/* Credentials */}
-      <Card icon={KeyRound} title="Connect Your Meta Account" subtitle="Apni asli ID aur token yahan daalo — server par safe save hota hai" grad="from-[#1877F2] to-indigo-500"
+      <Card icon={KeyRound} title="Connect Your Meta Account" subtitle="Enter your real ID and token — stored securely on the server" grad="from-[#1877F2] to-indigo-500"
         right={isConnected ? <button onClick={disconnect} className="flex items-center gap-1.5 rounded-xl bg-rose-500/10 px-3 py-1.5 text-[12px] font-bold text-rose-600 hover:bg-rose-500/20 transition-colors"><Unplug size={13} /> Disconnect</button> : null}>
         <div className="grid gap-3.5 sm:grid-cols-2">
           <Field label="Business Account Name" icon={Building2}>
@@ -137,13 +137,13 @@ export default function Settings({ account, setAccount, connected, setConnected 
                 className="w-full bg-transparent text-[13.5px] font-semibold text-slate-700 placeholder:text-slate-400 focus:outline-none" />
             </div>
           </Field>
-          <Field label="Ad Account ID" icon={Hash} hint="Ads Manager → top-left me act_XXXXXXXX">
+          <Field label="Ad Account ID" icon={Hash} hint="Ads Manager → top-left: act_XXXXXXXX">
             <div className="field flex items-center rounded-xl px-3 py-2.5">
               <input value={form.adAccountId} onChange={(e) => set('adAccountId', e.target.value)} placeholder="act_1028943771"
                 className="w-full bg-transparent font-mono text-[13px] font-semibold text-slate-700 placeholder:text-slate-400 focus:outline-none" />
             </div>
           </Field>
-          <Field label="Access Token" icon={KeyRound} hint={form.hasToken ? 'Token server par safe saved hai — badalna ho to hi naya daalo' : 'developers.facebook.com/tools/explorer se generate karo (ads_management scope)'}>
+          <Field label="Access Token" icon={KeyRound} hint={form.hasToken ? 'Token is saved securely — enter a new one only to change it' : 'Generate at developers.facebook.com/tools/explorer (ads_management scope)'}>
             <div className="field flex items-center gap-2 rounded-xl px-3 py-2.5">
               <input type={showToken ? 'text' : 'password'} value={form.accessToken} onChange={(e) => set('accessToken', e.target.value)} placeholder={form.hasToken ? '•••••••• (saved)' : 'EAAG… long token'}
                 className="w-full bg-transparent font-mono text-[13px] font-semibold text-slate-700 placeholder:text-slate-400 focus:outline-none" />
@@ -182,12 +182,12 @@ export default function Settings({ account, setAccount, connected, setConnected 
             style={{ boxShadow: '0 10px 26px rgba(24,119,242,0.4)' }}>
             <Save size={16} /> Save &amp; Connect
           </motion.button>
-          <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-slate-400"><ShieldCheck size={13} /> Token server par encrypted save hota hai</span>
+          <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-slate-400"><ShieldCheck size={13} /> Token is stored encrypted on the server</span>
         </div>
       </Card>
 
       {/* Wallet / billing settings */}
-      <Card icon={Wallet} title="Wallet &amp; Billing Values" subtitle="Prepaid account ka wallet balance Meta API nahi deta — Wallet Balance yahan khud bharna padta hai" grad="from-cyan-500 to-sky-500">
+      <Card icon={Wallet} title="Wallet &amp; Billing Values" subtitle="Meta API does not provide prepaid wallet balance — enter Wallet Balance manually" grad="from-cyan-500 to-sky-500">
         <div className="grid gap-3.5 sm:grid-cols-3">
           {[
             { k: 'balance', label: 'Wallet Balance' },
@@ -212,7 +212,7 @@ export default function Settings({ account, setAccount, connected, setConnected 
       </Card>
 
       {/* Connected pages editor */}
-      <Card icon={Link2} title="Connected Pages & Instagram" subtitle="Apne asli FB pages / IG accounts add / edit karo" grad="from-violet-500 to-fuchsia-500"
+      <Card icon={Link2} title="Connected Pages & Instagram" subtitle="Add / edit your FB pages and IG accounts" grad="from-violet-500 to-fuchsia-500"
         right={<button onClick={addPage} className="flex items-center gap-1.5 rounded-xl glass px-3 py-1.5 text-[12.5px] font-bold text-slate-600 hover:text-[#1877F2] transition-colors"><Plus size={14} /> Add Page</button>}>
         <div className="space-y-2.5">
           <AnimatePresence mode="popLayout">
@@ -243,18 +243,18 @@ export default function Settings({ account, setAccount, connected, setConnected 
               </motion.div>
             ))}
           </AnimatePresence>
-          {connected.length === 0 && <p className="py-6 text-center text-[12.5px] font-semibold text-slate-400">Koi page nahi — "Add Page" se apna FB/IG add karo.</p>}
+          {connected.length === 0 && <p className="py-6 text-center text-[12.5px] font-semibold text-slate-400">No pages — use "Add Page" to add your FB/IG.</p>}
         </div>
       </Card>
 
       {/* Live ads bridge — honest explainer */}
-      <Card icon={Server} title="Real Ads Bridge (live spend)" subtitle="Server bridge ready hai — ab sirf sahi permissions wala token chahiye" grad="from-amber-500 to-orange-500"
+      <Card icon={Server} title="Real Ads Bridge (live spend)" subtitle="Server bridge is ready — just needs a token with the right permissions" grad="from-amber-500 to-orange-500"
         right={<span className="flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1.5 text-[11.5px] font-bold text-emerald-700"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Backend ready</span>}>
         <div className="space-y-2.5">
           {[
-            { icon: Server, t: 'Backend server (token safe) — ho gaya ✅', d: 'Server ab Meta Graph API se seedha baat karta hai aur token encrypted rakhta hai. Browser se call nahi jaati, isliye CORS wali dikkat khatam.' },
-            { icon: BadgeCheck, t: 'Meta Developer App + permissions', d: 'developers.facebook.com pe app banao aur "ads_management" + "pages_read_engagement" scope ka token generate karo. Business verification ke bina Meta ye scope nahi deta.' },
-            { icon: Link2, t: 'Token yahan daalo', d: 'Upar Ad Account ID + Access Token daal ke "Verify Token" dabao — verify hote hi Overview / Campaigns / Audiences / Pages me tumhara asli Meta data aane lagega.' },
+            { icon: Server, t: 'Backend server (token safe) — done ✅', d: 'The server talks directly to the Meta Graph API and keeps the token encrypted. No browser calls, so no CORS issues.' },
+            { icon: BadgeCheck, t: 'Meta Developer App + permissions', d: 'Create an app at developers.facebook.com and generate a token with "ads_management" + "pages_read_engagement" scopes. Meta requires business verification for these scopes.' },
+            { icon: Link2, t: 'Enter your token', d: 'Enter Ad Account ID + Access Token above and click "Verify Token" — once verified, your real Meta data appears in Overview / Campaigns / Audiences / Pages.' },
           ].map((s, i) => {
             const Icon = s.icon
             return (
@@ -271,7 +271,7 @@ export default function Settings({ account, setAccount, connected, setConnected 
         <div className="mt-3 flex items-start gap-2 rounded-2xl bg-gradient-to-r from-[#1877F2]/8 to-violet-500/8 px-4 py-3">
           <Info size={15} className="mt-0.5 shrink-0 text-[#1877F2]" />
           <p className="text-[12px] font-medium text-slate-600">
-            <span className="font-bold text-slate-700">Abhi:</span> token verify hote hi Overview, Campaigns, Audiences aur Pages me asli Meta data padhkar dikhega. <span className="font-bold text-slate-700">Wallet ke numbers</span> abhi manual hi rehte hain — Meta ka billing data alag business verification maangta hai.
+            <span className="font-bold text-slate-700">Now:</span> once the token is verified, Overview, Campaigns, Audiences and Pages show real Meta data. <span className="font-bold text-slate-700">Wallet numbers</span> stay manual for now — Meta billing data needs separate business verification.
           </p>
         </div>
       </Card>

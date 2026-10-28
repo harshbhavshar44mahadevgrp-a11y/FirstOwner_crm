@@ -23,7 +23,7 @@ export default function PhotoPicker({
   value, name, role, onChange, onError,
   size = '2xl',
   uploadedBy = '',
-  hint = 'Square photo best lagti hai — JPG / PNG, 5MB tak.',
+  hint = 'Square photos work best — JPG / PNG, up to 5MB.',
 }) {
   const [busy, setBusy] = useState(false)
   const [pct, setPct] = useState(0)
@@ -36,7 +36,7 @@ export default function PhotoPicker({
     if (!file) return
 
     if (!file.type.startsWith('image/')) return onError?.('Sirf photo chun sakte ho (JPG / PNG).')
-    if (file.size > MAX_MB * 1024 * 1024) return onError?.(`Photo ${MAX_MB}MB se chhoti honi chahiye.`)
+    if (file.size > MAX_MB * 1024 * 1024) return onError?.(`Photo must be under ${MAX_MB}MB.`)
 
     setBusy(true); setPct(0)
     try {
@@ -44,10 +44,10 @@ export default function PhotoPicker({
         uploadedBy, folder: 'employees', onProgress: setPct,
       })
       const url = media?.[0]?.url
-      if (!url) throw new Error(errors?.[0] || 'Photo upload nahi ho payi.')
+      if (!url) throw new Error(errors?.[0] || 'Photo upload failed.')
       onChange?.(url)
     } catch (err) {
-      onError?.(err.message || 'Photo upload nahi ho payi.')
+      onError?.(err.message || 'Photo upload failed.')
     } finally {
       setBusy(false); setPct(0)
     }
@@ -59,7 +59,7 @@ export default function PhotoPicker({
         type="button"
         onClick={() => !busy && inputRef.current?.click()}
         className="group relative shrink-0 rounded-3xl focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/40"
-        title={value ? 'Photo badlo' : 'Photo upload karo'}
+        title={value ? 'Change photo' : 'Upload photo'}
       >
         <UserAvatar photo={value} name={name} role={role} size={size} />
 
@@ -83,7 +83,7 @@ export default function PhotoPicker({
             onClick={() => inputRef.current?.click()}
             className="flex items-center gap-1.5 rounded-xl bg-brand-500/12 px-3 py-1.5 text-[12px] font-bold text-brand-600 ring-1 ring-brand-500/25 transition-colors hover:bg-brand-500/20 disabled:opacity-50"
           >
-            <ImageUp size={14} /> {value ? 'Photo badlo' : 'Photo upload karo'}
+            <ImageUp size={14} /> {value ? 'Change photo' : 'Upload photo'}
           </button>
 
           {value && !busy && (
@@ -97,7 +97,7 @@ export default function PhotoPicker({
           )}
         </div>
         <p className="mt-1.5 text-[11px] font-medium text-slate-400">
-          {busy ? `Upload ho rahi hai… ${pct}%` : hint}
+          {busy ? `Uploading… ${pct}%` : hint}
         </p>
       </div>
 

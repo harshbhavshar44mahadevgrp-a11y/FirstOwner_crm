@@ -99,7 +99,7 @@ export async function GET(req: NextRequest) {
 
     return withCors(req, NextResponse.json({ ok: true, posts }));
   } catch (err: any) {
-    return withCors(req, bad(err?.message || "Blogs load nahi ho paye", 500));
+    return withCors(req, bad(err?.message || "Could not load blogs", 500));
   }
 }
 
@@ -112,14 +112,14 @@ export async function POST(req: NextRequest) {
 
     if (op === "ai") {
       const topic = String(b?.topic || "");
-      if (!topic.trim()) return withCors(req, bad("Topic likhna zaroori hai."));
+      if (!topic.trim()) return withCors(req, bad("Topic is required."));
       const generated = generateAiBlog(topic, b?.category);
       return withCors(req, NextResponse.json({ ok: true, post: generated }));
     }
 
     if (op === "submit") {
       const p = b?.post || {};
-      if (!String(p?.title || "").trim()) return withCors(req, bad("Blog Title zaroori hai."));
+      if (!String(p?.title || "").trim()) return withCors(req, bad("Blog title is required."));
 
       const newPost = {
         id: genId(),
@@ -144,7 +144,7 @@ export async function POST(req: NextRequest) {
     if (op === "update") {
       const id = String(b?.id || "");
       const idx = rows.findIndex((r) => String(r.id) === id);
-      if (idx === -1) return withCors(req, bad("Blog post nahi mili", 404));
+      if (idx === -1) return withCors(req, bad("Blog post not found", 404));
 
       const updated = {
         ...rows[idx],
@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
     if (op === "approve" || op === "reject") {
       const id = String(b?.id || "");
       const idx = rows.findIndex((r) => String(r.id) === id);
-      if (idx === -1) return withCors(req, bad("Blog post nahi mili", 404));
+      if (idx === -1) return withCors(req, bad("Blog post not found", 404));
 
       const isApprove = op === "approve";
       const updated = {

@@ -21,7 +21,7 @@ export default function QuickActions({ actions, onNavigate, title = 'My Quick Ac
         <div>
           <h2 className="text-[18px] font-extrabold tracking-tight text-slate-800">{title}</h2>
           <p className="mt-0.5 text-[12px] font-medium text-slate-500">
-            {subtitle || 'Roz ka kaam — ek click me kholiye.'}
+            {subtitle || 'Daily work — open in one click.'}
           </p>
         </div>
       </div>

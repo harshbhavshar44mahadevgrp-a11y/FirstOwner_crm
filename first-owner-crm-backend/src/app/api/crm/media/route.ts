@@ -49,21 +49,21 @@ export async function POST(req: NextRequest) {
 
   const ct = req.headers.get("content-type") || "";
   if (!ct.includes("multipart/form-data")) {
-    return withCors(req, bad("multipart/form-data bhejo (FormData me file daalo)"));
+    return withCors(req, bad("Send multipart/form-data (put the file in FormData)"));
   }
 
   let form: FormData;
   try {
     form = await req.formData();
   } catch {
-    return withCors(req, bad("File padhi nahi ja saki — shayad bahut badi hai"));
+    return withCors(req, bad("Could not read the file — it may be too large"));
   }
 
   // "file" aur "files" dono naam accept — caller kisi bhi tarah bhej sakta hai.
   const incoming = [...form.getAll("file"), ...form.getAll("files")]
     .filter((f): f is File => typeof f === "object" && f !== null && "arrayBuffer" in f);
 
-  if (!incoming.length) return withCors(req, bad(`Koi file nahi mili (allowed: ${ALLOWED_EXT.join(", ")})`));
+  if (!incoming.length) return withCors(req, bad(`No file found (allowed: ${ALLOWED_EXT.join(", ")})`));
 
   const uploadedBy = String(form.get("uploadedBy") || "");
   const folder = String(form.get("folder") || "");
@@ -76,11 +76,11 @@ export async function POST(req: NextRequest) {
     try {
       media.push(await saveUpload(file, { uploadedBy, folder }));
     } catch (e: any) {
-      errors.push(e?.message || "Upload fail ho gaya");
+      errors.push(e?.message || "Upload failed");
     }
   }
 
-  if (!media.length) return withCors(req, bad(errors[0] || "Upload fail ho gaya"));
+  if (!media.length) return withCors(req, bad(errors[0] || "Upload failed"));
   return withCors(req, NextResponse.json({ ok: true, media, errors }));
 }
 
@@ -89,10 +89,10 @@ export async function PATCH(req: NextRequest) {
 
   const body = await req.json().catch(() => ({} as any));
   const id = String(body?.id || "");
-  if (!id) return withCors(req, bad("id chahiye"));
+  if (!id) return withCors(req, bad("id is required"));
 
   const item = updateMedia(id, { name: body?.name, folder: body?.folder });
-  if (!item) return withCors(req, bad("media nahi mila", 404));
+  if (!item) return withCors(req, bad("Media not found", 404));
   return withCors(req, NextResponse.json({ ok: true, item }));
 }
 
@@ -100,8 +100,8 @@ export async function DELETE(req: NextRequest) {
   if (!authed(req)) return withCors(req, bad("unauthorized", 401));
 
   const id = req.nextUrl.searchParams.get("id") || "";
-  if (!id) return withCors(req, bad("id chahiye"));
-  if (!removeMedia(id)) return withCors(req, bad("media nahi mila", 404));
+  if (!id) return withCors(req, bad("id is required"));
+  if (!removeMedia(id)) return withCors(req, bad("Media not found", 404));
   return withCors(req, NextResponse.json({ ok: true }));
 }
 

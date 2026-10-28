@@ -39,7 +39,7 @@ function MediaField({ label, icon: Icon, value, onChange, accept, kind }) {
         <Icon size={13} className="text-brand-500" /> {label}
       </label>
       <div className="flex gap-2">
-        <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="URL paste karo ya upload karo"
+        <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Paste a URL or upload"
           className="flex-1 rounded-xl border border-slate-300/70 bg-white/70 px-3 py-2 text-[13px] font-semibold text-slate-700 outline-none focus:border-brand-500" />
         <label className="cursor-pointer rounded-xl bg-brand-500/12 px-3 py-2 text-[12.5px] font-bold text-brand-600 hover:bg-brand-500/20">
           {busy ? '…' : 'Upload'}
@@ -86,7 +86,7 @@ function ChipList({ label, icon: Icon, items, onChange, placeholder, type = 'tex
             </button>
           </span>
         ))}
-        {!items.length && <span className="text-[12px] font-medium text-slate-400">Abhi koi nahi — upar add karo</span>}
+        {!items.length && <span className="text-[12px] font-medium text-slate-400">None yet — add above</span>}
       </div>
     </div>
   )
@@ -115,7 +115,7 @@ function OptionsEditor({ items, onChange }) {
       </div>
       <button type="button" onClick={() => onChange([...items, { name: '', price: 0 }])}
         className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-brand-500/12 px-3 py-1.5 text-[12.5px] font-bold text-brand-600 hover:bg-brand-500/20">
-        <Plus size={14} /> Option add karo
+        <Plus size={14} /> Add option
       </button>
     </div>
   )
@@ -173,7 +173,7 @@ function EditDrawer({ open, initial, onClose, onSave }) {
               <MediaField label="Service Photo (card image)" icon={ImageIcon} value={f.img} onChange={(v) => set('img', v)} accept="image/*" kind="image" />
             </div>
             <div className="glass rounded-2xl p-4">
-              <MediaField label="Service Video (hover pe chalti hai)" icon={Video} value={f.video} onChange={(v) => set('video', v)} accept="video/*" kind="video" />
+              <MediaField label="Service Video (plays on hover)" icon={Video} value={f.video} onChange={(v) => set('video', v)} accept="video/*" kind="video" />
             </div>
           </div>
 
@@ -193,7 +193,7 @@ function EditDrawer({ open, initial, onClose, onSave }) {
               <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${f.active ? 'left-[22px]' : 'left-0.5'}`} />
             </button>
             <span className="text-[13px] font-bold text-slate-700">
-              {f.active ? 'Public form me DIKH raha hai (Active)' : 'Public form me CHHUPA hua hai (Hidden)'}
+              {f.active ? 'VISIBLE on public form (Active)' : 'HIDDEN from public form (Hidden)'}
             </span>
           </label>
         </div>
@@ -201,7 +201,7 @@ function EditDrawer({ open, initial, onClose, onSave }) {
         <div className="sticky bottom-0 mt-6 flex gap-3 bg-slate-50 pt-3">
           <button onClick={save} disabled={saving || !String(f.name).trim()}
             className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-accent-500 px-5 py-3 text-[14px] font-bold text-white shadow-lg disabled:opacity-50">
-            <Save size={16} /> {saving ? 'Save ho raha...' : 'Save Service'}
+            <Save size={16} /> {saving ? 'Saving...' : 'Save Service'}
           </button>
           <button onClick={onClose} className="rounded-2xl bg-slate-500/10 px-5 py-3 text-[14px] font-bold text-slate-600">Cancel</button>
         </div>
@@ -211,7 +211,7 @@ function EditDrawer({ open, initial, onClose, onSave }) {
 }
 
 function SeatBadge({ p }) {
-  if (!p.seatsTotal) return <span className="rounded-full bg-slate-400/12 px-2.5 py-1 text-[11px] font-bold text-slate-500">Slots set nahi</span>
+  if (!p.seatsTotal) return <span className="rounded-full bg-slate-400/12 px-2.5 py-1 text-[11px] font-bold text-slate-500">No slots set</span>
   const left = p.seatsLeft
   const tone = left === 0 ? 'bg-rose-500/12 text-rose-600' : left <= 5 ? 'bg-amber-500/12 text-amber-600' : 'bg-emerald-500/12 text-emerald-600'
   return (
@@ -250,16 +250,16 @@ export default function PackageManager() {
       packageOptions: (f.packageOptions || []).map((o) => ({ name: o.name, price: Number(o.price) || 0 })),
     }
     try {
-      if (f.id) { await updatePackage(f.id, data); toast('Service update ho gaya', 'success') }
-      else { await createPackage(data); toast('Naya service add ho gaya', 'success') }
+      if (f.id) { await updatePackage(f.id, data); toast('Service updated', 'success') }
+      else { await createPackage(data); toast('New service added', 'success') }
       setEdit(null); load()
     } catch (e) { toast(e.message, 'error') }
   }
 
   const onDelete = async (p) => {
-    const ok = await confirm({ title: 'Service delete karein?', message: `"${p.name}" public form se hat jaayega. Ye wapas nahi aayega.`, confirmLabel: 'Delete', tone: 'rose' })
+    const ok = await confirm({ title: 'Delete service?', message: `"${p.name}" will be removed from the public form. This cannot be undone.`, confirmLabel: 'Delete', tone: 'rose' })
     if (!ok) return
-    try { await deletePackage(p.id); toast('Service delete ho gaya', 'success'); load() }
+    try { await deletePackage(p.id); toast('Service deleted', 'success'); load() }
     catch (e) { toast(e.message, 'error') }
   }
 
@@ -327,7 +327,7 @@ export default function PackageManager() {
             </div>
           </motion.div>
         ))}
-        {!loading && !rows.length && <p className="col-span-full rounded-3xl border border-dashed border-slate-300/60 bg-slate-500/5 px-6 py-12 text-center text-[14px] font-semibold text-slate-400">Koi service nahi mila</p>}
+        {!loading && !rows.length && <p className="col-span-full rounded-3xl border border-dashed border-slate-300/60 bg-slate-500/5 px-6 py-12 text-center text-[14px] font-semibold text-slate-400">No services found</p>}
       </div>
 
       <AnimatePresence>{edit && <EditDrawer open initial={edit} onClose={() => setEdit(null)} onSave={onSave} />}</AnimatePresence>

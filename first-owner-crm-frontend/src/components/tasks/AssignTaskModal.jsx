@@ -111,7 +111,7 @@ function AvatarUpload({ user, onPick, onError }) {
     e.target.value = ''                     // same file dobara chune to bhi chale
     if (!file) return
     if (!file.type.startsWith('image/')) return onError?.('Sirf photo chun sakte ho (JPG / PNG).')
-    if (file.size > 5 * 1024 * 1024) return onError?.('Photo 5MB se chhoti honi chahiye.')
+    if (file.size > 5 * 1024 * 1024) return onError?.('Photo must be under 5MB.')
 
     setBusy(true); setPct(0)
     try {
@@ -119,10 +119,10 @@ function AvatarUpload({ user, onPick, onError }) {
         uploadedBy: user?.name || '', folder: 'employees', onProgress: setPct,
       })
       const url = media?.[0]?.url
-      if (!url) throw new Error(errors?.[0] || 'Photo upload nahi ho payi.')
+      if (!url) throw new Error(errors?.[0] || 'Photo upload failed.')
       await onPick?.(url)
     } catch (err) {
-      onError?.(err.message || 'Photo upload nahi ho payi.')
+      onError?.(err.message || 'Photo upload failed.')
     } finally {
       setBusy(false); setPct(0)
     }
@@ -131,7 +131,7 @@ function AvatarUpload({ user, onPick, onError }) {
   return (
     <button
       type="button" onClick={() => !busy && ref.current?.click()}
-      title={user?.photo ? 'Photo badlo' : 'Photo lagao'}
+      title={user?.photo ? 'Change photo' : 'Add photo'}
       className="group relative shrink-0 rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40"
     >
       <UserAvatar user={user} size="xl" ring="ring-2 ring-white/30 shadow-xl" />
@@ -256,9 +256,9 @@ export default function AssignTaskModal({
 
   const hint = isEdit ? ''
     : assignMode === 'each'
-      ? (eachCount === 0 ? 'Kisi employee pe click karke uska kaam likho' : '')
-      : !titleFilled ? 'Pehle kaam kya hai wo likho'
-      : picked.length === 0 ? 'Ab chuno kisko dena hai — "SABKO" bhi daba sakte ho'
+      ? (eachCount === 0 ? 'Click an employee to write their task' : '')
+      : !titleFilled ? 'First describe the task'
+      : picked.length === 0 ? 'Now choose who gets it — or tap "EVERYONE"'
       : ''
 
   const submit = () => {
@@ -291,7 +291,7 @@ export default function AssignTaskModal({
 
   /* ── reusable: type / point / priority / time — dono mode me same ─────────── */
   const TypeSection = ({ n, value, onPatch }) => (
-    <Section n={n} icon={Tag} title="Kis type ka kaam" hint={value.taskType || 'chuno'}>
+    <Section n={n} icon={Tag} title="Task type" hint={value.taskType || 'choose'}>
       <div className="flex flex-wrap gap-1.5">
         {TASK_TYPES.map((t) => {
           const Icon = TYPE_ICON[t] || Sparkles
@@ -308,7 +308,7 @@ export default function AssignTaskModal({
   )
 
   const PointSection = ({ n, value, onPatch }) => (
-    <Section n={n} icon={Award} title="Kitne point ka kaam" hint={`${Number(value.points) || 0} pt`}>
+    <Section n={n} icon={Award} title="Points" hint={`${Number(value.points) || 0} pt`}>
       <div className="flex flex-wrap items-center gap-1.5">
         {TASK_POINT_PRESETS.map((p) => (
           <Chip key={p} tone="amber" on={Number(value.points) === p} onClick={() => onPatch({ points: p })}>
@@ -342,7 +342,7 @@ export default function AssignTaskModal({
   )
 
   const TimeSection = ({ n, value, onPatch }) => (
-    <Section n={n} icon={Timer} title="Kitna time" hint={timeLabel(value.dueTime)}>
+    <Section n={n} icon={Timer} title="Deadline" hint={timeLabel(value.dueTime)}>
       <div className="flex items-center gap-2">
         <div className="field-dark flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5">
           <Clock size={14} className="shrink-0 text-brand-300" />
@@ -350,7 +350,7 @@ export default function AssignTaskModal({
             type="time" value={value.dueTime ?? ''} onChange={(e) => onPatch({ dueTime: e.target.value })}
             className="tnum w-full bg-transparent text-[13px] font-bold focus:outline-none"
           />
-          <span className="shrink-0 text-[10.5px] font-bold uppercase tracking-wide text-slate-500">tak</span>
+          <span className="shrink-0 text-[10.5px] font-bold uppercase tracking-wide text-slate-500">by</span>
         </div>
         <div className="field-dark flex w-[132px] shrink-0 items-center gap-1.5 rounded-xl px-3 py-2.5">
           <Timer size={14} className="shrink-0 text-brand-300" />
@@ -360,7 +360,7 @@ export default function AssignTaskModal({
             placeholder="2"
             className="tnum w-full min-w-0 bg-transparent text-[13px] font-bold focus:outline-none"
           />
-          <span className="shrink-0 text-[10.5px] font-bold uppercase tracking-wide text-slate-500">ghante</span>
+          <span className="shrink-0 text-[10.5px] font-bold uppercase tracking-wide text-slate-500">hours</span>
         </div>
       </div>
     </Section>
@@ -377,11 +377,11 @@ export default function AssignTaskModal({
           </div>
           <div className="min-w-0 flex-1">
             <p className={`truncate text-[13px] font-extrabold ${title ? 'text-slate-100' : 'text-slate-500'}`}>
-              {title || 'Kaam ka naam yahan aayega…'}
+              {title || 'Task name appears here…'}
             </p>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10.5px] font-bold text-slate-400">
               {eff.taskType && <span>{eff.taskType}</span>}
-              <span>{timeLabel(eff.dueTime)} tak</span>
+              <span>Due {timeLabel(eff.dueTime)}</span>
               <span>{eff.priority}</span>
               {eff.estHours ? <span>~{eff.estHours} h</span> : null}
               {Number(eff.points) > 0 && (
@@ -396,7 +396,7 @@ export default function AssignTaskModal({
           </span>
         </div>
         <p className="mt-2.5 border-t border-white/5 pt-2 text-[10.5px] font-semibold text-slate-500">
-          {who} ko apne <b className="text-slate-400">Mera Kaam</b> page pe bilkul aisa dikhega
+          {who} will see exactly this on their <b className="text-slate-400">My Tasks</b> page
         </p>
       </div>
     )
@@ -429,7 +429,7 @@ export default function AssignTaskModal({
                     whileTap={{ scale: 0.9 }}
                     onClick={() => setDetailFor(null)}
                     className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-white ring-1 ring-white/20 transition-colors hover:bg-white/20"
-                    title="Wapas list pe"
+                    title="Back to list"
                   >
                     <ChevronLeft size={18} />
                   </motion.button>
@@ -453,7 +453,7 @@ export default function AssignTaskModal({
                           {ROLE_LABEL[detailUser.role] || detailUser.role}
                         </span>
                         <span className="text-[11px] font-semibold text-brand-100/80">
-                          {v.date} • {timeLabel(effOf(detailFor).dueTime)} tak
+                          {v.date} • due {timeLabel(effOf(detailFor).dueTime)}
                         </span>
                       </div>
                     </div>
@@ -461,7 +461,7 @@ export default function AssignTaskModal({
                 ) : (
                   <div className="min-w-0 flex-1">
                     <h3 className="text-[17px] font-extrabold tracking-tight text-white">
-                      {isEdit ? 'Kaam Edit Karo' : 'Roz ka Kaam Assign Karo'}
+                      {isEdit ? 'Edit Task' : 'Assign Daily Task'}
                     </h3>
                     <p className="mt-0.5 truncate text-[11.5px] font-semibold text-brand-100/75">
                       {isEdit
@@ -488,20 +488,20 @@ export default function AssignTaskModal({
                   transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                   className="space-y-3"
                 >
-                  <Section n="01" icon={ListTodo} title="Kaam kya hai">
+                  <Section n="01" icon={ListTodo} title="Task">
                     <div className="field-dark flex items-center rounded-xl px-3.5 py-3">
                       <input
                         autoFocus
                         value={taskOf(detailFor).title}
                         onChange={(e) => patchTask(detailFor, { title: e.target.value })}
-                        placeholder={`${String(detailUser.name).split(' ')[0]} ko kya kaam dena hai…`}
+                        placeholder={`${String(detailUser.name).split(' ')[0]}'s task…`}
                         className="w-full bg-transparent text-[14.5px] font-semibold focus:outline-none"
                       />
                     </div>
                     {recentTitles.length > 0 && (
                       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                         <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-slate-500">
-                          <Zap size={11} className="text-amber-400" /> Pehle wale
+                          <Zap size={11} className="text-amber-400" /> Recent
                         </span>
                         {recentTitles.map((t) => (
                           <button
@@ -530,7 +530,7 @@ export default function AssignTaskModal({
                         rows={3}
                         value={taskOf(detailFor).details}
                         onChange={(e) => patchTask(detailFor, { details: e.target.value })}
-                        placeholder="Point-wise likho — kya karna hai, kaunse client, kya expected output…"
+                        placeholder="Point-wise — what to do, which client, expected output…"
                         className="w-full resize-none bg-transparent text-[13.5px] font-semibold focus:outline-none"
                       />
                     </div>
@@ -557,7 +557,7 @@ export default function AssignTaskModal({
                       onClick={() => { clearTask(detailFor); setDetailFor(null) }}
                       className="flex items-center gap-1.5 px-1 text-[12px] font-bold text-slate-500 transition-colors hover:text-rose-400"
                     >
-                      <Trash2 size={13} /> Is bande ka kaam hatao
+                      <Trash2 size={13} /> Remove this person's task
                     </button>
                   )}
                 </motion.div>
@@ -567,8 +567,8 @@ export default function AssignTaskModal({
                   {!isEdit && (
                     <div className="mb-4 grid grid-cols-2 gap-2.5">
                       {[
-                        { id: 'same', icon: Users, title: 'Sabko ek hi kaam', sub: 'Ek kaam → poori team' },
-                        { id: 'each', icon: PenLine, title: 'Har ek ko alag kaam', sub: 'Har bande ka apna page' },
+                        { id: 'same', icon: Users, title: 'Same task for all', sub: 'One task → whole team' },
+                        { id: 'each', icon: PenLine, title: 'Different task each', sub: 'Separate page per person' },
                       ].map((m) => {
                         const on = assignMode === m.id
                         return (
@@ -604,18 +604,18 @@ export default function AssignTaskModal({
                   {/* ═══ MODE: sabko ek hi kaam ═════════════════════════════ */}
                   {(isEdit || assignMode === 'same') && (
                     <div className="space-y-3">
-                      <Section n="01" icon={ListTodo} title="Kaam kya hai">
+                      <Section n="01" icon={ListTodo} title="Task">
                         <div className="field-dark flex items-center rounded-xl px-3.5 py-3">
                           <input
                             autoFocus value={v.title ?? ''} onChange={set('title')}
-                            placeholder="Jaise — 20 naye leads ko call karo"
+                            placeholder="e.g. Call 20 new leads"
                             className="w-full bg-transparent text-[14.5px] font-semibold focus:outline-none"
                           />
                         </div>
                         {!isEdit && recentTitles.length > 0 && (
                           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                             <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-slate-500">
-                              <Zap size={11} className="text-amber-400" /> Pehle wale
+                              <Zap size={11} className="text-amber-400" /> Recent
                             </span>
                             {recentTitles.map((t) => (
                               <button
@@ -642,7 +642,7 @@ export default function AssignTaskModal({
                         <div className="field-dark rounded-xl px-3.5 py-2.5">
                           <textarea
                             rows={2} value={v.details ?? ''} onChange={set('details')}
-                            placeholder="Point-wise likho — kya karna hai, kaunse client, kya expected output…"
+                            placeholder="Point-wise — what to do, which client, expected output…"
                             className="w-full resize-none bg-transparent text-[13.5px] font-semibold focus:outline-none"
                           />
                         </div>
@@ -650,18 +650,18 @@ export default function AssignTaskModal({
 
                       {/* Kisko dena hai */}
                       {isEdit ? (
-                        <Section n="07" icon={Users} title="Kisko diya hai">
+                        <Section n="07" icon={Users} title="Assigned to">
                           <div className="field-dark flex flex-wrap items-center gap-2 rounded-xl px-3.5 py-2.5 opacity-75">
                             <span className="text-[13.5px] font-bold">{initial?.assignedTo}</span>
                             <span className="text-[11px] font-semibold text-slate-400">
-                              ({ROLE_LABEL[initial?.assignedToRole] || initial?.assignedToRole || 'Employee'}) — edit me badla nahi ja sakta
+                              ({ROLE_LABEL[initial?.assignedToRole] || initial?.assignedToRole || 'Employee'}) — cannot be changed while editing
                             </span>
                           </div>
                         </Section>
                       ) : (
                         <Section
-                          n="07" icon={Users} title="Kisko dena hai"
-                          hint={picked.length > 0 ? `${picked.length} chune` : `${users.length} me se`}
+                          n="07" icon={Users} title="Assign to"
+                          hint={picked.length > 0 ? `${picked.length} selected` : `of ${users.length}`}
                         >
                           {/* SABKO — sabse bada, sabse pehla */}
                           <motion.button
@@ -680,10 +680,10 @@ export default function AssignTaskModal({
                             </span>
                             <span className="min-w-0 flex-1 text-left">
                               <span className={`block text-[14px] font-extrabold tracking-tight ${allPicked ? 'text-white' : 'text-slate-200'}`}>
-                                {allPicked ? 'SABKO CHUN LIYA' : 'SABKO'}
+                                {allPicked ? 'EVERYONE SELECTED' : 'EVERYONE'}
                               </span>
                               <span className={`block text-[10.5px] font-semibold ${allPicked ? 'text-brand-100/85' : 'text-slate-500'}`}>
-                                {allPicked ? 'Dobara dabao to sab hat jayenge' : `Poori team — ${users.length} log`}
+                                {allPicked ? 'Tap again to clear all' : `Whole team — ${users.length} people`}
                               </span>
                             </span>
                             <span className={`tnum shrink-0 rounded-full px-3 py-1 text-[13px] font-extrabold ${
@@ -697,7 +697,7 @@ export default function AssignTaskModal({
                             <div className="field-dark mb-2 flex items-center gap-2 rounded-xl px-3 py-2">
                               <Search size={14} className="text-slate-500" />
                               <input
-                                value={q} onChange={(e) => setQ(e.target.value)} placeholder="Naam se dhoondo…"
+                                value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name…"
                                 className="w-full bg-transparent text-[12.5px] font-semibold focus:outline-none"
                               />
                             </div>
@@ -705,7 +705,7 @@ export default function AssignTaskModal({
 
                           {list.length === 0 ? (
                             <p className="rounded-2xl bg-slate-950/45 px-2 py-5 text-center text-[12.5px] font-semibold text-slate-500 ring-1 ring-white/10">
-                              Koi active employee / admin nahi mila
+                              No active employee / admin found
                             </p>
                           ) : (
                             <div className="flex flex-wrap gap-2">
@@ -748,11 +748,11 @@ export default function AssignTaskModal({
                       <div className="mb-2.5 flex items-center gap-2">
                         <PenLine size={13} className="shrink-0 text-brand-300" />
                         <span className="text-[10.5px] font-extrabold uppercase tracking-[0.09em] text-slate-200">
-                          Employee pe click karo
+                          Click an employee
                         </span>
                         {eachCount > 0 && (
                           <span className="tnum rounded-full bg-brand-500/25 px-2 py-0.5 text-[10px] font-extrabold text-brand-200 ring-1 ring-brand-400/30">
-                            {eachCount} ko kaam milega
+                            {eachCount} will get a task
                           </span>
                         )}
                         {eachCount > 0 && (
@@ -760,14 +760,14 @@ export default function AssignTaskModal({
                             type="button" onClick={() => setPerUser({})}
                             className="ml-auto text-[11px] font-bold text-slate-500 transition-colors hover:text-rose-400"
                           >
-                            Sab saaf karo
+                            Clear all
                           </button>
                         )}
                       </div>
 
                       {users.length === 0 ? (
                         <p className="rounded-2xl bg-slate-950/45 px-2 py-5 text-center text-[12.5px] font-semibold text-slate-500 ring-1 ring-white/10">
-                          Koi active employee / admin nahi mila
+                          No active employee / admin found
                         </p>
                       ) : (
                         <div className="space-y-2">
@@ -832,7 +832,7 @@ export default function AssignTaskModal({
                                     </>
                                   ) : (
                                     <span className="mt-0.5 flex items-center gap-1 text-[12px] font-semibold text-slate-500 transition-colors group-hover:text-brand-200">
-                                      <Plus size={12} /> Kaam do — click karo
+                                      <Plus size={12} /> Assign task — click
                                     </span>
                                   )}
                                 </span>
@@ -845,8 +845,8 @@ export default function AssignTaskModal({
                       )}
 
                       <p className="mt-3 rounded-xl bg-slate-950/40 px-3 py-2 text-[11.5px] font-medium leading-relaxed text-slate-500 ring-1 ring-white/5">
-                        Jiske saamne kaam likha hai sirf usko milega. Har bande ka type, point aur time alag ho sakta hai —
-                        jo khali chhoda uspe neeche <span className="font-bold text-slate-400">Aur settings</span> wali default lag jayegi.
+                        Only people with a task written get one. Type, points and time can differ per person —
+                        blanks use the defaults from <span className="font-bold text-slate-400">More settings</span> below.
                       </p>
                     </div>
                   )}
@@ -858,7 +858,7 @@ export default function AssignTaskModal({
                       className="flex w-full items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-white/[0.04]"
                     >
                       <Settings2 size={15} className="shrink-0 text-brand-300" />
-                      <span className="flex-1 text-[12.5px] font-extrabold text-slate-300">Aur settings</span>
+                      <span className="flex-1 text-[12.5px] font-extrabold text-slate-300">More settings</span>
                       <span className="tnum hidden text-[11px] font-semibold text-slate-500 sm:block">
                         {v.date} • {timeLabel(v.dueTime || TASK_DUE_DEFAULT)} • {Number(v.points) || 0} pt
                       </span>
@@ -879,7 +879,7 @@ export default function AssignTaskModal({
                           <div className="grid grid-cols-1 gap-3.5 border-t border-white/[0.07] p-4 sm:grid-cols-2">
                             <div>
                               <label className="mb-1.5 flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-slate-400">
-                                <CalendarDays size={12} className="text-brand-300" /> Kis din ka kaam
+                                <CalendarDays size={12} className="text-brand-300" /> Task date
                               </label>
                               <div className="field-dark flex items-center rounded-xl px-3 py-2.5">
                                 <input type="date" value={v.date ?? ''} onChange={set('date')}
@@ -890,7 +890,7 @@ export default function AssignTaskModal({
                             {assignMode === 'each' && !isEdit && (
                               <div>
                                 <label className="mb-1.5 flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-slate-400">
-                                  <Clock size={12} className="text-brand-300" /> Default deadline (sabke liye)
+                                  <Clock size={12} className="text-brand-300" /> Default deadline (for all)
                                 </label>
                                 <div className="field-dark flex items-center rounded-xl px-3 py-2.5">
                                   <input type="time" value={v.dueTime ?? ''} onChange={set('dueTime')}
@@ -906,8 +906,8 @@ export default function AssignTaskModal({
                               <Select
                                 value={v.repeat ?? 'once'} onChange={set('repeat')}
                                 options={[
-                                  { value: 'once', label: 'Sirf is din ka kaam' },
-                                  { value: 'daily', label: 'Roz ka kaam — agle din ek click me dobara ban jayega' },
+                                  { value: 'once', label: 'This day only' },
+                                  { value: 'daily', label: 'Daily — recreate next day in one click' },
                                 ]}
                                 ariaLabel="Repeat" tone="dark"
                                 className="field-dark rounded-xl px-3 py-2.5 text-[13.5px] font-semibold"
@@ -928,8 +928,8 @@ export default function AssignTaskModal({
                 <>
                   <p className="hidden text-[11.5px] font-semibold text-slate-500 sm:block">
                     {hasTask(detailFor)
-                      ? 'Ho gaya — wapas ja kar aur logon ko bhi kaam de sakte ho.'
-                      : 'Kaam likhte hi ye bande ki list me chip jayega.'}
+                      ? 'Done — go back to assign tasks to others.'
+                      : 'Once written, the task shows as a chip in the list.'}
                   </p>
                   <motion.button
                     whileHover={{ y: -2, scale: 1.03 }} whileTap={{ scale: 0.95 }}
@@ -937,13 +937,13 @@ export default function AssignTaskModal({
                     className="shine flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-2.5 text-[13px] font-extrabold text-white shadow-lg"
                     style={{ boxShadow: '0 10px 26px rgba(45,103,149,0.5)' }}
                   >
-                    <Check size={16} strokeWidth={3} /> Ho Gaya
+                    <Check size={16} strokeWidth={3} /> Done
                   </motion.button>
                 </>
               ) : (
                 <>
                   <p className={`hidden text-[11.5px] font-semibold sm:block ${hint ? 'text-amber-400' : 'text-slate-500'}`}>
-                    {hint || 'Assign karte hi bell notification chali jayegi.'}
+                    {hint || 'A bell notification is sent on assign.'}
                   </p>
                   <div className="flex gap-3">
                     <button onClick={onClose} className="rounded-2xl bg-white/[0.06] px-5 py-2.5 text-[13px] font-bold text-slate-300 ring-1 ring-white/10 transition-colors hover:bg-white/[0.12] hover:text-white">

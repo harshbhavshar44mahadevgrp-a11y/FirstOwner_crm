@@ -49,7 +49,7 @@ function EditModal({ campaign, onSave, onClose }) {
             <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#1877F2] to-indigo-500 text-white shadow-md"><Pencil size={16} /></div>
             <div>
               <h3 className="text-[16px] font-extrabold tracking-tight text-slate-800">Edit Campaign</h3>
-              <p className="text-[12px] font-medium text-slate-500">Naam, budget aur status yahin se change karo</p>
+              <p className="text-[12px] font-medium text-slate-500">Change name, budget and status here</p>
             </div>
           </div>
           <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-xl text-slate-400 ring-1 ring-slate-300/60 hover:bg-slate-500/10 hover:text-slate-600 transition-colors"><X size={17} /></button>
@@ -181,7 +181,7 @@ function CampaignCard({ c, index, onToggle, onEdit, onDup, onDel, onLeads }) {
 
         {/* Actions */}
         <div className="flex shrink-0 items-center gap-1.5">
-          <button onClick={() => onLeads(c)} title="Is campaign ke leads CRM me laao" className="grid h-8 w-8 place-items-center rounded-xl text-emerald-600 hover:bg-emerald-500/12 transition-colors"><Download size={15} /></button>
+          <button onClick={() => onLeads(c)} title="Import this campaign's leads into CRM" className="grid h-8 w-8 place-items-center rounded-xl text-emerald-600 hover:bg-emerald-500/12 transition-colors"><Download size={15} /></button>
           <button onClick={() => onEdit(c)} title="Edit" className="grid h-8 w-8 place-items-center rounded-xl text-[#1877F2] hover:bg-[#1877F2]/12 transition-colors"><Pencil size={15} /></button>
           <button onClick={() => onDup(c)} title="Duplicate" className="grid h-8 w-8 place-items-center rounded-xl text-slate-500 hover:bg-slate-500/12 transition-colors"><Copy size={15} /></button>
           <button onClick={() => onDel(c)} title="Delete" className="grid h-8 w-8 place-items-center rounded-xl text-rose-500 hover:bg-rose-500/12 transition-colors"><Trash2 size={15} /></button>
@@ -210,7 +210,7 @@ export default function Campaigns({ campaigns, updateCampaign, addCampaign, remo
   const toggle = (c) => {
     const next = c.status === 'active' ? 'paused' : 'active'
     updateCampaign(c.id, { status: next, delivery: next === 'active' ? 'Active' : 'Paused' })
-    toast(next === 'active' ? `"${c.name}" ab LIVE hai 🚀` : `"${c.name}" pause ho gaya ⏸️`, next === 'active' ? 'success' : 'warn')
+    toast(next === 'active' ? `"${c.name}" is now LIVE 🚀` : `"${c.name}" paused ⏸️`, next === 'active' ? 'success' : 'warn')
   }
 
   const saveEdit = (updated) => {
@@ -222,11 +222,11 @@ export default function Campaigns({ campaigns, updateCampaign, addCampaign, remo
   const dup = (c) => {
     const id = 'cmp' + (Math.max(0, ...campaigns.map((x) => Number(String(x.id).replace('cmp', '')) || 0)) + 1)
     addCampaign({ ...c, id, name: `${c.name} (Copy)`, status: 'draft', spend: 0, results: 0, reach: 0, impressions: 0, clicks: 0, delivery: 'Draft' })
-    toast('Campaign duplicate ho gaya — draft me save hai', 'info')
+    toast('Campaign duplicated — saved as draft', 'info')
   }
 
   const del = async (c) => {
-    const ok = await confirm({ title: 'Delete this campaign?', message: `"${c.name}" hamesha ke liye delete ho jaayega.`, confirmLabel: 'Delete' })
+    const ok = await confirm({ title: 'Delete this campaign?', message: `"${c.name}" will be permanently deleted.`, confirmLabel: 'Delete' })
     if (ok) { removeCampaign(c.id); toast('Campaign deleted', 'success') }
   }
 
@@ -265,8 +265,8 @@ export default function Campaigns({ campaigns, updateCampaign, addCampaign, remo
         </AnimatePresence>
         {filtered.length === 0 && (
           <div className="glass rounded-3xl px-6 py-16 text-center">
-            <p className="text-[14px] font-bold text-slate-500">Koi campaign nahi mila</p>
-            <p className="mt-1 text-[12.5px] text-slate-400">Filter change karo ya nayi campaign banao.</p>
+            <p className="text-[14px] font-bold text-slate-500">No campaigns found</p>
+            <p className="mt-1 text-[12.5px] text-slate-400">Change the filter or create a new campaign.</p>
           </div>
         )}
       </div>

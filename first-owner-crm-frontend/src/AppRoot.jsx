@@ -15,7 +15,7 @@ function Gate() {
       <div className="grid min-h-screen place-items-center bg-slate-50">
         <div className="text-center">
           <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-brand-600" />
-          <div className="text-[13px] font-semibold text-slate-500">CRM load ho raha hai…</div>
+          <div className="text-[13px] font-semibold text-slate-500">Loading CRM…</div>
           {authError && (
             <div className="mt-3 max-w-xs rounded-xl bg-rose-500/10 px-4 py-2 text-[12.5px] font-medium text-rose-600">
               {authError}

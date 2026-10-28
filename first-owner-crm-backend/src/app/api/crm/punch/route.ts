@@ -8,9 +8,9 @@
  * Employee apna naam chun ke Check-In / Check-Out karta hai.
  * Kab → SERVER ka office time (laptop ka clock badal ke koi bach nahi sakta).
  *
- * Rule (office 10:00 AM – 7:00 PM):
+ * Rule (office 10:00 AM – 6:00 PM):
  *   10:10 ke baad check-in      → Half Day, aadhe din ki salary cut
- *   7:00 PM se pehle check-out  → jitne minute pehle gaya utne ki salary cut
+ *   6:00 PM se pehle check-out  → jitne minute pehle gaya utne ki salary cut
  *
  * POST { op: "login", username, password }      → { token }
  * GET  ?userId=&month=YYYY-MM  (x-portal-token)  → employees + us bande ka hisaab
@@ -47,6 +47,10 @@ const same = (a: string, b: string) => {
 const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
 const isOf = (u: any) => (r: any) => (r.userId ? String(r.userId) === String(u.id) : norm(r.emp) === norm(u.name));
 
+// Sirf saaf "Inactive" wale bahar — khaali / "active" (chhote akshar) status wale bhi dikhen
+const isActive = (u: any) => norm(u?.status) !== "inactive";
+const isStaff = (u: any) => norm(u?.role) !== "super-admin";
+
 const bad = (error: string, status = 400) => NextResponse.json({ ok: false, error }, { status });
 
 function officeNow() {
@@ -68,10 +72,10 @@ export async function OPTIONS(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
-  if (!tokenOk(req)) return withCors(req, bad("Portal login expire ho gaya — dobara login karo.", 401));
+  if (!tokenOk(req)) return withCors(req, bad("Portal session expired — please log in again.", 401));
   const sp = req.nextUrl.searchParams;
   const month = sp.get("month") || officeNow().date.slice(0, 7);
-  const users = (await readAllAsync<any>(USERS)).filter((u) => u.status === "Active" && u.role !== "super-admin");
+  const users = (await readAllAsync<any>(USERS)).filter((u) => isActive(u) && isStaff(u) && String(u?.name || "").trim());
   const employees = users.map((u) => ({ id: String(u.id), name: u.name }))
     .sort((a, b) => String(a.name).localeCompare(String(b.name)));
   const u = users.find((x) => String(x.id) === String(sp.get("userId") || ""));
@@ -94,22 +98,22 @@ export async function POST(req: NextRequest) {
 
   if (op === "login") {
     if (!same(String(body?.username || "").trim().toLowerCase(), PORTAL_USER.toLowerCase()) || !same(String(body?.password || ""), PORTAL_PASS)) {
-      return withCors(req, bad("Portal ka username ya password galat hai.", 401));
+      return withCors(req, bad("Incorrect portal username or password.", 401));
     }
     return withCors(req, NextResponse.json({ ok: true, token: makeToken() }));
   }
 
-  if (!tokenOk(req)) return withCors(req, bad("Portal login expire ho gaya — dobara login karo.", 401));
+  if (!tokenOk(req)) return withCors(req, bad("Portal session expired — please log in again.", 401));
   const users = await readAllAsync<any>(USERS);
   const user = users.find((u) => String(u.id) === String(body?.userId || ""));
-  if (!user || user.status !== "Active") return withCors(req, bad("Pehle apna naam chuno.", 400));
+  if (!user || !isActive(user)) return withCors(req, bad("Please select your name first.", 400));
   const office = officeNow();
   const nowIso = new Date().toISOString();
   const rows = await readAllAsync<any>(ATTENDANCE);
   const todayRow = rows.find((r) => isOf(user)(r) && r.date === office.date);
 
   if (op === "in") {
-    if (todayRow) return withCors(req, bad(`Aaj ka check-in pehle hi ${todayRow.inTime} pe ho chuka hai.`));
+    if (todayRow) return withCors(req, bad(`Already checked in today at ${todayRow.inTime}.`));
     const halfDay = office.minutes > HALFDAY_AFTER;
     let cutAmt = 0;
     if (halfDay) {
@@ -133,8 +137,8 @@ export async function POST(req: NextRequest) {
   }
 
   if (op === "out") {
-    if (!todayRow) return withCors(req, bad("Aaj ka check-in nahi hua — pehle Check-In karo."));
-    if (todayRow.outTime) return withCors(req, bad(`Check-out pehle hi ${todayRow.outTime} pe ho chuka hai.`));
+    if (!todayRow) return withCors(req, bad("No check-in today — please Check-In first."));
+    if (todayRow.outTime) return withCors(req, bad(`Already checked out at ${todayRow.outTime}.`));
     const [ih, im] = String(todayRow.inTime).split(":").map(Number);
     const hours = Math.max(0, Math.round((office.minutes - (ih * 60 + im)) / 6) / 10);
     let earlyCut = 0;
@@ -154,7 +158,7 @@ export async function POST(req: NextRequest) {
     return withCors(req, NextResponse.json({ ok: true, action: "check-out", row: updated }));
   }
 
-  return withCors(req, bad("op 'in' ya 'out' hona chahiye"));
+  return withCors(req, bad("op must be 'in' or 'out'"));
 }
 
 export const dynamic = "force-dynamic";

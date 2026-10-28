@@ -58,7 +58,7 @@ export default function DailyTasks() {
             Daily <span className="text-gradient">Work Tasks</span>
           </h1>
           <p className="text-[12.5px] font-medium text-slate-500">
-            Roz ka kaam assign karo — team ko dikhega, shaam ko submit hoga, detail seedha aapke paas
+            Assign daily work — the team sees it, submits it by evening, and the details come straight to you
           </p>
         </div>
       </motion.div>

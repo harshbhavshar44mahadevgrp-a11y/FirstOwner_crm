@@ -52,7 +52,7 @@ export default function Login({ onPortal }) {
     setLoading(true)
     const res = await verifyLoginOtp(otp.challengeId, code)
     setLoading(false)
-    if (!res.ok) setError(res.error || 'Code verify nahi hua')
+    if (!res.ok) setError(res.error || 'Code verification failed')
   }
 
   const backToPassword = () => {
@@ -193,7 +193,7 @@ export default function Login({ onPortal }) {
                       Welcome <span className="text-[#2D6795]">back</span> 👋
                     </h1>
                     <p className="mt-1 text-[13.5px] font-semibold text-slate-500">
-                      Select role, username aur password enter karein
+                      Select role, then enter username and password
                     </p>
                   </div>
                 </div>
@@ -209,8 +209,8 @@ export default function Login({ onPortal }) {
                     </p>
                     <p className="mt-1 text-[12px] font-medium leading-relaxed text-slate-600">
                       {otp.masked
-                        ? <>6 digit ka code <b className="font-extrabold tnum">{otp.masked}</b> par bheja gaya hai. 5 minute me expire ho jayega.</>
-                        : <>Aapke registered mobile par 6 digit ka code bheja gaya hai.</>}
+                        ? <>A 6-digit code was sent to <b className="font-extrabold tnum">{otp.masked}</b>. It expires in 5 minutes.</>
+                        : <>A 6-digit code was sent to your registered mobile.</>}
                     </p>
                   </div>
 
@@ -248,7 +248,7 @@ export default function Login({ onPortal }) {
                     whileTap={{ scale: 0.98 }}
                     className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2D6795] to-[#1C4364] px-6 py-3.5 text-[14.5px] font-extrabold text-white shadow-lg disabled:opacity-50"
                   >
-                    {loading ? 'Verify ho raha hai…' : <>Verify &amp; Sign In <ArrowRight size={18} /></>}
+                    {loading ? 'Verifying…' : <>Verify &amp; Sign In <ArrowRight size={18} /></>}
                   </motion.button>
 
                   <button
@@ -362,8 +362,8 @@ export default function Login({ onPortal }) {
                 <div className="mt-6 flex items-start gap-3 rounded-2xl border border-[#2D6795]/15 bg-[#2D6795]/[0.06] p-4">
                   <ShieldCheck size={18} className="mt-0.5 shrink-0 text-[#2D6795]" />
                   <p className="text-[12px] font-semibold leading-relaxed text-slate-600">
-                    User accounts, roles aur passwords <span className="font-bold text-[#2D6795]">Super Admin → User Management</span> se
-                    manage hote hain. Login help chahiye? Admin se contact karein.
+                    User accounts, roles and passwords are managed in <span className="font-bold text-[#2D6795]">Super Admin → User Management</span>.
+                    Need login help? Contact your admin.
                   </p>
                 </div>
               </div>

@@ -4,32 +4,32 @@
 /* Journey automation: each stage auto-fires a WhatsApp message on its trigger. */
 export const JOURNEY = [
   {
-    id: 'welcome', stage: 'New Lead', trigger: 'Jaise hi nayi lead aaye', icon: 'Sparkles', color: 'sky', auto: true,
-    template: 'Namaste (name)! 🙏 First Owner Media me aapka swagat hai. Aap (service) ke baare me jaanna chahte hain? Main aapki poori help karunga. 😊',
+    id: 'welcome', stage: 'New Lead', trigger: 'As soon as a new lead arrives', icon: 'Sparkles', color: 'sky', auto: true,
+    template: 'Hello (name)! 🙏 Welcome to First Owner Media. Would you like to know more about (service)? I will be happy to help. 😊',
   },
   {
-    id: 'followup', stage: 'Follow-up', trigger: '24 ghante tak reply na aaye', icon: 'Clock', color: 'amber', auto: true,
-    template: 'Hi (name), (service) ke liye abhi bhi interested hain? Main aapke liye ek free demo / audit call schedule kar sakta hoon. 💻',
+    id: 'followup', stage: 'Follow-up', trigger: 'No reply within 24 hours', icon: 'Clock', color: 'amber', auto: true,
+    template: 'Hi (name), are you still interested in (service)? I can schedule a free demo / audit call for you. 💻',
   },
   {
-    id: 'quotation', stage: 'Quotation Sent', trigger: 'Quotation ready hone par', icon: 'FileText', color: 'violet', auto: true,
-    template: 'Dear (name), aapka (service) proposal ready hai — ₹(amount). Full scope aur timeline: (link). Aage badhne ke liye reply karein ✅',
+    id: 'quotation', stage: 'Quotation Sent', trigger: 'When the quotation is ready', icon: 'FileText', color: 'violet', auto: true,
+    template: 'Dear (name), your (service) proposal is ready — ₹(amount). Full scope and timeline: (link). Reply to proceed ✅',
   },
   {
-    id: 'negotiation', stage: 'Negotiation', trigger: 'Client price / discount pooche', icon: 'Handshake', color: 'orange', auto: false,
-    template: '(name) ji, annual retainer par special pricing available hai! Aapka monthly budget aur scope bata dijiye, main best plan nikaal deta hoon 💰',
+    id: 'negotiation', stage: 'Negotiation', trigger: 'Client asks about price / discount', icon: 'Handshake', color: 'orange', auto: false,
+    template: 'Hi (name), special pricing is available on an annual retainer! Share your monthly budget and scope and I will suggest the best plan 💰',
   },
   {
-    id: 'payment', stage: 'Payment / Order', trigger: 'Client order confirm kare', icon: 'CreditCard', color: 'emerald', auto: true,
-    template: 'Great (name)! 🎉 Project confirm karne ke liye ₹(advance) advance pay karein: (payment_link). Payment hote hi kickoff shuru 🚀',
+    id: 'payment', stage: 'Payment / Order', trigger: 'Client confirms the order', icon: 'CreditCard', color: 'emerald', auto: true,
+    template: 'Great (name)! 🎉 Please pay ₹(advance) advance to confirm the project: (payment_link). Kickoff starts as soon as payment is received 🚀',
   },
   {
-    id: 'confirmed', stage: 'Project Confirmed', trigger: 'Payment receive hone par', icon: 'CheckCircle2', color: 'green', auto: true,
-    template: 'Congratulations (name)! ✅ Aapka (service) project confirm ho gaya ((date)). Order No: (reg_no). Project manager jaldi aapse connect karega. 🚀',
+    id: 'confirmed', stage: 'Project Confirmed', trigger: 'When payment is received', icon: 'CheckCircle2', color: 'green', auto: true,
+    template: 'Congratulations (name)! ✅ Your (service) project is confirmed ((date)). Order No: (reg_no). Your project manager will contact you shortly. 🚀',
   },
   {
-    id: 'postdelivery', stage: 'Post-Delivery', trigger: 'Project deliver hone ke baad', icon: 'Star', color: 'fuchsia', auto: true,
-    template: '(name), (service) delivery kaisi rahi? 🌟 Apna feedback / Google review share karein aur next project par 10% loyalty discount payein! 📈',
+    id: 'postdelivery', stage: 'Post-Delivery', trigger: 'After the project is delivered', icon: 'Star', color: 'fuchsia', auto: true,
+    template: '(name), how was the (service) delivery? 🌟 Share your feedback / Google review and get a 10% loyalty discount on your next project! 📈',
   },
 ]
 
@@ -37,11 +37,11 @@ export const JOURNEY_PLACEHOLDERS = ['(name)', '(service)', '(amount)', '(link)'
 
 /* Keyword auto-replies */
 export const KEYWORD_RULES = [
-  { id: 1, keyword: 'price', reply: 'Pricing scope aur duration pe depend karti hai. Aapko kaunsi service chahiye (website / video / ads / CRM)? Main exact quote bhej deta hoon 💵', active: true },
-  { id: 2, keyword: 'portfolio', reply: 'Zaroor! Ye raha hamara latest work aur case studies: (link). Kis industry ka example dekhna chahenge? 🎬', active: true },
-  { id: 3, keyword: 'timeline', reply: 'Website 3–4 hafte, CRM 6–8 hafte aur monthly retainer same week start ho jaata hai. Aapki deadline kya hai? 📅', active: true },
-  { id: 4, keyword: 'cancel', reply: 'Cancellation policy: kickoff se pehle 100% refund, work start hone ke baad completed milestone non-refundable. Details ke liye humse baat karein 🙏', active: true },
-  { id: 5, keyword: 'payment', reply: 'Payment UPI / bank transfer / card se ho sakta hai. 30% advance par project kickoff ho jaata hai 💳', active: false },
+  { id: 1, keyword: 'price', reply: 'Pricing depends on scope and duration. Which service do you need (website / video / ads / CRM)? I will send you an exact quote 💵', active: true },
+  { id: 2, keyword: 'portfolio', reply: 'Sure! Here is our latest work and case studies: (link). Which industry example would you like to see? 🎬', active: true },
+  { id: 3, keyword: 'timeline', reply: 'Website takes 3–4 weeks, CRM 6–8 weeks, and a monthly retainer starts the same week. What is your deadline? 📅', active: true },
+  { id: 4, keyword: 'cancel', reply: 'Cancellation policy: 100% refund before kickoff; after work starts, completed milestones are non-refundable. Contact us for details 🙏', active: true },
+  { id: 5, keyword: 'payment', reply: 'Payment can be made via UPI / bank transfer / card. The project kicks off with a 30% advance 💳', active: false },
 ]
 
 /* Live conversations the agent is handling */
@@ -50,10 +50,10 @@ export const CONVERSATIONS = []
 
 /* Canned bot reply used when the agent's bot auto-responds in a live chat */
 export const BOT_REPLIES = [
-  'Bilkul! Main aapke liye ye arrange kar deta hoon. Aur kuch chahiye? 😊',
-  'Great! Slot hold kar liya hai. Project confirm karne ke liye advance pay karein aur main aage process kar deta hoon ✅',
-  'Ji haan, ye scope me included hai. Koi aur sawaal? 💻',
-  'Perfect! Main proposal bhej raha hoon. Scope confirm hote hi kickoff date lock kar dunga 🚀',
+  'Absolutely! I will arrange this for you. Anything else you need? 😊',
+  'Great! Your slot is on hold. Please pay the advance to confirm the project and I will take it forward ✅',
+  'Yes, this is included in the scope. Any other questions? 💻',
+  'Perfect! I am sending the proposal. I will lock the kickoff date once the scope is confirmed 🚀',
 ]
 
 export const AGENT = {

@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
         }
       }
       if (!u || !verifyPwd(password, u.pwd)) return withCors(req, bad("Galat username ya password.", 401));
-      if (u.status !== "Active") return withCors(req, bad("Ye account inactive hai. Admin se baat karo.", 403));
+      if (u.status !== "Active") return withCors(req, bad("This account is inactive. Please contact Admin.", 403));
 
       // Network / IP ke hisaab se koi rok NAHI hai — har network se login hota
       // hai (office Wi-Fi, ghar, mobile data, kahin se bhi). IP sirf history me
@@ -178,8 +178,8 @@ export async function POST(req: NextRequest) {
       if (!check.ok) return withCors(req, bad(check.error, 401));
 
       const u = users.find((x) => x.id === check.userId);
-      if (!u) return withCors(req, bad("User nahi mila.", 404));
-      if (u.status !== "Active") return withCors(req, bad("Ye account inactive hai. Admin se baat karo.", 403));
+      if (!u) return withCors(req, bad("User not found.", 404));
+      if (u.status !== "Active") return withCors(req, bad("This account is inactive. Please contact Admin.", 403));
 
       const ip = getClientIp(req);
       try {
@@ -217,10 +217,10 @@ export async function POST(req: NextRequest) {
       const id = String(b?.id || "");
       const oldPwd = String(b?.oldPassword || "");
       const newPwd = String(b?.newPassword || "");
-      if (newPwd.length < 6) return withCors(req, bad("Naya password kam se kam 6 character ka ho."));
+      if (newPwd.length < 6) return withCors(req, bad("New password must be at least 6 characters."));
       const i = users.findIndex((x) => String(x.id) === id);
       if (i === -1) return withCors(req, bad("not found", 404));
-      if (!verifyPwd(oldPwd, users[i].pwd)) return withCors(req, bad("Purana password galat hai.", 401));
+      if (!verifyPwd(oldPwd, users[i].pwd)) return withCors(req, bad("Current password is incorrect.", 401));
       users[i] = { ...users[i], pwd: makePwd(newPwd) };
       await writeAllAsync(COL, users);
       // Password badla to baaki sab device se logout — chori hui session wahin
@@ -245,7 +245,7 @@ export async function POST(req: NextRequest) {
      */
     if (op === "forgotPassword") {
       if (!resetEnabled()) {
-        return withCors(req, bad("Password reset abhi set nahi hai — RESEND_API_KEY daalni hogi.", 503));
+        return withCors(req, bad("Password reset is not configured — RESEND_API_KEY must be set.", 503));
       }
       const username = String(b?.username || "").trim().toLowerCase();
       const u = users.find(
@@ -264,7 +264,7 @@ export async function POST(req: NextRequest) {
         return withCors(req, NextResponse.json({ ok: true, sent: true, ...started }));
       } catch (e: any) {
         console.error("forgotPassword fail", e);
-        return withCors(req, bad("Code bhej nahi paye. Thodi der baad koshish karein.", 502));
+        return withCors(req, bad("Could not send the code. Please try again later.", 502));
       }
     }
 
@@ -272,7 +272,7 @@ export async function POST(req: NextRequest) {
       const challengeId = String(b?.challengeId || "");
       const newPwd = String(b?.newPassword || "");
       if (newPwd.length < 8) {
-        return withCors(req, bad("Naya password kam se kam 8 character ka ho."));
+        return withCors(req, bad("New password must be at least 8 characters."));
       }
       const checked = await verifyReset(challengeId, String(b?.code || ""));
       if (!checked.ok) return withCors(req, bad(checked.error, 401));
@@ -319,9 +319,9 @@ export async function POST(req: NextRequest) {
 
     if (op === "create") {
       const d = b?.user || {};
-      if (!d.username || !d.name) return withCors(req, bad("Name aur username zaroori hai."));
+      if (!d.username || !d.name) return withCors(req, bad("Name and username are required."));
       if (users.some((x) => x.username.toLowerCase() === String(d.username).toLowerCase()))
-        return withCors(req, bad("Ye username pehle se hai."));
+        return withCors(req, bad("This username already exists."));
       const row: CrmUser = {
         id: genId("user_"),
         name: String(d.name),

@@ -169,7 +169,7 @@ function CustomerDetails({ c, onClose }) {
               <motion.button
                 whileHover={{ y: -2, scale: 1.03 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={() => openWhatsApp(c.mobile, `Namaste ${c.name}! 🙏\nFirst Owner ki taraf se aapko dhanyavaad. Aane wali orders ke liye humse jude rahein.`)}
+                onClick={() => openWhatsApp(c.mobile, `Hello ${c.name}! 🙏\nThank you from First Owner. Stay connected with us for your upcoming orders.`)}
                 className="shine flex items-center gap-2 rounded-2xl bg-[#25d366] px-5 py-2.5 text-[13px] font-bold text-white shadow-lg"
                 style={{ boxShadow: '0 10px 26px rgba(37,211,102,0.4)' }}
               >
@@ -206,8 +206,8 @@ function MergePlaceholder({ onTry }) {
         </div>
         <h2 className="text-2xl font-extrabold tracking-tight text-slate-800">Duplicate Merge</h2>
         <p className="mt-2 max-w-md text-[14px] font-medium text-slate-500">
-          Duplicate customers ko detect karke merge karne ka tool. Iska photo/details bhej do —
-          kaunse fields match karne hain aur merge kaise ho — main isi 3D style me bana dunga. 🚀
+          A tool to detect and merge duplicate customers.
+          Coming soon. 🚀
         </p>
         <motion.button
           whileHover={{ y: -2, scale: 1.03 }}
@@ -287,7 +287,7 @@ export default function Customer({ onNavigate }) {
       })
       await add(row)
       setAddOpen(false)
-      toast('Customer add ho gaya', 'success')
+      toast('Customer added', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -296,7 +296,7 @@ export default function Customer({ onNavigate }) {
       const { id: _drop, ...patch } = withDerived({ ...editCust, ...v })
       await update(editCust.id, patch)
       setEditCust(null)
-      toast('Customer update ho gaya', 'success')
+      toast('Customer updated', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -311,7 +311,7 @@ export default function Customer({ onNavigate }) {
   const handleDelete = async (c) => {
     const ok = await confirm({
       title: `Delete "${c.name}"?`,
-      message: 'Ye record permanently hat jayega.',
+      message: 'This record will be permanently deleted.',
       confirmLabel: 'Delete',
     })
     if (ok) {
@@ -325,7 +325,7 @@ export default function Customer({ onNavigate }) {
   const handleExport = () => {
     const ok = exportCSV('first-owner-customers', filtered, EXPORT_COLS)
     toast(
-      ok === false ? 'Export ke liye koi data nahi' : 'CSV download ho gaya',
+      ok === false ? 'No data to export' : 'CSV downloaded',
       ok === false ? 'warn' : 'success'
     )
   }
@@ -345,7 +345,7 @@ export default function Customer({ onNavigate }) {
       paid: r.paid,
       leads: null,
     })
-    try { await add(row); toast('Customer master me add ho gaya', 'success') }
+    try { await add(row); toast('Customer added to master', 'success') }
     catch (e) { toast(e.message, 'error') }
   }
 
@@ -390,7 +390,7 @@ export default function Customer({ onNavigate }) {
           <div className="space-y-5">
             {rowsLoading && (
               <div className="rounded-2xl bg-brand-500/8 px-4 py-3 text-[13px] font-medium text-brand-700">
-                Customers server se load ho rahe hain…
+                Loading customers…
               </div>
             )}
             {rowsError && (

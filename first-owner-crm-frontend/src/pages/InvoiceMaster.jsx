@@ -167,13 +167,13 @@ export default function InvoiceMaster() {
     setDraft((d) => ({ ...d, items: d.items.length > 1 ? d.items.filter((_, idx) => idx !== i) : d.items }))
 
   const save = async () => {
-    if (!draft.invoiceNo.trim()) return toast('Invoice number daalo.', 'error')
-    if (!draft.client.name.trim()) return toast('Client ka naam daalo.', 'error')
+    if (!draft.invoiceNo.trim()) return toast('Enter an invoice number.', 'error')
+    if (!draft.client.name.trim()) return toast('Enter the client name.', 'error')
     const payload = { ...draft, company, grandTotal: totals.grandTotal }
     try {
       if (editId) await update(editId, payload)
       else await add(payload)
-      toast(editId ? 'Invoice update ho gayi ✅' : 'Invoice save ho gayi ✅', 'success')
+      toast(editId ? 'Invoice updated ✅' : 'Invoice saved ✅', 'success')
       setDraft(null)
       setEditId(null)
     } catch (e) { toast(e.message, 'error') }
@@ -181,20 +181,20 @@ export default function InvoiceMaster() {
 
   const del = async (row) => {
     const ok = await confirm({
-      title: 'Invoice delete karein?',
-      message: `${row.invoiceNo} — ${row.client?.name || ''}. Ye wapas nahi aayegi.`,
+      title: 'Delete invoice?',
+      message: `${row.invoiceNo} — ${row.client?.name || ''}. This cannot be undone.`,
       confirmLabel: 'Delete',
     })
     if (!ok) return
     try {
       await remove(row.id)
-      toast('Invoice delete ho gayi', 'success')
+      toast('Invoice deleted', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
   const print = (inv) => {
     if (!openInvoicePrint({ ...inv, company: { ...company, ...(inv.company || {}) } })) {
-      toast('Popup block ho gaya — is site ke liye popups allow karo.', 'error')
+      toast('Popup blocked — allow popups for this site.', 'error')
     }
   }
 
@@ -210,7 +210,7 @@ export default function InvoiceMaster() {
             <div>
               <h2 className="text-[20px] font-black tracking-tight text-slate-800">Invoice Master</h2>
               <p className="mt-0.5 text-[13px] font-medium text-slate-500">
-                GST tax invoice banao, save karo aur print / PDF nikalo. Format har invoice pe ek jaisa rehta hai.
+                Create, save and print / PDF GST tax invoices. The format stays the same on every invoice.
               </p>
             </div>
           </div>
@@ -220,7 +220,7 @@ export default function InvoiceMaster() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Invoice no. ya client…"
+                placeholder="Invoice no. or client…"
                 autoComplete="off"
                 className="w-44 bg-transparent text-[13px] font-semibold outline-none placeholder:text-slate-400"
               />
@@ -275,8 +275,8 @@ export default function InvoiceMaster() {
                   )) : (
                     <div className="flex flex-col items-center gap-2 py-16 text-center">
                       <FileText size={30} className="text-slate-300" />
-                      <p className="text-[14px] font-bold text-slate-600">Abhi koi invoice nahi hai.</p>
-                      <p className="text-[13px] text-slate-400">“New Invoice” se pehli invoice banao.</p>
+                      <p className="text-[14px] font-bold text-slate-600">No invoices yet.</p>
+                      <p className="text-[13px] text-slate-400">Create your first invoice with “New Invoice”.</p>
                     </div>
                   )}
                 </AnimatePresence>
@@ -304,7 +304,7 @@ export default function InvoiceMaster() {
             <h2 className="text-[19px] font-black tracking-tight text-slate-800">
               {editId ? 'Edit Invoice' : 'New Invoice'}
             </h2>
-            <p className="text-[12.5px] font-medium text-slate-500">{draft.invoiceNo || 'Invoice number daalo'}</p>
+            <p className="text-[12.5px] font-medium text-slate-500">{draft.invoiceNo || 'Enter invoice number'}</p>
           </div>
         </div>
         <div className="flex items-center gap-2.5">
@@ -344,7 +344,7 @@ export default function InvoiceMaster() {
           </Card>
         </div>
 
-        <Card title="From" note="Ye details save rehti hain — har baar bharni nahi padti.">
+        <Card title="From" note="These details are saved — no need to re-enter them.">
           <Field label="Company Name" full value={company.name} onChange={setCompanyField('name')} />
           <Field label="Address Line 1" full value={company.address1} onChange={setCompanyField('address1')} />
           <Field label="Address Line 2" full value={company.address2} onChange={setCompanyField('address2')} />
@@ -422,7 +422,7 @@ export default function InvoiceMaster() {
       </section>
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <Card title="Tax" cols={3} note="Same state pe CGST + SGST, doosre state pe IGST. Jo 0 hai wo invoice pe nahi chhapta.">
+        <Card title="Tax" cols={3} note="Same state: CGST + SGST; other state: IGST. Zero values are not printed.">
           <Field label="CGST %" type="number" value={draft.cgstRate} onChange={setField('cgstRate')} />
           <Field label="SGST %" type="number" value={draft.sgstRate} onChange={setField('sgstRate')} />
           <Field label="IGST %" type="number" value={draft.igstRate} onChange={setField('igstRate')} />
@@ -455,7 +455,7 @@ export default function InvoiceMaster() {
           rows={5}
           value={draft.terms}
           onChange={setField('terms')}
-          placeholder={'Har line ek point banti hai, invoice pe numbered list me chhapti hai.\nGoods once sold will not be taken back.\nInterest @18% p.a. charged on overdue payments.'}
+          placeholder={'Each line becomes a numbered point on the invoice.\nGoods once sold will not be taken back.\nInterest @18% p.a. charged on overdue payments.'}
         />
       </Card>
     </motion.div>

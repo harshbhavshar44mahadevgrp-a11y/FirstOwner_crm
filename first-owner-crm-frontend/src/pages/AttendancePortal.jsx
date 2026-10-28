@@ -6,14 +6,15 @@
 // CRM_PORTAL_PASS). Andar har employee apna naam chun ke Check-In / Check-Out
 // karta hai aur apna mahine ka hisaab dekhta hai.
 //
-// Rule (office 10:00 AM – 7:00 PM) — SERVER lagata hai (/api/crm/punch):
+// Rule (office 10:00 AM – 6:00 PM) — SERVER lagata hai (/api/crm/punch):
 //   10:10 ke baad check-in      → Half Day, aadhe din ki salary cut
-//   7:00 PM se pehle check-out  → jitne minute pehle gaye utne ki salary cut
+//   6:00 PM se pehle check-out  → jitne minute pehle gaye utne ki salary cut
 // ─────────────────────────────────────────────────────────────────────────────
 import { useCallback, useEffect, useState } from 'react'
 import { LogIn, LogOut, CalendarCheck2, Clock, IndianRupee, AlarmClock, Power, User } from 'lucide-react'
 import { portalGet, portalPunch, clearPortal } from '../lib/crmApi'
 import { timeLabel } from '../lib/employeeRules'
+import Select from '../components/ui/Select'
 
 const LATE = 'For Late Attendance'
 const EARLY = 'For Early Check-Out'
@@ -62,11 +63,11 @@ export default function AttendancePortal({ onExit }) {
       const who = data?.person?.name || ''
       if (op === 'in') {
         setMsg(r.status === 'Half Day'
-          ? { text: `${who} — Check-In ${timeLabel(r.inTime)}. 10:10 AM ke baad, isliye Half Day · ${inr(r.salaryCut)} cut.`, tone: 'bad' }
+          ? { text: `${who} — Check-In ${timeLabel(r.inTime)}. After 10:10 AM, so Half Day · ${inr(r.salaryCut)} cut.`, tone: 'bad' }
           : { text: `${who} — Check-In ${timeLabel(r.inTime)} · Full Day ✓`, tone: 'good' })
       } else {
         setMsg(r.earlyCut > 0
-          ? { text: `${who} — Check-Out ${timeLabel(r.outTime)}. 7 PM se pehle · ${inr(r.earlyCut)} cut (${r.hours} ghante).`, tone: 'bad' }
+          ? { text: `${who} — Check-Out ${timeLabel(r.outTime)}. Before 6 PM · ${inr(r.earlyCut)} cut (${r.hours} hrs).`, tone: 'bad' }
           : { text: `${who} — Check-Out ${timeLabel(r.outTime)} · ${r.hours} ghante ✓`, tone: 'good' })
       }
       await load()
@@ -97,7 +98,7 @@ export default function AttendancePortal({ onExit }) {
           <div className="min-w-0 flex-1">
             <h1 className="text-[18px] font-extrabold text-slate-800">Attendance Portal</h1>
             <p className="text-[12px] font-medium text-slate-500">
-              Office 10:00 AM – 7:00 PM · 10:10 AM ke baad = Half Day · 7 PM se pehle jaane pe minute ke hisaab se cut
+              Office 10:00 AM – 6:00 PM · After 10:10 AM = Half Day · leaving before 6 PM is cut per minute
             </p>
           </div>
           <button onClick={exit} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[12.5px] font-bold text-rose-600 ring-1 ring-rose-300 hover:bg-rose-50">
@@ -110,13 +111,16 @@ export default function AttendancePortal({ onExit }) {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-[240px] flex-1">
               <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                <User size={13} /> Apna naam chuno
+                <User size={13} /> Select your name
               </label>
-              <select value={userId} onChange={(e) => setUserId(e.target.value)}
-                className="field w-full rounded-xl px-3 py-3 text-[14px] font-bold">
-                <option value="">— Naam chuno —</option>
-                {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-              </select>
+              <Select
+                value={userId}
+                onChange={(e) => setUserId(e.target.value)}
+                options={employees.map((e) => ({ value: e.id, label: e.name, icon: User, badge: 'from-brand-500 to-accent-500' }))}
+                placeholder="Select name"
+                ariaLabel="Select your name"
+                className="field w-full rounded-xl px-3.5 py-3 text-[14px] font-bold text-slate-800"
+              />
             </div>
             <div className="text-right">
               <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Aaj · {today || ''}</div>
@@ -127,7 +131,7 @@ export default function AttendancePortal({ onExit }) {
           {userId && (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-4">
               <div className="text-[13.5px] font-semibold text-slate-600">
-                {!myToday && 'Aaj abhi check-in nahi hua'}
+                {!myToday && 'Not checked in today'}
                 {myToday && `In ${timeLabel(myToday.inTime)}${myToday.outTime ? ` · Out ${timeLabel(myToday.outTime)} · ${myToday.hours} ghante` : ''} · ${myToday.status === 'Present' ? 'Full Day' : myToday.status}`}
               </div>
               <div className="flex gap-3">
@@ -152,7 +156,7 @@ export default function AttendancePortal({ onExit }) {
         {userId && (
           <>
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[15px] font-extrabold text-slate-800">{data?.person?.name} — mahine ka hisaab</h2>
+              <h2 className="text-[15px] font-extrabold text-slate-800">{data?.person?.name} — monthly summary</h2>
               <input type="month" value={month} onChange={(e) => setMonth(e.target.value)}
                 className="field rounded-xl px-3 py-2 text-[13px] font-semibold" />
             </div>
@@ -174,7 +178,7 @@ export default function AttendancePortal({ onExit }) {
                   <tr>{['Date', 'In', 'Out', 'Ghante', 'Din', 'Late Cut', 'Early Cut'].map((h) => <th key={h} className="px-3 py-2.5">{h}</th>)}</tr>
                 </thead>
                 <tbody className="font-semibold text-slate-700">
-                  {rows.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-500">Is mahine koi attendance nahi</td></tr>}
+                  {rows.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-500">No attendance this month</td></tr>}
                   {rows.map((r) => {
                     const lc = cutOn(r.date, LATE); const ec = cutOn(r.date, EARLY)
                     return (

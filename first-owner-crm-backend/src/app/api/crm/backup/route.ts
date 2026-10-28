@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
   const name = req.nextUrl.searchParams.get("download");
   if (name) {
     const raw = readBackupRaw(name);
-    if (!raw) return withCors(req, bad("backup nahi mila", 404));
+    if (!raw) return withCors(req, bad("Backup not found", 404));
     return withCors(
       req,
       new NextResponse(raw, {
@@ -57,6 +57,6 @@ export async function POST(req: NextRequest) {
     }
     return withCors(req, bad("unknown op"));
   } catch (e: any) {
-    return withCors(req, bad(e?.message || "backup operation fail ho gaya", 500));
+    return withCors(req, bad(e?.message || "Backup operation failed", 500));
   }
 }

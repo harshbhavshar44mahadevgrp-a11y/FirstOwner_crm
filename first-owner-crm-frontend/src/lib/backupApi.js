@@ -10,7 +10,7 @@ const URL = `${BASE}/api/crm/backup`
 
 async function handle(res) {
   const data = await res.json().catch(() => ({}))
-  if (!res.ok || !data.ok) throw new Error(data.error || 'Server se baat nahi ho payi.')
+  if (!res.ok || !data.ok) throw new Error(data.error || 'Could not reach the server.')
   return data
 }
 
@@ -31,7 +31,7 @@ export async function apiRestoreBackup(name) {
 // fetch karke blob se save karte hain.
 export async function apiDownloadBackup(name) {
   const res = await fetch(`${URL}?download=${encodeURIComponent(name)}`, { headers: headers() })
-  if (!res.ok) throw new Error('Backup download nahi ho paya.')
+  if (!res.ok) throw new Error('Backup download failed.')
   const blob = await res.blob()
   const url = window.URL.createObjectURL(blob)
   const a = document.createElement('a')

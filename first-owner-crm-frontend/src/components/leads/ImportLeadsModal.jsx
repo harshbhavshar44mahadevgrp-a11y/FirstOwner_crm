@@ -91,7 +91,7 @@ export default function ImportLeadsModal({ open, onClose, onImport }) {
                 <div className="grid h-10 w-10 place-items-center rounded-2xl bg-white/15 backdrop-blur"><Upload size={19} /></div>
                 <div>
                   <h3 className="text-[16px] font-extrabold tracking-tight">Import Leads</h3>
-                  <p className="text-[12px] font-medium text-white/75">CSV file upload karo ya paste karo — bulk leads add ho jayenge</p>
+                  <p className="text-[12px] font-medium text-white/75">Upload or paste a CSV file to add leads in bulk</p>
                 </div>
               </div>
               <motion.button whileHover={{ rotate: 90, scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onClose}

@@ -97,15 +97,15 @@ async function sendResetMail(to: string, code: string): Promise<void> {
       ...(replyTo ? { reply_to: [replyTo] } : {}),
       subject: `First Owner CRM — password reset code ${code}`,
       text:
-        `First Owner CRM ka password reset code: ${code}\n\n` +
-        `Ye code 15 minute chalega.\n\n` +
-        `Agar reset aapne nahi manga to is mail ko ignore kar dein — ` +
-        `code ke bina password badalta nahi.`,
+        `Your First Owner CRM password reset code: ${code}\n\n` +
+        `This code is valid for 15 minutes.\n\n` +
+        `If you did not request a reset, ignore this email — ` +
+        `your password cannot be changed without this code.`,
     }),
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`reset mail fail — HTTP ${res.status} ${body.slice(0, 160)}`);
+    throw new Error(`Reset email failed —HTTP ${res.status} ${body.slice(0, 160)}`);
   }
 }
 
@@ -165,14 +165,14 @@ export async function verifyReset(
 ): Promise<{ ok: true; userId: string } | { ok: false; error: string }> {
   const list = await rows();
   const i = list.findIndex((r) => r.id === challengeId);
-  if (i < 0) return { ok: false, error: "Reset ki request purani ho gayi. Dubara code mangwaein." };
+  if (i < 0) return { ok: false, error: "This reset request has expired. Please request a new code." };
 
   const row = list[i];
-  if (row.usedAt) return { ok: false, error: "Ye code pehle hi use ho chuka hai." };
+  if (row.usedAt) return { ok: false, error: "This code has already been used." };
   if (new Date(row.expiresAt).getTime() < Date.now())
-    return { ok: false, error: "Code expire ho gaya. Dubara code mangwaein." };
+    return { ok: false, error: "Code expired. Please request a new code." };
   if (row.tries >= MAX_TRIES)
-    return { ok: false, error: "Bahut zyada galat koshish. Dubara code mangwaein." };
+    return { ok: false, error: "Too many incorrect attempts. Please request a new code." };
 
   const given = digitsOnly(code);
   if (given.length !== 6 || hash(given, row.id) !== row.codeHash) {
@@ -181,7 +181,7 @@ export async function verifyReset(
     const left = MAX_TRIES - list[i].tries;
     return {
       ok: false,
-      error: left > 0 ? `Galat code. ${left} koshish bachi hai.` : "Bahut zyada galat koshish. Dubara code mangwaein.",
+      error: left > 0 ? `Incorrect code. ${left} attempt(s) left.` : "Too many incorrect attempts. Please request a new code.",
     };
   }
 

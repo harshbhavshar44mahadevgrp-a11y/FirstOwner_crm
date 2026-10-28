@@ -23,7 +23,7 @@ function BoostModal({ post, onBoost, onClose }) {
             <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#1877F2] to-violet-500 text-white shadow-md"><Rocket size={16} /></div>
             <div>
               <h3 className="text-[16px] font-extrabold tracking-tight text-slate-800">Boost Post</h3>
-              <p className="text-[12px] font-medium text-slate-500">Is post ko zyada logon tak pahunchao</p>
+              <p className="text-[12px] font-medium text-slate-500">Reach more people with this post</p>
             </div>
           </div>
           <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-xl text-slate-400 ring-1 ring-slate-300/60 hover:bg-slate-500/10 transition-colors"><X size={17} /></button>
@@ -117,7 +117,7 @@ export default function SocialPages({ connected, posts, setPosts, onBoost, onMan
     setPosts((ps) => ps.map((p) => (p.id === post.id ? { ...p, boosted: true } : p)))
     onBoost?.(post, budget, days)
     setBoosting(null)
-    toast(`Post boosted 🚀 — ₹${formatINR(budget)}/day, ${days} din ke liye LIVE`, 'success')
+    toast(`Post boosted 🚀 — ₹${formatINR(budget)}/day, LIVE for ${days} days`, 'success')
   }
 
   return (

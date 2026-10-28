@@ -9,10 +9,10 @@ import { formatINR } from '../../lib/format'
 const DAY = 86400000
 const label = (iso) => {
   const diff = Math.round((new Date(iso) - new Date(new Date().toISOString().slice(0, 10))) / DAY)
-  if (diff < 0) return { text: `${Math.abs(diff)} din late`, tone: 'bg-rose-500/12 text-rose-700' }
-  if (diff === 0) return { text: 'Aaj', tone: 'bg-amber-500/15 text-amber-700' }
-  if (diff === 1) return { text: 'Kal', tone: 'bg-amber-500/12 text-amber-700' }
-  return { text: `${diff} din baad`, tone: 'bg-emerald-500/12 text-emerald-700' }
+  if (diff < 0) return { text: `${Math.abs(diff)} days late`, tone: 'bg-rose-500/12 text-rose-700' }
+  if (diff === 0) return { text: 'Today', tone: 'bg-amber-500/15 text-amber-700' }
+  if (diff === 1) return { text: 'Tomorrow', tone: 'bg-amber-500/12 text-amber-700' }
+  return { text: `In ${diff} days`, tone: 'bg-emerald-500/12 text-emerald-700' }
 }
 
 export default function UpcomingDues({ rows = [], onOpen }) {
@@ -28,16 +28,16 @@ export default function UpcomingDues({ rows = [], onOpen }) {
           <CalendarClock size={17} strokeWidth={2.2} />
         </div>
         <div>
-          <h3 className="text-[15px] font-extrabold tracking-tight text-slate-800">Agle 3 Waade</h3>
-          <p className="text-[12px] font-medium text-slate-400">Kis date ko client payment karega</p>
+          <h3 className="text-[15px] font-extrabold tracking-tight text-slate-800">Next 3 Payment Promises</h3>
+          <p className="text-[12px] font-medium text-slate-400">When each client will pay</p>
         </div>
       </div>
 
       {rows.length === 0 ? (
         <p className="flex items-center gap-2 px-5 py-5 text-[12.5px] font-medium text-slate-400">
           <CalendarPlus size={15} />
-          Abhi kisi client ki waada-date nahi bhari. Client Baaki Add / Update me
-          "Agla Payment Kab" bharoge to yahan dikhega.
+          No promised payment dates yet. Fill
+          "Next Payment Date" in Add / Update Client Balance to see it here.
         </p>
       ) : (
         <div className="grid gap-3 px-5 py-4 sm:grid-cols-2 lg:grid-cols-3">

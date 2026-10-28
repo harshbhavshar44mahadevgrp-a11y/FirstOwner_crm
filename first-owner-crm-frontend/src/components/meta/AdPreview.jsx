@@ -120,7 +120,7 @@ export default function AdPreview({ device, ad }) {
       </div>
 
       <p className="px-3 pb-2 text-[12.5px] leading-snug text-slate-700 line-clamp-3">
-        {primaryText || 'Aapka ad text yahan dikhega — type karke live preview dekho…'}
+        {primaryText || 'Your ad text will appear here — type to see a live preview…'}
       </p>
 
       {media}

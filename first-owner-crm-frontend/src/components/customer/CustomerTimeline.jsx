@@ -72,7 +72,7 @@ export default function CustomerTimeline({ customer }) {
       </p>
       {events.length === 0 ? (
         <p className="py-2 text-[12px] font-medium text-slate-400">
-          Abhi koi activity nahi. Lead / payment aate hi yahan date-wise dikhega.
+          No activity yet. Leads and payments will appear here by date.
         </p>
       ) : (
         <div className="scroll-area max-h-64 space-y-0 overflow-y-auto pr-1">

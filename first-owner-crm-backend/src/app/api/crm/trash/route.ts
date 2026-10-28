@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
       const id = String(b?.id || "");
       const entry = items.find((t) => String(t.id) === id);
       if (!entry) return withCors(req, bad("not found", 404));
-      if (!isCrmCollection(entry.collection)) return withCors(req, bad("us section me restore nahi ho sakta"));
+      if (!isCrmCollection(entry.collection)) return withCors(req, bad("Cannot restore to that section"));
       // Original row ko dobara create karte hain (naya id milta hai — purana
       // reference toot chuka hoga, par data poora wapas aa jata hai).
       const { id: _oldId, ...data } = entry.row || {};

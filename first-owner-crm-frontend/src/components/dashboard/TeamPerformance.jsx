@@ -32,7 +32,7 @@ export default function TeamPerformance({ team, totals, onNavigate }) {
               Team <span className="text-gradient">Performance</span>
             </h2>
             <p className="mt-0.5 text-[12px] font-medium text-slate-500">
-              Is mahine ki daily reporting ka employee-wise summary — calls, leads, orders, business.
+              Employee-wise summary of this month's daily reports — calls, leads, orders, business.
             </p>
           </div>
         </div>
@@ -76,7 +76,7 @@ export default function TeamPerformance({ team, totals, onNavigate }) {
           <div className="mt-2 space-y-1.5">
             {rows.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-slate-300/60 bg-slate-500/5 px-6 py-8 text-center text-[13px] font-semibold text-slate-400">
-                Is mahine ki koi daily reporting nahi mili
+                No daily reports this month
               </p>
             ) : rows.map((r, i) => (
               <motion.div

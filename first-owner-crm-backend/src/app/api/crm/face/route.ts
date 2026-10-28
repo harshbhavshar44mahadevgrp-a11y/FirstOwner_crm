@@ -91,7 +91,7 @@ export async function OPTIONS(req: NextRequest) {
  * (path me random id hai, guess nahi ho sakta). */
 export async function GET(req: NextRequest) {
   const photo = req.nextUrl.searchParams.get("photo");
-  if (!photo) return withCors(req, bad("photo path chahiye"));
+  if (!photo) return withCors(req, bad("Photo path is required"));
   const found = await fetchFacePhoto(photo);
   if (!found) return new NextResponse("Not found", { status: 404 });
   return new NextResponse(found.body, {
@@ -127,24 +127,24 @@ export async function POST(req: NextRequest) {
       const users = await readAllAsync<CrmUser>(USERS);
       const actor = users.find((u) => String(u.id) === actorId);
       if (!actor || !["admin", "super-admin"].includes(String(actor.role))) {
-        return withCors(req, bad("Sirf Admin ya Super Admin face enroll kar sakte hain.", 403));
+        return withCors(req, bad("Only Admin or Super Admin can enroll faces.", 403));
       }
 
       if (!(await consumeChallenge(String(b?.nonce || ""), "enroll"))) {
-        return withCors(req, bad("Time nikal gaya — dobara capture karo.", 400));
+        return withCors(req, bad("Time expired — please capture again.", 400));
       }
 
       const userId = String(b?.userId || "");
       const target = users.find((u) => String(u.id) === userId);
-      if (!target) return withCors(req, bad("Employee nahi mila", 404));
+      if (!target) return withCors(req, bad("Employee not found", 404));
 
       const embeddings = Array.isArray(b?.embeddings) ? b.embeddings.filter(isValidEmbedding) : [];
       if (embeddings.length < 2) {
-        return withCors(req, bad("Kam se kam 2 angle chahiye — dobara try karo.", 400));
+        return withCors(req, bad("At least 2 angles are required — please try again.", 400));
       }
       // Sab ek hi model se aayi hon, warna match kabhi nahi hoga.
       if (new Set(embeddings.map((e: number[]) => e.length)).size !== 1) {
-        return withCors(req, bad("Capture theek nahi hui — page refresh karke dobara karo.", 400));
+        return withCors(req, bad("Capture failed — refresh the page and try again.", 400));
       }
 
       const saved = await saveProfile({
@@ -161,20 +161,20 @@ export async function POST(req: NextRequest) {
     /* ── IDENTIFY — kiosk se roz ka check-in ─────────────────────────────── */
     if (op === "identify") {
       if (!(await consumeChallenge(String(b?.nonce || ""), "checkin"))) {
-        return withCors(req, bad("Time nikal gaya — camera ke saamne dobara aao.", 400));
+        return withCors(req, bad("Time expired — please face the camera again.", 400));
       }
 
       const probe = b?.embedding;
-      if (!isValidEmbedding(probe)) return withCors(req, bad("Chehra saaf nahi mila — dobara try karo.", 400));
+      if (!isValidEmbedding(probe)) return withCors(req, bad("Face not clearly detected — please try again.", 400));
 
       // Layer 3 + 4 — photo/screen aur zinda-pan ke score browser se aate hain.
       const antispoof = Number(b?.antispoof);
       const liveness = Number(b?.liveness);
       if (Number.isFinite(antispoof) && antispoof < MIN_ANTISPOOF) {
-        return withCors(req, bad("Asli chehra nahi laga — photo ya screen se attendance nahi lagti.", 400));
+        return withCors(req, bad("Not a real face — attendance cannot be marked from a photo or screen.", 400));
       }
       if (Number.isFinite(liveness) && liveness < MIN_LIVENESS) {
-        return withCors(req, bad("Zinda chehra detect nahi hua — camera ke saamne seedha aao.", 400));
+        return withCors(req, bad("Live face not detected — please look straight at the camera.", 400));
       }
 
       const profiles = await listProfiles();
@@ -184,10 +184,10 @@ export async function POST(req: NextRequest) {
 
       if (!match.ok) {
         const msg = match.reason === "no-faces"
-          ? "Abhi kisi ka face enroll nahi hua hai."
+          ? "No faces have been enrolled yet."
           : match.reason === "ambiguous"
-            ? "Do log milte-julte lage — thoda paas aa kar dobara try karo."
-            : "Pehchan nahi paye — thoda paas aao aur roshni me aao.";
+            ? "Matched two similar people — move a little closer and try again."
+            : "Could not recognize you — move closer and into better light.";
         // Score bhi bhejte hain: bina iske "kitna kam pada" ka andaza hi nahi
         // lagta aur threshold sirf tuk-ke se set karni padti.
         return withCors(req, NextResponse.json({
@@ -201,9 +201,9 @@ export async function POST(req: NextRequest) {
 
       const users = await readAllAsync<CrmUser>(USERS);
       const user = users.find((u) => String(u.id) === String(match.userId));
-      if (!user) return withCors(req, bad("Us employee ka account ab maujood nahi hai.", 404));
+      if (!user) return withCors(req, bad("This employee's account no longer exists.", 404));
       if (user.status !== "Active") {
-        return withCors(req, bad(`${user.name} ka account inactive hai — Admin se baat karo.`, 403));
+        return withCors(req, bad(`${user.name}'s account is inactive — please contact Admin.`, 403));
       }
 
       // Layer 5 — photo pehle save, taaki record har haal me bane.
@@ -238,7 +238,7 @@ export async function POST(req: NextRequest) {
           ? { ...r, outTime: hm, hours, checkOutMarkedAt: now.toISOString(), outFace: meta, updatedAt: now.toISOString() }
           : r);
         await writeAllAsync(ATTENDANCE, next);
-        // 7 PM se pehle gaya → utne minute ki salary cut
+        // 6 PM se pehle gaya → utne minute ki salary cut
         try {
           const base = await baseSalaryOf(user.name, user.username);
           const amt = earlyCutFor(office.minutes, base, Number(open.salaryCut) || 0);
@@ -307,20 +307,20 @@ export async function POST(req: NextRequest) {
     if (op === "delete") {
       const userId = String(b?.userId || "");
       const actorId = String(b?.actorId || "");
-      if (!userId) return withCors(req, bad("userId chahiye"));
+      if (!userId) return withCors(req, bad("userId is required"));
 
       if (actorId !== userId) {
         const users = await readAllAsync<CrmUser>(USERS);
         const actor = users.find((u) => String(u.id) === actorId);
         if (!actor || !["admin", "super-admin"].includes(String(actor.role))) {
-          return withCors(req, bad("Sirf apna face data, ya Admin kisi ka bhi hata sakta hai.", 403));
+          return withCors(req, bad("You can remove only your own face data; Admin can remove anyone's.", 403));
         }
       }
 
       const done = await deleteProfile(userId);
       return withCors(req, done
         ? NextResponse.json({ ok: true })
-        : bad("Is employee ka face enroll hua hi nahi tha", 404));
+        : bad("This employee's face was never enrolled", 404));
     }
 
     return withCors(req, bad("bad request"));
