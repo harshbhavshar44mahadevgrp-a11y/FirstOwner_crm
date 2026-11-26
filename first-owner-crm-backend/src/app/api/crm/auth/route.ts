@@ -104,23 +104,9 @@ export async function POST(req: NextRequest) {
     if (op === "login") {
       const username = String(b?.username || "").trim().toLowerCase();
       const password = String(b?.password || "");
-      let u = users.find((x) => x.username.trim().toLowerCase() === username);
-      if (!u) {
-        const def = DEFAULT_USERS.find((x) => x.username.toLowerCase() === username && x.password === password);
-        if (def) {
-          u = {
-            id: def.id,
-            name: def.name,
-            username: def.username,
-            role: def.role as any,
-            status: def.status as any,
-            mobile: def.mobile,
-            email: def.email,
-            pwd: makePwd(def.password),
-            createdAt: new Date().toISOString(),
-          };
-        }
-      }
+      // DEFAULT_USERS sirf khaali DB ke seed ke liye hain — login fallback nahi.
+      // Fallback hone par delete kiye gaye account purane password se khul jaate the.
+      const u = users.find((x) => x.username.trim().toLowerCase() === username);
       if (!u || !verifyPwd(password, u.pwd)) return withCors(req, bad("Galat username ya password.", 401));
       if (u.status !== "Active") return withCors(req, bad("This account is inactive. Please contact Admin.", 403));
 
