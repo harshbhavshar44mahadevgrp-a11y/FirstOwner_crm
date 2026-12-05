@@ -62,12 +62,13 @@ export const ADMIN_TEAMS = {
  * CRM me sirf teen role hain. */
 export const ROLE_ORDER = ['super-admin', 'admin', 'employee']
 
+/* Sales Portal (nav id 'bde-desk') — the BDM's sales team works here. */
+export const isSalesRole = (subRole) =>
+  ADMIN_TEAMS.BDM.some((r) => r.toLowerCase() === String(subRole || '').trim().toLowerCase())
+
 export function roleCanAccess(roleId, navId, subRole = '') {
-  // BDE Desk employee side pe sirf BDE sub-role ke liye — Developer / HR /
-  // Telecaller ko ye section dikhna hi nahi chahiye.
-  if (navId === 'bde-desk' && roleId === 'employee') {
-    return String(subRole).toUpperCase() === 'BDE'
-  }
+  // Employee side: only the sales sub-roles (BDE / Sales Executive / Telecaller).
+  if (navId === 'bde-desk' && roleId === 'employee') return isSalesRole(subRole)
   const r = ROLES[roleId]
   if (!r) return false
   return r.nav === 'all' || r.nav.includes(navId)

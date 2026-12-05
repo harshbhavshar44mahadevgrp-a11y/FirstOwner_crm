@@ -47,31 +47,18 @@ export async function apiList(col, filter) {
 }
 
 export async function apiCreate(col, data) {
-  try {
-    const d = await handle(await fetch(url(col), { method: 'POST', headers: headers(), body: JSON.stringify({ data }) }))
-    return d.row
-  } catch (err) {
-    console.warn(`apiCreate failed for ${col}:`, err)
-    return { id: 'row_' + Date.now(), ...data }
-  }
+  // Failures throw: pages show the error toast instead of a fake "Saved".
+  const d = await handle(await fetch(url(col), { method: 'POST', headers: headers(), body: JSON.stringify({ data }) }))
+  return d.row
 }
 
 export async function apiUpdate(col, id, data) {
-  try {
-    const d = await handle(await fetch(url(col), { method: 'PATCH', headers: headers(), body: JSON.stringify({ id, data }) }))
-    return d.row
-  } catch (err) {
-    console.warn(`apiUpdate failed for ${col}:`, err)
-    return { id, ...data }
-  }
+  const d = await handle(await fetch(url(col), { method: 'PATCH', headers: headers(), body: JSON.stringify({ id, data }) }))
+  return d.row
 }
 
 export async function apiDelete(col, id) {
-  try {
-    await handle(await fetch(url(col, `id=${encodeURIComponent(id)}`), { method: 'DELETE', headers: headers() }))
-  } catch (err) {
-    console.warn(`apiDelete failed for ${col}:`, err)
-  }
+  await handle(await fetch(url(col, `id=${encodeURIComponent(id)}`), { method: 'DELETE', headers: headers() }))
   return true
 }
 

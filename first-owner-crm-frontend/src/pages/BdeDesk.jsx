@@ -1,8 +1,9 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { motion } from 'motion/react'
 import {
-  Headset, User, Phone, Mail, Building2, MapPin, StickyNote,
+  User, Phone, Mail, Building2, MapPin, StickyNote,
   ArrowLeft, CalendarClock, Download, Link2, MessageSquare, History,
+  CalendarDays,
 } from 'lucide-react'
 import FormModal from '../components/ui/FormModal'
 import { Toolbar, Avatar, Pill, ActionBtn } from '../components/staff/ui'
@@ -10,6 +11,9 @@ import { useCrmCollection } from '../lib/useCrmCollection'
 import { useAuth } from '../context/Auth'
 import { exportCSV } from '../lib/exportCSV'
 import { useCrmUI } from '../context/CrmUI'
+import { useWorkSession, sessionStatus, localDay } from '../context/WorkSession'
+import { isSalesRole } from '../data/roles'
+import { ShiftHero, NextUp, PipelineRail, FloorBoard, Confetti, useCrossing } from '../components/sales/SalesFloor'
 
 /*
  * BDE Desk — BDE log remote kaam karte hain, isliye jitni bhi leads se baat hui
@@ -17,6 +21,7 @@ import { useCrmUI } from '../context/CrmUI'
  * dikhta hai: kisi ke naam pe click → us bande ki saari bheji hui details.
  */
 const STATUS = ['Connection Sent', 'Message Sent', 'Active Conversation', 'No Response', 'Interested', 'Follow-up', 'Meeting Fixed', 'Converted', 'Not Interested']
+const INDUSTRIES = ['Real Estate', 'Construction', 'Education', 'Healthcare', 'Hospitality', 'Travel & Tourism', 'Retail', 'E-commerce', 'Manufacturing', 'IT / Software', 'Finance & Insurance', 'Automobile', 'Food & Restaurant', 'Logistics', 'Media & Marketing', 'Other']
 const SOURCES = ['Cold Call', 'WhatsApp', 'Reference', 'LinkedIn', 'Instagram', 'Website', 'Walk-in', 'Other']
 
 const statusTone = (s) =>
@@ -31,14 +36,15 @@ const FIELDS = [
   { key: 'email', label: 'Email', type: 'email', icon: Mail },
   { key: 'company', label: 'Company / Business', icon: Building2 },
   { key: 'position', label: 'Position / Designation', icon: User },
-  { key: 'industry', label: 'Industry' },
+  { key: 'industry', label: 'Industry', type: 'select', options: INDUSTRIES },
   { key: 'city', label: 'Location', icon: MapPin },
   { key: 'linkedin', label: 'LinkedIn Profile Link', full: true, icon: Link2 },
   { key: 'source', label: 'Source', type: 'select', options: SOURCES },
-  { key: 'requirement', label: 'Requirement / Service', full: true },
+  { key: 'requirement', label: 'Client concern / Requirement', full: true },
   { key: 'status', label: 'Status', type: 'select', options: STATUS },
   { key: 'talkedOn', label: 'Contacted on', type: 'date', icon: CalendarClock },
   { key: 'nextFollowUp', label: 'Next Follow-up', type: 'date', icon: CalendarClock },
+  { key: 'meetingAt', label: 'Meeting date & time', type: 'datetime-local', icon: CalendarDays },
   { key: 'notes', label: 'Response / Conversation summary', type: 'textarea', full: true, icon: StickyNote },
 ]
 
@@ -66,6 +72,7 @@ const EXPORT_COLS = [
   { key: 'status', label: 'Status' },
   { key: 'talkedOn', label: 'Talked On' },
   { key: 'nextFollowUp', label: 'Next Follow-up' },
+  { key: 'meetingAt', label: 'Meeting' },
   { key: 'notes', label: 'Response' },
   { key: 'talkLog', label: 'Baat-cheet History' },
 ]
@@ -82,7 +89,7 @@ const adminFields = (staffNames) => [
 ]
 
 const GRID = 'grid-cols-[1.4fr_1fr_1.3fr_0.9fr_1.1fr_0.9fr]'
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => localDay()
 
 /* Naya update history ke upar chipak jaata hai — purana kabhi mitta nahi. */
 const appendLog = (v, who) => {
@@ -138,45 +145,71 @@ const DAILY_TARGET = 20
 const DONE = ['Converted', 'Not Interested']
 const digits = (m) => String(m || '').replace(/\D/g, '').slice(-10)
 
-/* Sirf BDE ke liye — aaj ka target aur aaj/overdue follow-ups. */
-function BdeToday({ rows, onOpen }) {
-  const t = today()
-  const done = rows.filter((r) => entryDay(r) === t).length
-  const pct = Math.min(100, Math.round((done / DAILY_TARGET) * 100))
+const meetingDay = (r) => String(r.meetingAt || '').slice(0, 10)
+
+/* Ticks every 30s so shift time / status / ring needle stay current. */
+function useNow(ms = 30000) {
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t) }, [ms])
+  return now
+}
+
+/* When each of today's leads was logged — ticks on the Day Ring. */
+const leadTicks = (rows, t) =>
+  rows.filter((r) => entryDay(r) === t)
+    .map((r) => Date.parse(r.lastUpdateAt || r.createdAt))
+    .filter(Number.isFinite)
+
+const todaysMeetings = (rows, t) => rows.filter((r) => meetingDay(r) === t && !DONE.includes(r.status)).map((r) => r.meetingAt)
+
+/* Meetings (today + upcoming) first, then follow-ups due today or overdue. */
+function nextUpItems(rows, t, showBde) {
+  const meet = rows
+    .filter((r) => r.meetingAt && meetingDay(r) >= t && !DONE.includes(r.status))
+    .sort((a, b) => (a.meetingAt < b.meetingAt ? -1 : 1))
+    .map((r) => ({
+      key: `m${r.id}`, row: r, kind: 'Meeting', tone: 'bg-emerald-100 text-emerald-700',
+      when: meetingDay(r) === t ? String(r.meetingAt).slice(11, 16) : new Date(`${meetingDay(r)}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+      title: r.clientName || '—',
+      sub: [r.industry, showBde && r.bdeName].filter(Boolean).join(' · '),
+    }))
   const due = rows
     .filter((r) => r.nextFollowUp && r.nextFollowUp <= t && !DONE.includes(r.status))
     .sort((a, b) => (a.nextFollowUp < b.nextFollowUp ? -1 : 1))
-  return (
-    <div className="grid gap-3 lg:grid-cols-[1fr_2fr]">
-      <div className="glass-strong depth-1 rounded-3xl p-5">
-        <p className="text-[12px] font-bold uppercase tracking-wide text-slate-500">Today's target</p>
-        <p className="mt-1 text-[22px] font-extrabold text-slate-800">{done} / {DAILY_TARGET}</p>
-        <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/60">
-          <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
-      <div className="glass-strong depth-1 rounded-3xl p-5">
-        <p className="text-[12px] font-bold uppercase tracking-wide text-slate-500">Today's follow-ups · {due.length}</p>
-        {due.length === 0 ? (
-          <p className="mt-2 text-[13px] font-semibold text-slate-500">No follow-ups pending today 🎉</p>
-        ) : (
-          <div className="mt-2 flex flex-wrap gap-2">
-            {due.map((r) => (
-              <button
-                key={r.id}
-                onClick={() => onOpen(r)}
-                className={`rounded-2xl px-3 py-1.5 text-[12.5px] font-bold ${
-                  r.nextFollowUp < t ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'
-                }`}
-              >
-                {r.clientName || '—'} · {r.nextFollowUp < t ? `overdue ${r.nextFollowUp}` : 'today'}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  )
+    .map((r) => {
+      const late = r.nextFollowUp < t
+      return {
+        key: `f${r.id}`, row: r, kind: late ? 'Overdue follow-up' : 'Follow-up',
+        tone: late ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700',
+        when: late ? new Date(`${r.nextFollowUp}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'Today',
+        title: r.clientName || '—',
+        sub: [r.company, showBde && r.bdeName].filter(Boolean).join(' · '),
+      }
+    })
+  return [...meet, ...due].slice(0, 30)
+}
+
+/* Boss board: today's sessions + sales staff who haven't started. */
+function buildPeople(sessions, staff, rows, t, now) {
+  const todays = [...new Map(sessions.filter((s) => s.date === t).map((s) => [String(s.userId), s])).values()]
+  const started = new Set(todays.map((s) => String(s.name || '').trim().toLowerCase()))
+  const mine = (s) => rows.filter((r) => String(r.bdeId) === String(s.userId))
+  return [
+    ...todays.map((s) => {
+      const own = mine(s)
+      return {
+        ...s,
+        status: sessionStatus(s, now),
+        leads: own.filter((r) => entryDay(r) === t).length,
+        meetings: own.filter((r) => meetingDay(r) === t).length,
+        ticks: leadTicks(own, t),
+        meetingTimes: todaysMeetings(own, t),
+      }
+    }),
+    ...(staff || [])
+      .filter((s) => isSalesRole(s.role) && s.status !== 'Inactive' && !started.has(String(s.name || '').trim().toLowerCase()))
+      .map((s) => ({ name: s.name, missing: true, status: 'Not started' })),
+  ]
 }
 
 function EntryTable({ rows, showBde, onOpen }) {
@@ -259,6 +292,12 @@ export default function BdeDesk() {
   const [openBde, setOpenBde] = useState(null)
   const [detail, setDetail] = useState(null)
   const [day, setDay] = useState(today())
+  const [stage, setStage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [converted, setConverted] = useState(0)
+  const work = useWorkSession() || {}
+  const now = useNow()
+  const pickStage = (st) => { setStage(st); if (st) setDay('') }
   const staffNames = useMemo(
     () => [...new Set((staff || []).map((s) => s.name).filter(Boolean))],
     [staff]
@@ -266,20 +305,37 @@ export default function BdeDesk() {
 
   const role = String(currentUser?.role || '').toLowerCase()
   const isBoss = role === 'admin' || role === 'super-admin'
-  const isBde = String(subRole).toUpperCase() === 'BDE'
+  const isBde = isSalesRole(subRole)
+  const t = today()
+  const mine = useMemo(() => rows.filter((r) => String(r.bdeId) === String(currentUser?.id)), [rows, currentUser])
+  const leadsToday = mine.filter((r) => entryDay(r) === t).length
+  const targetHit = useCrossing(leadsToday, DAILY_TARGET, !loading)
+  const people = useMemo(() => buildPeople(work.sessions || [], staff, rows, t, now), [work.sessions, staff, rows, t, now])
+  useEffect(() => {
+    if (!isBoss) return
+    const id = setInterval(() => work.reload?.(), 60000)
+    return () => clearInterval(id)
+  }, [isBoss, work.reload]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const shift = async (fn, msg) => {
+    setBusy(true)
+    try { await fn(); toast(msg, 'success') } catch (e) { toast(e.message, 'error') }
+    setBusy(false)
+  }
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     let list = isBoss ? rows : rows.filter((r) => String(r.bdeId) === String(currentUser?.id))
     if (openBde) list = list.filter((r) => String(r.bdeId || r.bdeName) === String(openBde.key))
     if (day) list = list.filter((r) => entryDay(r) === day)
+    if (stage) list = list.filter((r) => (r.status || 'Interested') === stage)
     if (q) {
       list = list.filter((r) =>
         `${r.clientName} ${r.mobile} ${r.company} ${r.city} ${r.requirement} ${r.status} ${r.bdeName}`
           .toLowerCase().includes(q))
     }
     return list
-  }, [rows, search, isBoss, currentUser, openBde, day])
+  }, [rows, search, isBoss, currentUser, openBde, day, stage])
 
   /* Admin view — har BDE ka card, click pe uski entries */
   const byBde = useMemo(() => {
@@ -344,6 +400,7 @@ export default function BdeDesk() {
             adminSeen: false,
           }
       await update(detail.id, patch)
+      if (patch.status === 'Converted' && detail.status !== 'Converted') setConverted(Date.now())
       setDetail(null)
       toast(isBoss ? 'Lead handled ✅' : 'Entry updated ✅', 'success')
     } catch (e) { toast(e.message, 'error') }
@@ -359,28 +416,45 @@ export default function BdeDesk() {
 
   return (
     <div className="mx-4 space-y-4 pb-10 sm:mx-6">
-      <motion.div
-        initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
-        className="glass-strong glass-sheen depth-1 flex items-center gap-3 rounded-3xl p-5"
-      >
-        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-accent-400 text-white shadow-lg">
-          <Headset size={22} />
-        </div>
-        <div>
-          <h2 className="text-[18px] font-extrabold tracking-tight text-slate-800">BDE Desk</h2>
-          <p className="text-[12.5px] font-medium text-slate-500">
-            {isBoss
-              ? 'Lead entries submitted by each BDE — click a name to view details.'
-              : 'Add an entry here for every lead you speak with.'}
-          </p>
-        </div>
-      </motion.div>
+      <Confetti fire={Math.max(targetHit, converted)} />
+
+      {isBoss && !openBde && (
+        <>
+          <FloorBoard people={people} now={now} />
+          <NextUp items={nextUpItems(rows, t, true)} onOpen={openDetail} />
+          <h3 className="px-1 pt-1 font-display text-[17px] font-bold tracking-tight text-slate-800">Leads by salesperson</h3>
+        </>
+      )}
+
+      {isBde && !isBoss && (
+        <>
+          <ShiftHero
+            name={currentUser?.name || currentUser?.username}
+            session={work.session}
+            status={sessionStatus(work.session, now)}
+            now={now}
+            leadsToday={leadsToday}
+            target={DAILY_TARGET}
+            meetings={todaysMeetings(mine, t)}
+            ticks={leadTicks(mine, t)}
+            busy={busy}
+            onStart={() => shift(work.start, 'Shift started')}
+            onEnd={() => shift(work.end, 'Shift ended')}
+          />
+          <NextUp items={nextUpItems(mine, t, false)} onOpen={openDetail} />
+          <PipelineRail stages={STATUS} rows={mine} active={stage} onPick={pickStage} />
+        </>
+      )}
+
+      {isBoss && openBde && (
+        <PipelineRail stages={STATUS} rows={rows.filter((r) => String(r.bdeId || r.bdeName) === String(openBde.key))} active={stage} onPick={pickStage} />
+      )}
 
       {isBoss && !openBde && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {byBde.length === 0 && (
             <div className="glass-strong rounded-3xl p-8 text-center text-[13.5px] font-semibold text-slate-500 sm:col-span-2 xl:col-span-3">
-              {loading ? 'Loading…' : 'No BDE has submitted an entry yet.'}
+              {loading ? 'Loading…' : 'No salesperson has added a lead yet.'}
             </div>
           )}
           {byBde.map((b) => (
@@ -405,16 +479,16 @@ export default function BdeDesk() {
       {(!isBoss || openBde) && (
         <>
           <Toolbar
-            title={openBde ? `${openBde.bdeName}'s lead entries` : 'My lead entries'}
+            title={openBde ? `${openBde.bdeName}'s leads` : stage ? `My leads · ${stage}` : 'My leads'}
             note={isBoss ? undefined : 'Once saved, admin and super-admin will see the entry under your name.'}
             search={search}
             setSearch={setSearch}
             placeholder="Lead, mobile, company…"
-            addLabel="+ Add Lead Entry"
+            addLabel="+ Add lead"
             onAdd={isBde && !openBde ? () => setAddOpen(true) : undefined}
           >
             {openBde && (
-              <ActionBtn icon={ArrowLeft} label="Sab BDE" onClick={() => { setOpenBde(null); setSearch('') }} />
+              <ActionBtn icon={ArrowLeft} label="All salespeople" onClick={() => { setOpenBde(null); setSearch(''); setStage('') }} />
             )}
             {isBoss && (
               <ActionBtn icon={Download} label="Export" onClick={() => exportCSV(visible, EXPORT_COLS, 'bde-leads')} />
@@ -423,13 +497,10 @@ export default function BdeDesk() {
 
           {!isBoss && !isBde ? (
             <div className="glass-strong rounded-3xl p-8 text-center text-[13.5px] font-semibold text-slate-500">
-              This section is only for the BDE role.
+              This section is only for the sales team (BDE / Sales Executive / Telecaller).
             </div>
           ) : (
             <>
-              {isBde && !isBoss && (
-                <BdeToday rows={rows.filter((r) => String(r.bdeId) === String(currentUser?.id))} onOpen={openDetail} />
-              )}
               <DayBar
                 rows={isBoss
                   ? rows.filter((r) => !openBde || String(r.bdeId || r.bdeName) === String(openBde.key))

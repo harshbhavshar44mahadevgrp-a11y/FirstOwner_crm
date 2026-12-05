@@ -309,7 +309,7 @@ export default function SalaryCutView() {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
       <StatCards cards={cards} />
       <label className="glass depth-1 flex w-fit items-center gap-2 rounded-2xl px-4 py-2.5 text-[12px] font-bold text-slate-600">
-        <CalendarDays size={15} className="text-[#2D6795]" /> Month
+        <CalendarDays size={15} className="text-[#7b3ff2]" /> Month
         <input
           type="month" value={month} max={thisMonth}
           onChange={(e) => { setMonth(e.target.value || thisMonth); setExpanded(null) }}

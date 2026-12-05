@@ -7,172 +7,160 @@
    ============================================================ */
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* First Owner Media brand system — same tokens as firstowner website */
+  --font-sans: "Switzer", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Switzer", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  --font-data: "Switzer", ui-sans-serif, sans-serif;
+  --font-brand: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
 
-  /* ---- Primary Brand: Steel Ocean Blue (#2D6795) ---- */
-  --color-brand-50: #f0f5f9;
-  --color-brand-100: #dce7f0;
-  --color-brand-200: #b9d1e3;
-  --color-brand-300: #8eb6d4;
-  --color-brand-400: #5993bf;
-  --color-brand-500: #2d6795;
-  --color-brand-600: #24547c;
-  --color-brand-700: #1c4364;
-  --color-brand-800: #16344f;
-  --color-brand-900: #0f2438;
+  --color-ink: #1a0b12;
+  --color-cream: #fff6ea;
+  --color-cream-2: #fbead3;
+  --color-wine: #7a1232;
+  --color-orange-ink: #b83a08;
+  --color-lilac: #d9ccff;
+  --color-peach: #ffd2b8;
+  --color-rose-pastel: #f7c6d2;
+  --color-sand: #fbe2ae;
+  --color-sky-pastel: #c9dbff;
+  --color-logo-teal: #2c7c79;
 
-  /* ---- Accent: Bright Ocean Sky (#4b8ec4) ---- */
-  --color-accent-100: #f0f6fa;
-  --color-accent-200: #d8e6f2;
-  --color-accent-300: #b0cee6;
-  --color-accent-400: #7fb0d6;
-  --color-accent-500: #4b8ec4;
-  --color-accent-600: #3875a6;
-  --color-accent-700: #2a5a82;
+  /* Sales-floor names (Sales Portal components) mapped onto the brand */
+  --color-floor: #1a0b12;
+  --color-floor-2: #2b1a22;
+  --color-marigold: #ff6b1a;
+  --color-mint: #5fd4c4;
+  --color-coral: #ff5a6e;
+  --color-chai: #fff6ea;
 
-  --color-ink-900: #122434;
-  --color-ink-700: #2a3e52;
-  --color-ink-500: #41576c;
-  --color-ink-400: #7d95aa;
+  /* Brand = purple, accent = orange */
+  --color-brand-50: #f5f0ff;
+  --color-brand-100: #ebe1ff;
+  --color-brand-200: #d9ccff;
+  --color-brand-300: #bda3fb;
+  --color-brand-400: #9d72f7;
+  --color-brand-500: #7b3ff2;
+  --color-brand-600: #6529d6;
+  --color-brand-700: #5020ab;
+  --color-brand-800: #3b1880;
+  --color-brand-900: #271056;
+  --color-accent-100: #ffe9d6;
+  --color-accent-200: #ffd2b8;
+  --color-accent-300: #ffb187;
+  --color-accent-400: #ff8b4d;
+  --color-accent-500: #ff6b1a;
+  --color-accent-600: #e0550a;
+  --color-accent-700: #b83a08;
 
-  /* slate → slate grey canvas family */
-  --color-slate-50: #f5f8fb;
-  --color-slate-100: #eaeff5;
-  --color-slate-200: #d6e1ed;
-  --color-slate-300: #b9ccdf;
-  --color-slate-400: #7d95aa;
-  --color-slate-500: #41576c;
-  --color-slate-600: #2a3e52;
-  --color-slate-700: #1d2c3b;
-  --color-slate-800: #15222e;
-  --color-slate-900: #0f1922;
+  --color-ink-900: #1a0b12;
+  --color-ink-700: #2b1c23;
+  --color-ink-500: #3b2a31;
+  --color-ink-400: #9a8890;
 
-  /* indigo → steel ocean blue */
-  --color-indigo-50: #f0f5f9;
-  --color-indigo-100: #dce7f0;
-  --color-indigo-200: #b9d1e3;
-  --color-indigo-300: #8eb6d4;
-  --color-indigo-400: #5993bf;
-  --color-indigo-500: #2d6795;
-  --color-indigo-600: #24547c;
-  --color-indigo-700: #1c4364;
-  --color-indigo-800: #16344f;
-  --color-indigo-900: #0f2438;
+  /* Neutrals: warm ink-on-cream greys */
+  --color-slate-50: #fffaf3;
+  --color-slate-100: #fbf1e4;
+  --color-slate-200: #efe2d3;
+  --color-slate-300: #dccbbd;
+  --color-slate-400: #9a8890;
+  --color-slate-500: #5e4e55;
+  --color-slate-600: #3b2a31;
+  --color-slate-700: #2b1c23;
+  --color-slate-800: #1a0b12;
+  --color-slate-900: #12070c;
 
-  /* violet → ocean blue glow */
-  --color-violet-50: #f0f5f9;
-  --color-violet-100: #dce7f0;
-  --color-violet-200: #b9d1e3;
-  --color-violet-300: #8eb6d4;
-  --color-violet-400: #5993bf;
-  --color-violet-500: #2d6795;
-  --color-violet-600: #24547c;
-  --color-violet-700: #1c4364;
-  --color-violet-800: #16344f;
-  --color-violet-900: #0f2438;
-
-  /* cyan → steel ocean cyan */
-  --color-cyan-50: #f0f6fa;
-  --color-cyan-100: #d8e6f2;
-  --color-cyan-200: #b0cee6;
-  --color-cyan-300: #7fb0d6;
-  --color-cyan-400: #4b8ec4;
-  --color-cyan-500: #2d6795;
-  --color-cyan-600: #24547c;
-  --color-cyan-700: #1c4364;
-  --color-cyan-800: #16344f;
-  --color-cyan-900: #0f2438;
-
-  /* sky → steel ocean sky */
-  --color-sky-50: #f0f5f9;
-  --color-sky-100: #dce7f0;
-  --color-sky-200: #b9d1e3;
-  --color-sky-300: #8eb6d4;
-  --color-sky-400: #5993bf;
-  --color-sky-500: #2d6795;
-  --color-sky-600: #24547c;
-  --color-sky-700: #1c4364;
-  --color-sky-800: #16344f;
-  --color-sky-900: #0f2438;
-
-  /* blue → reference steel ocean blue */
-  --color-blue-50: #f0f5f9;
-  --color-blue-100: #dce7f0;
-  --color-blue-200: #b9d1e3;
-  --color-blue-300: #8eb6d4;
-  --color-blue-400: #5993bf;
-  --color-blue-500: #2d6795;
-  --color-blue-600: #24547c;
-  --color-blue-700: #1c4364;
-  --color-blue-800: #16344f;
-  --color-blue-900: #0f2438;
-
-  /* fuchsia → steel ocean accent */
-  --color-fuchsia-50: #f0f6fa;
-  --color-fuchsia-100: #d8e6f2;
-  --color-fuchsia-200: #b0cee6;
-  --color-fuchsia-300: #7fb0d6;
-  --color-fuchsia-400: #4b8ec4;
-  --color-fuchsia-500: #2d6795;
-  --color-fuchsia-600: #24547c;
-  --color-fuchsia-700: #1c4364;
-  --color-fuchsia-800: #16344f;
-  --color-fuchsia-900: #0f2438;
-
-  /* purple → steel capsule */
-  --color-purple-50: #f5f8fb;
-  --color-purple-100: #eaeff5;
-  --color-purple-200: #d6e1ed;
-  --color-purple-300: #b9ccdf;
-  --color-purple-400: #7d95aa;
-  --color-purple-500: #41576c;
-  --color-purple-600: #2a3e52;
-  --color-purple-700: #1d2c3b;
-  --color-purple-800: #15222e;
-  --color-purple-900: #0f1922;
-
-  /* emerald → ocean teal blue */
-  --color-emerald-50: #f0f5f9;
-  --color-emerald-100: #dce7f0;
-  --color-emerald-200: #b9d1e3;
-  --color-emerald-300: #8eb6d4;
-  --color-emerald-400: #5993bf;
-  --color-emerald-500: #2d6795;
-  --color-emerald-600: #24547c;
-  --color-emerald-700: #1c4364;
-  --color-emerald-800: #16344f;
-  --color-emerald-900: #0f2438;
-
-  /* teal → ocean blue */
-  --color-teal-50: #f0f5f9;
-  --color-teal-100: #dce7f0;
-  --color-teal-200: #b9d1e3;
-  --color-teal-300: #8eb6d4;
-  --color-teal-400: #5993bf;
-  --color-teal-500: #2d6795;
-  --color-teal-600: #24547c;
-  --color-teal-700: #1c4364;
-  --color-teal-800: #16344f;
-  --color-teal-900: #0f2438;
+  /* Decorative families fold into the brand; emerald/teal/amber/rose/red keep
+     their real Tailwind meaning (success / warning / error). */
+  --color-indigo-50: #f5f0ff;
+  --color-indigo-100: #ebe1ff;
+  --color-indigo-200: #d9ccff;
+  --color-indigo-300: #bda3fb;
+  --color-indigo-400: #9d72f7;
+  --color-indigo-500: #7b3ff2;
+  --color-indigo-600: #6529d6;
+  --color-indigo-700: #5020ab;
+  --color-indigo-800: #3b1880;
+  --color-indigo-900: #271056;
+  --color-violet-50: #f5f0ff;
+  --color-violet-100: #ebe1ff;
+  --color-violet-200: #d9ccff;
+  --color-violet-300: #bda3fb;
+  --color-violet-400: #9d72f7;
+  --color-violet-500: #7b3ff2;
+  --color-violet-600: #6529d6;
+  --color-violet-700: #5020ab;
+  --color-violet-800: #3b1880;
+  --color-violet-900: #271056;
+  --color-purple-50: #f5f0ff;
+  --color-purple-100: #ebe1ff;
+  --color-purple-200: #d9ccff;
+  --color-purple-300: #bda3fb;
+  --color-purple-400: #9d72f7;
+  --color-purple-500: #7b3ff2;
+  --color-purple-600: #6529d6;
+  --color-purple-700: #5020ab;
+  --color-purple-800: #3b1880;
+  --color-purple-900: #271056;
+  --color-fuchsia-50: #f5f0ff;
+  --color-fuchsia-100: #ebe1ff;
+  --color-fuchsia-200: #d9ccff;
+  --color-fuchsia-300: #bda3fb;
+  --color-fuchsia-400: #9d72f7;
+  --color-fuchsia-500: #7b3ff2;
+  --color-fuchsia-600: #6529d6;
+  --color-fuchsia-700: #5020ab;
+  --color-fuchsia-800: #3b1880;
+  --color-fuchsia-900: #271056;
+  --color-blue-50: #f5f0ff;
+  --color-blue-100: #ebe1ff;
+  --color-blue-200: #d9ccff;
+  --color-blue-300: #bda3fb;
+  --color-blue-400: #9d72f7;
+  --color-blue-500: #7b3ff2;
+  --color-blue-600: #6529d6;
+  --color-blue-700: #5020ab;
+  --color-blue-800: #3b1880;
+  --color-blue-900: #271056;
+  --color-sky-50: #eef8f7;
+  --color-sky-100: #d5eeeb;
+  --color-sky-200: #acdcd6;
+  --color-sky-300: #7cc4bc;
+  --color-sky-400: #4ea59d;
+  --color-sky-500: #2c7c79;
+  --color-sky-600: #236563;
+  --color-sky-700: #1d5150;
+  --color-sky-800: #173f3f;
+  --color-sky-900: #102c2c;
+  --color-cyan-50: #eef8f7;
+  --color-cyan-100: #d5eeeb;
+  --color-cyan-200: #acdcd6;
+  --color-cyan-300: #7cc4bc;
+  --color-cyan-400: #4ea59d;
+  --color-cyan-500: #2c7c79;
+  --color-cyan-600: #236563;
+  --color-cyan-700: #1d5150;
+  --color-cyan-800: #173f3f;
+  --color-cyan-900: #102c2c;
 }
 
 :root {
-  /* Steel Ocean Blue (#2D6795) & Pure White Surface Tokens */
-  --bg-1: #cfe9ff;
-  --bg-2: #b7defa;
-  --bg-3: #9fd3ff;
+  /* Cream canvas tinted per section, white cards, ink text, orange focus */
+  --bg-1: #fff6ea;
+  --bg-2: #d9ccff;
+  --bg-3: #fbead3;
 
-  --glass-bg: rgba(255, 255, 255, 0.90);
-  --glass-bg-strong: rgba(255, 255, 255, 0.97);
-  --glass-border: rgba(45, 103, 149, 0.16);
-  --glass-shadow: 0 8px 30px rgba(28, 67, 100, 0.07);
-  --glass-shadow-lg: 0 20px 50px rgba(28, 67, 100, 0.12);
+  --glass-bg: rgba(255, 255, 255, 0.86);
+  --glass-bg-strong: rgba(255, 255, 255, 0.96);
+  --glass-border: rgba(26, 11, 18, 0.08);
+  --glass-shadow: 0 8px 30px rgba(26, 11, 18, 0.06);
+  --glass-shadow-lg: 0 20px 50px rgba(26, 11, 18, 0.09);
 
-  --text-strong: #122434;
-  --text-muted: #3d546a;
-  --text-faint: #7690a8;
+  --text-strong: #1a0b12;
+  --text-muted: #3b2a31;
+  --text-faint: #9a8890;
 
-  --ring: rgba(45, 103, 149, 0.35);
+  --ring: rgba(255, 107, 26, 0.38);
+  --sidebar-bg: #1a0b12;
 }
 
 * {
@@ -190,6 +178,7 @@ body {
   font-family: var(--font-sans);
   color: var(--text-strong);
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
   text-rendering: optimizeLegibility;
   overflow: hidden;
 }
@@ -203,7 +192,7 @@ body {
     radial-gradient(1200px 800px at 8% -10%, var(--bg-1), transparent 55%),
     radial-gradient(1000px 700px at 100% 0%, var(--bg-2), transparent 50%),
     radial-gradient(1100px 900px at 60% 120%, var(--bg-3), transparent 55%),
-    linear-gradient(160deg, var(--bg-1), var(--bg-3));
+    linear-gradient(165deg, var(--bg-2) 0%, color-mix(in srgb, var(--bg-2) 55%, var(--bg-1)) 45%, var(--bg-1) 100%);
 }
 
 /* ---- Popup / modal: saare dark-design popups ko #CFE9FF / #9FD3FF theme me palat do ----
@@ -211,26 +200,26 @@ body {
    hain: dark background → halka neela, halka text → gehra. Ek jagah se poore CRM ke popup. */
 .fixed.inset-0[class*="z-["] {
   --color-slate-950: #ffffff;
-  --color-slate-900: #cfe9ff;
-  --color-slate-800: #9fd3ff;
-  --color-slate-700: #8ec4ec;
-  --color-slate-600: #5d7a94;
-  --color-slate-500: #41576c;
-  --color-slate-400: #2a3e52;
-  --color-slate-300: #1d2c3b;
-  --color-slate-200: #15222e;
-  --color-slate-100: #0f1922;
-  --color-slate-50: #0f1922;
-  --color-white: #122434;
-  /* dark pe bana halka brand text → light pe gehra */
-  --color-brand-100: #1c4364;
-  --color-brand-200: #24547c;
-  --color-brand-300: #2d6795;
-  color: #122434;
+  --color-slate-900: #fff6ea;
+  --color-slate-800: #fbead3;
+  --color-slate-700: #efe2d3;
+  --color-slate-600: #5e4e55;
+  --color-slate-500: #3b2a31;
+  --color-slate-400: #2b1c23;
+  --color-slate-300: #1a0b12;
+  --color-slate-200: #1a0b12;
+  --color-slate-100: #1a0b12;
+  --color-slate-50: #1a0b12;
+  --color-white: #1a0b12;
+  --color-brand-100: #5020ab;
+  --color-brand-200: #6529d6;
+  --color-brand-300: #7b3ff2;
+  color: #1a0b12;
 }
 /* Backdrop halka rahe, kaala nahi */
 .fixed.inset-0[class*="z-["] > .absolute.inset-0:first-child {
-  background: rgba(45, 103, 149, 0.28);
+  background: rgba(26, 11, 18, 0.42);
+  backdrop-filter: blur(6px);
 }
 /* Brand rang wale button/chip pe text safed hi rahe */
 .fixed.inset-0[class*="z-["] [class*="bg-brand-"],
@@ -242,10 +231,10 @@ body {
 .fixed.inset-0[class*="z-["] .bg-white { background-color: #ffffff; }
 /* Header ki dark gradient → dono shade ki gradient */
 .fixed.inset-0[class*="z-["] [class*="bg-gradient"][class*="to-slate-9"] {
-  background: linear-gradient(90deg, #9fd3ff, #cfe9ff);
+  background: linear-gradient(90deg, #ebe1ff, #fbead3);
 }
 .fixed.inset-0[class*="z-["] :has(> [class*="bg-gradient"][class*="to-slate-9"]) {
-  --color-brand-100: #24547c;
+  --color-brand-100: #6529d6;
 }
 
 /* ---- Batman wallpaper: bat-signal + udti hui chamgadad ---- */
@@ -359,7 +348,7 @@ html.dark .text-slate-600 {
   height: 46vw;
   left: -8vw;
   top: -8vw;
-  background: radial-gradient(circle at 30% 30%, rgba(45, 103, 149, 0.18), transparent 65%);
+  background: radial-gradient(circle at 30% 30%, rgba(123, 63, 242, 0.18), transparent 65%);
   animation: float1 18s ease-in-out infinite;
 }
 
@@ -368,7 +357,7 @@ html.dark .text-slate-600 {
   height: 40vw;
   right: -6vw;
   bottom: -12vw;
-  background: radial-gradient(circle at 60% 60%, rgba(89, 147, 191, 0.15), transparent 65%);
+  background: radial-gradient(circle at 60% 60%, rgba(255, 107, 26, 0.15), transparent 65%);
   animation: float2 22s ease-in-out infinite;
 }
 
@@ -423,12 +412,12 @@ html.dark .text-slate-600 {
 .accent-bar {
   height: 3px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #2d6795, #4b8ec4);
+  background: linear-gradient(90deg, #7b3ff2, #ff6b1a);
 }
 
 /* Gradient text */
 .text-gradient {
-  background: linear-gradient(120deg, #122434, #2d6795);
+  background: linear-gradient(120deg, #1a0b12, #7b3ff2);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -464,13 +453,13 @@ html.dark .text-slate-600 {
 
 /* Pulsing dot */
 .pulse-dot {
-  box-shadow: 0 0 0 0 rgba(45, 103, 149, 0.55);
+  box-shadow: 0 0 0 0 rgba(123, 63, 242, 0.55);
   animation: pulse 2s infinite;
 }
 @keyframes pulse {
-  0% { box-shadow: 0 0 0 0 rgba(45, 103, 149, 0.55); }
-  70% { box-shadow: 0 0 0 10px rgba(45, 103, 149, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(45, 103, 149, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(123, 63, 242, 0.55); }
+  70% { box-shadow: 0 0 0 10px rgba(123, 63, 242, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(123, 63, 242, 0); }
 }
 
 /* WhatsApp float pulse */
@@ -493,14 +482,14 @@ html.dark .text-slate-600 {
 ::-webkit-scrollbar { width: 9px; height: 9px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(45, 103, 149, 0.30);
+  background: rgba(123, 63, 242, 0.30);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover { background: rgba(45, 103, 149, 0.55); background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(123, 63, 242, 0.55); background-clip: padding-box; }
 
-.scroll-area { scrollbar-width: thin; scrollbar-color: rgba(45, 103, 149, 0.30) transparent; }
+.scroll-area { scrollbar-width: thin; scrollbar-color: rgba(123, 63, 242, 0.30) transparent; }
 
 /* Scrollable panels (wide tables etc.) */
 .scroll-area,
@@ -508,7 +497,7 @@ html.dark .text-slate-600 {
 .overflow-y-auto,
 .overflow-auto {
   scrollbar-width: auto;
-  scrollbar-color: rgba(45, 103, 149, 0.48) rgba(45, 103, 149, 0.10);
+  scrollbar-color: rgba(123, 63, 242, 0.48) rgba(123, 63, 242, 0.10);
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
 }
@@ -524,14 +513,14 @@ html.dark .text-slate-600 {
 .overflow-x-auto::-webkit-scrollbar-track,
 .overflow-y-auto::-webkit-scrollbar-track,
 .overflow-auto::-webkit-scrollbar-track {
-  background: rgba(45, 103, 149, 0.10);
+  background: rgba(123, 63, 242, 0.10);
   border-radius: 999px;
 }
 .scroll-area::-webkit-scrollbar-thumb,
 .overflow-x-auto::-webkit-scrollbar-thumb,
 .overflow-y-auto::-webkit-scrollbar-thumb,
 .overflow-auto::-webkit-scrollbar-thumb {
-  background: rgba(45, 103, 149, 0.48);
+  background: rgba(123, 63, 242, 0.48);
   background-clip: padding-box;
   border: 2px solid transparent;
   border-radius: 999px;
@@ -542,7 +531,7 @@ html.dark .text-slate-600 {
 .overflow-x-auto::-webkit-scrollbar-thumb:hover,
 .overflow-y-auto::-webkit-scrollbar-thumb:hover,
 .overflow-auto::-webkit-scrollbar-thumb:hover {
-  background: rgba(45, 103, 149, 0.72);
+  background: rgba(123, 63, 242, 0.72);
   background-clip: padding-box;
 }
 
@@ -563,9 +552,9 @@ html.dark .text-slate-600 {
 .backface-hidden { backface-visibility: hidden; }
 
 /* Layered depth shadow used for floating 3D cards */
-.depth-1 { box-shadow: 0 2px 6px rgba(28,67,100,0.06), 0 10px 24px rgba(28,67,100,0.08); }
-.depth-2 { box-shadow: 0 4px 10px rgba(28,67,100,0.08), 0 18px 40px rgba(28,67,100,0.12); }
-.depth-3 { box-shadow: 0 8px 18px rgba(28,67,100,0.10), 0 30px 70px rgba(28,67,100,0.18); }
+.depth-1 { box-shadow: 0 2px 6px rgba(29,20,48,0.06), 0 10px 24px rgba(29,20,48,0.08); }
+.depth-2 { box-shadow: 0 4px 10px rgba(29,20,48,0.08), 0 18px 40px rgba(29,20,48,0.12); }
+.depth-3 { box-shadow: 0 8px 18px rgba(29,20,48,0.10), 0 30px 70px rgba(29,20,48,0.18); }
 
 .pop-z { transform: translateZ(40px); }
 .pop-z-sm { transform: translateZ(22px); }
@@ -573,26 +562,26 @@ html.dark .text-slate-600 {
 /* Glass inputs & form fields */
 .field {
   background: rgba(255, 255, 255, 0.90);
-  border: 1px solid rgba(45, 103, 149, 0.22);
-  color: #122434;
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.9), 0 4px 14px rgba(28, 67, 100, 0.04);
+  border: 1px solid rgba(123, 63, 242, 0.22);
+  color: #1a0b12;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.9), 0 4px 14px rgba(26, 11, 18, 0.04);
   transition: box-shadow .25s ease, border-color .25s ease, transform .25s ease;
 }
 .field:focus-within {
-  border-color: rgba(45, 103, 149, 0.75);
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.95), 0 0 0 4px var(--ring), 0 8px 20px rgba(45, 103, 149, 0.18);
+  border-color: rgba(123, 63, 242, 0.75);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.95), 0 0 0 4px var(--ring), 0 8px 20px rgba(123, 63, 242, 0.18);
 }
 
 .field input,
 .field select,
 .field textarea {
-  color: #122434;
+  color: #1a0b12;
 }
 
 select option,
 option {
   background-color: #ffffff !important;
-  color: #122434 !important;
+  color: #1a0b12 !important;
 }
 
 /* ── Dark-surface form fields ────────────────────────────────────────────────
@@ -602,31 +591,31 @@ option {
  * hai — wahi shape, wahi focus ring, bas ulti value.                          */
 .field-dark {
   background: #ffffff;
-  border: 1px solid rgba(45, 103, 149, 0.22);
-  color: #122434;
-  box-shadow: 0 2px 8px rgba(28, 67, 100, 0.06);
+  border: 1px solid rgba(123, 63, 242, 0.22);
+  color: #1a0b12;
+  box-shadow: 0 2px 8px rgba(26, 11, 18, 0.06);
   transition: box-shadow .25s ease, border-color .25s ease;
   color-scheme: light;
 }
-.field-dark:hover { border-color: rgba(45, 103, 149, 0.4); }
+.field-dark:hover { border-color: rgba(123, 63, 242, 0.4); }
 .field-dark:focus-within {
-  border-color: #5993bf;
-  box-shadow: 0 0 0 4px rgba(159, 211, 255, 0.55);
+  border-color: #9d72f7;
+  box-shadow: 0 0 0 4px rgba(255, 107, 26, 0.35);
 }
 .field-dark input,
 .field-dark select,
 .field-dark textarea {
-  color: #122434;
+  color: #1a0b12;
   color-scheme: light;
 }
 .field-dark input::placeholder,
-.field-dark textarea::placeholder { color: #7690a8; }
+.field-dark textarea::placeholder { color: #9a8890; }
 
 /* Andar ki halki uthi hui parat — section card / hero ke liye */
 .inset-card {
   background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(45, 103, 149, 0.14);
-  box-shadow: 0 2px 8px rgba(28, 67, 100, 0.04);
+  border: 1px solid rgba(123, 63, 242, 0.14);
+  box-shadow: 0 2px 8px rgba(26, 11, 18, 0.04);
 }
 
 .tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
@@ -638,7 +627,7 @@ option {
   left: 0; top: 0; bottom: 0;
   width: 3px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #2d6795, #4b8ec4);
+  background: linear-gradient(180deg, #7b3ff2, #ff6b1a);
   opacity: 0;
   transition: opacity .3s ease;
 }
@@ -651,7 +640,7 @@ tr.row-accent > td:first-child::before {
   left: 0; top: 0; bottom: 0;
   width: 3px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #2d6795, #4b8ec4);
+  background: linear-gradient(180deg, #7b3ff2, #ff6b1a);
   opacity: 0;
   transition: opacity .3s ease;
 }
@@ -709,3 +698,63 @@ tr.row-accent:hover > td:first-child::before { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .bat-fly { display: none; }
 }
+
+/* ============================================================
+   Sales-floor theme layer (whole CRM)
+   ============================================================ */
+h1, h2, h3, .font-display { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; }
+::selection { background: #ff6b1a; color: #1a0b12; }
+:focus-visible { outline: 3px solid rgba(255, 107, 26, 0.7); outline-offset: 2px; }
+
+/* Each CRM section gets its own pastel canvas, like each page of the website */
+[data-section="main"]       { --bg-2: #d9ccff; }
+[data-section="account"]    { --bg-2: #fbe2ae; }
+[data-section="marketing"]  { --bg-2: #f7c6d2; }
+[data-section="automation"] { --bg-2: #c9dbff; }
+[data-section="settings"]   { --bg-2: #c9dbff; }
+[data-section="sales"]      { --bg-2: #ffd2b8; }
+.app-bg { transition: background .6s cubic-bezier(.22, 1, .36, 1); }
+
+/* Ink sidebar: invert the neutrals inside it */
+.sidebar-floor {
+  --color-slate-900: #fff6ea;
+  --color-slate-800: #fff6ea;
+  --color-slate-700: rgba(255, 246, 234, 0.86);
+  --color-slate-600: rgba(255, 246, 234, 0.72);
+  --color-slate-500: rgba(255, 246, 234, 0.6);
+  --color-slate-400: rgba(255, 246, 234, 0.42);
+  --color-slate-200: rgba(255, 246, 234, 0.12);
+  --color-slate-100: rgba(255, 246, 234, 0.08);
+  --color-brand-600: #ff8b4d;
+  --glass-bg: rgba(255, 246, 234, 0.06);
+  --glass-border: rgba(255, 246, 234, 0.1);
+  --glass-shadow: none;
+  color: #fff6ea;
+  background: radial-gradient(120% 60% at 0% 0%, #2b1a22, transparent 60%), #1a0b12 !important;
+  border-color: rgba(255, 246, 234, 0.06) !important;
+  box-shadow: 0 30px 60px -30px rgba(26, 11, 18, 0.8) !important;
+}
+.sidebar-floor .text-gradient {
+  background: linear-gradient(120deg, #fff6ea, #ff6b1a);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.sidebar-floor .border-white { border-color: #1a0b12; }
+.sidebar-floor .scroll-area { scrollbar-color: rgba(255, 246, 234, 0.2) transparent; }
+
+/* Smooth, consistent hover lift on cards and buttons */
+/* (transform is left to motion/react, which animates it frame by frame) */
+.glass-strong, .glass, .inset-card { transition: box-shadow .25s ease, background-color .25s ease; }
+button { transition-property: color, background-color, border-color, box-shadow, opacity; transition-duration: .2s; }
+
+/* Primary actions = solid ink, like the website's "Start a project" pills
+   (horizontal brand gradients in the codebase are the main buttons; diagonal
+   ones are icon tiles and stay colourful). */
+.bg-gradient-to-r.from-brand-600.to-accent-500,
+.bg-gradient-to-r.from-brand-500.to-accent-500 {
+  background-image: none !important;
+  background-color: var(--color-ink) !important;
+  color: var(--color-cream);
+}
+.bg-gradient-to-r.from-brand-600.to-accent-500:hover,
+.bg-gradient-to-r.from-brand-500.to-accent-500:hover { background-color: #2b1c23 !important; }

@@ -38,6 +38,7 @@ import WhatsAppButton from './components/WhatsAppButton'
 import ErrorBoundary from './components/ErrorBoundary'
 import FollowUpReminder from './components/leads/FollowUpReminder'
 import IntroOverlay from './components/IntroOverlay'
+import { WorkSessionProvider } from './context/WorkSession'
 import { navMain, navGroups } from './data/mockData'
 import { useEffect } from 'react'
 
@@ -105,7 +106,7 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
-    // Ek hi theme (#CFE9FF / #9FD3FF) — purana save kiya custom theme saaf
+    // Ek hi theme (#fff6ea / #fbead3) — purana save kiya custom theme saaf
     try { localStorage.removeItem('first-owner-crm-appearance') } catch {}
   }, [])
 
@@ -159,7 +160,12 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-[100dvh] w-full overflow-hidden">
+    <WorkSessionProvider>
+    <div
+      className="flex h-[100dvh] w-full overflow-hidden"
+      // Pastel canvas per section, like each page of the website (see index.css)
+      data-section={active === 'bde-desk' ? 'sales' : navGroups.find((g) => g.items?.some((i) => i.id === active))?.id || 'main'}
+    >
       <div className="app-bg" />
 
 
@@ -212,5 +218,6 @@ export default function App() {
       {/* Lead ka follow-up time aate hi pop-up — page koi bhi khula ho. */}
       <FollowUpReminder />
     </div>
+    </WorkSessionProvider>
   )
 }

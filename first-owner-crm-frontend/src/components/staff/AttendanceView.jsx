@@ -211,7 +211,7 @@ export default function AttendanceView() {
       <StatCards cards={cards} />
 
       <label className="glass depth-1 flex w-fit items-center gap-2 rounded-2xl px-4 py-2.5 text-[12px] font-bold text-slate-600">
-        <CalendarDays size={15} className="text-[#2D6795]" /> Mahina
+        <CalendarDays size={15} className="text-[#7b3ff2]" /> Mahina
         <input
           type="month" value={month}
           onChange={(e) => setMonth(e.target.value)}

@@ -21,16 +21,16 @@ function NavItem({ item, active, onClick, index }) {
       {active && (
         <motion.span
           layoutId="nav-active"
-          className="absolute inset-0 rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 shadow-lg"
-          style={{ boxShadow: '0 8px 24px rgba(32,139,134,0.35)' }}
+          className="absolute inset-0 rounded-full bg-cream"
+          style={{ boxShadow: '0 8px 24px -8px rgba(255,246,234,0.45)' }}
           transition={{ type: 'spring', stiffness: 400, damping: 32 }}
         />
       )}
       <span
-        className={`relative z-10 flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13.5px] font-semibold transition-colors ${
+        className={`relative z-10 flex items-center gap-3 rounded-full px-3.5 py-2.5 text-[13.5px] font-semibold transition-colors ${
           active
-            ? 'text-white'
-            : 'text-slate-600 group-hover:text-slate-900 group-hover:bg-slate-100/70'
+            ? 'text-ink font-bold'
+            : 'text-slate-600 group-hover:text-slate-900 group-hover:bg-slate-100'
         }`}
       >
         <Icon size={18} className="shrink-0" strokeWidth={2.1} />
@@ -118,7 +118,7 @@ export default function Sidebar({ active, setActive, mobileMenuOpen, setMobileMe
         mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
       }`}
     >
-      <div className="glass-strong m-3 flex h-[calc(100%-1.5rem)] flex-col rounded-3xl p-3 shadow-xl border border-white/80" style={{ background: 'var(--sidebar-bg, undefined)' }}>
+      <div className="sidebar-floor glass-strong m-3 flex h-[calc(100%-1.5rem)] flex-col rounded-3xl p-3 shadow-xl border">
         {/* Brand */}
         <motion.div
           initial={{ opacity: 0, y: -12 }}
@@ -126,15 +126,15 @@ export default function Sidebar({ active, setActive, mobileMenuOpen, setMobileMe
           transition={{ duration: 0.5 }}
           className="flex items-center gap-3 px-3 py-3"
         >
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-accent-500 shadow-lg">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#393a3c] shadow-lg ring-1 ring-white/10">
             <LogoMark variant="light" style={{ width: 26 }} />
           </div>
           <div>
-            <p className="text-[17px] font-extrabold leading-none tracking-tight text-slate-800">
-              First Owner <span className="text-gradient">Tech</span>
+            <p className="whitespace-nowrap font-brand text-[14.5px] font-extrabold leading-none tracking-tight text-slate-800">
+              FIRST OWNER <span className="text-[#5fd4c4]">MEDIA</span>
             </p>
-            <p className="mt-1 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-slate-400">
-              Media Command Center
+            <p className="mt-1.5 whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+              Ideas × Tech × Growth
             </p>
           </div>
         </motion.div>
@@ -199,7 +199,7 @@ export default function Sidebar({ active, setActive, mobileMenuOpen, setMobileMe
         {/* Logout */}
         <button
           onClick={logout}
-          className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-200/80 bg-rose-50/70 py-2.5 text-[12.5px] font-bold text-rose-600 transition-colors hover:bg-rose-100"
+          className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl border border-coral/30 bg-coral/10 py-2.5 text-[12.5px] font-bold text-coral transition-colors hover:bg-coral/20"
         >
           <LogOut size={15} /> Logout
         </button>

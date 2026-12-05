@@ -28,7 +28,7 @@ export const navMain = [
   { id: 'team-profile', label: 'Company & Tech Profile', icon: IdCard },
   { id: 'staff', label: 'Staff & Developers', icon: UserCog },
   // BDE team remote kaam karti hai — apni lead entries yahan bhejti hai
-  { id: 'bde-desk', label: 'BDE Desk', icon: Headset },
+  { id: 'bde-desk', label: 'Sales Portal', icon: Headset },
   // Camera se attendance — enroll, kiosk aur roz ka photo record ek hi jagah
 ]
 

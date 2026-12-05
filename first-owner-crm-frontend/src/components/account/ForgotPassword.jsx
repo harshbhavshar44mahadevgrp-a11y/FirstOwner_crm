@@ -18,9 +18,9 @@ import { apiForgotPassword, apiResetPassword } from '../../lib/authApi'
 const Field = ({ icon: Icon, label, children }) => (
   <div>
     <label className="mb-1.5 flex items-center gap-1.5 text-[11.5px] font-extrabold uppercase tracking-wider text-slate-600">
-      <Icon size={14} className="text-[#2D6795]" /> {label}
+      <Icon size={14} className="text-[#7b3ff2]" /> {label}
     </label>
-    <div className="flex items-center gap-2 rounded-2xl border border-slate-200/90 bg-white/90 px-4 py-3 shadow-sm transition-all focus-within:border-[#2D6795] focus-within:ring-4 focus-within:ring-[#2D6795]/15">
+    <div className="flex items-center gap-2 rounded-2xl border border-slate-200/90 bg-white/90 px-4 py-3 shadow-sm transition-all focus-within:border-[#7b3ff2] focus-within:ring-4 focus-within:ring-[#7b3ff2]/15">
       {children}
     </div>
   </div>
@@ -105,9 +105,9 @@ export default function ForgotPassword({ onBack }) {
   if (step === 'code') {
     return (
       <form onSubmit={submitReset} className="mt-7 space-y-4.5" autoComplete="off">
-        <div className="rounded-2xl border border-[#2D6795]/20 bg-[#2D6795]/[0.06] p-4">
-          <p className="flex items-center gap-2 text-[13px] font-extrabold text-[#1C4364]">
-            <MailCheck size={16} className="text-[#2D6795]" /> Code sent to email
+        <div className="rounded-2xl border border-[#7b3ff2]/20 bg-[#7b3ff2]/[0.06] p-4">
+          <p className="flex items-center gap-2 text-[13px] font-extrabold text-[#5020ab]">
+            <MailCheck size={16} className="text-[#7b3ff2]" /> Code sent to email
           </p>
           <p className="mt-1 text-[12px] font-medium leading-relaxed text-slate-600">
             A 6-digit code was sent to <b className="font-extrabold">{sent?.masked || 'registered email'}</b>.
@@ -150,7 +150,7 @@ export default function ForgotPassword({ onBack }) {
           disabled={loading || code.length !== 6}
           whileHover={{ y: -2, scale: 1.01 }}
           whileTap={{ scale: 0.98 }}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2D6795] to-[#1C4364] px-6 py-3.5 text-[14.5px] font-extrabold text-white shadow-lg disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#7b3ff2] to-[#5020ab] px-6 py-3.5 text-[14.5px] font-extrabold text-white shadow-lg disabled:opacity-50"
         >
           {loading ? 'Setting…' : <>Reset Password <ArrowRight size={18} /></>}
         </motion.button>
@@ -162,9 +162,9 @@ export default function ForgotPassword({ onBack }) {
 
   return (
     <form onSubmit={requestCode} className="mt-7 space-y-4.5" autoComplete="off">
-      <div className="rounded-2xl border border-[#2D6795]/20 bg-[#2D6795]/[0.06] p-4">
-        <p className="flex items-center gap-2 text-[13px] font-extrabold text-[#1C4364]">
-          <ShieldCheck size={16} className="text-[#2D6795]" /> Super Admin password reset
+      <div className="rounded-2xl border border-[#7b3ff2]/20 bg-[#7b3ff2]/[0.06] p-4">
+        <p className="flex items-center gap-2 text-[13px] font-extrabold text-[#5020ab]">
+          <ShieldCheck size={16} className="text-[#7b3ff2]" /> Super Admin password reset
         </p>
         <p className="mt-1 text-[12px] font-medium leading-relaxed text-slate-600">
           The reset code goes only to the Super Admin's registered email. Other
@@ -187,7 +187,7 @@ export default function ForgotPassword({ onBack }) {
         disabled={loading}
         whileHover={{ y: -2, scale: 1.01 }}
         whileTap={{ scale: 0.98 }}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2D6795] to-[#1C4364] px-6 py-3.5 text-[14.5px] font-extrabold text-white shadow-lg disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#7b3ff2] to-[#5020ab] px-6 py-3.5 text-[14.5px] font-extrabold text-white shadow-lg disabled:opacity-50"
       >
         {loading ? 'Sending code…' : <>Send Reset Code <ArrowRight size={18} /></>}
       </motion.button>

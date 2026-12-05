@@ -19,6 +19,8 @@ export const CRM_COLLECTIONS = {
   staff: "crm_staff",
   // BDE Desk — BDE remote se jitni leads se baat karte hain unki entries
   bde_leads: "crm_bde_leads",
+  // Sales Portal — work-from-home start/end of day + heartbeat (idle tracking)
+  work_sessions: "crm_work_sessions",
   // Staff Management ke baaki tabs — pehle ye CRM ke file-seed se aate the,
   // ab server-backed taaki purana data live dikhe.
   staff_reports: "crm_staff_reports",

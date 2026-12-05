@@ -89,7 +89,7 @@ const PRIORITY_TONE = { High: 'rose', Medium: 'amber', Low: 'brand' }
 /* ── chhote building blocks ──────────────────────────────────────────────── */
 
 const CHIP_ON = {
-  brand: 'bg-gradient-to-br from-brand-500 to-brand-600 text-white ring-brand-300/50 shadow-[0_6px_18px_rgba(45,103,149,0.5)]',
+  brand: 'bg-gradient-to-br from-brand-500 to-brand-600 text-white ring-brand-300/50 shadow-[0_6px_18px_rgba(123, 63, 242,0.5)]',
   amber: 'bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 ring-amber-300/60 shadow-[0_6px_18px_rgba(245,158,11,0.42)]',
   rose:  'bg-gradient-to-br from-rose-500 to-rose-600 text-white ring-rose-300/50 shadow-[0_6px_18px_rgba(244,63,94,0.42)]',
 }
@@ -611,7 +611,7 @@ export default function AssignTaskModal({
                             whileTap={{ scale: 0.97 }}
                             className={`relative flex items-center gap-2.5 overflow-hidden rounded-2xl px-3.5 py-3 text-left transition-all ${
                               on
-                                ? 'bg-gradient-to-br from-brand-600 to-brand-700 ring-2 ring-brand-300/50 shadow-[0_8px_24px_rgba(45,103,149,0.4)]'
+                                ? 'bg-gradient-to-br from-brand-600 to-brand-700 ring-2 ring-brand-300/50 shadow-[0_8px_24px_rgba(123, 63, 242,0.4)]'
                                 : 'inset-card hover:bg-white/[0.07]'
                             }`}
                           >
@@ -742,7 +742,7 @@ export default function AssignTaskModal({
                             whileTap={{ scale: 0.985 }}
                             className={`mb-2.5 flex w-full items-center gap-3 rounded-2xl px-4 py-3 transition-all disabled:opacity-40 ${
                               allPicked
-                                ? 'bg-gradient-to-r from-brand-600 to-accent-600 ring-2 ring-brand-300/50 shadow-[0_10px_28px_rgba(45,103,149,0.45)]'
+                                ? 'bg-gradient-to-r from-brand-600 to-accent-600 ring-2 ring-brand-300/50 shadow-[0_10px_28px_rgba(123, 63, 242,0.45)]'
                                 : 'bg-slate-950/50 ring-1 ring-white/10 hover:bg-white/[0.07] hover:ring-white/25'
                             }`}
                           >
@@ -1008,7 +1008,7 @@ export default function AssignTaskModal({
                     whileHover={{ y: -2, scale: 1.03 }} whileTap={{ scale: 0.95 }}
                     onClick={() => setDetailFor(null)}
                     className="shine flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-2.5 text-[13px] font-extrabold text-white shadow-lg"
-                    style={{ boxShadow: '0 10px 26px rgba(45,103,149,0.5)' }}
+                    style={{ boxShadow: '0 10px 26px rgba(123, 63, 242,0.5)' }}
                   >
                     <Check size={16} strokeWidth={3} /> Done
                   </motion.button>
@@ -1028,7 +1028,7 @@ export default function AssignTaskModal({
                       onClick={submit}
                       disabled={!canSubmit}
                       className="shine flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-2.5 text-[13px] font-extrabold text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none"
-                      style={canSubmit ? { boxShadow: '0 10px 26px rgba(45,103,149,0.5)' } : undefined}
+                      style={canSubmit ? { boxShadow: '0 10px 26px rgba(123, 63, 242,0.5)' } : undefined}
                     >
                       <Check size={16} strokeWidth={3} />
                       {isEdit ? 'Save Changes' : `Assign${count > 0 ? ` (${count})` : ''}`}

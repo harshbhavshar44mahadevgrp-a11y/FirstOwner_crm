@@ -53,7 +53,7 @@ export default function IntroOverlay({ isOpen, onClose }) {
           {/* Top Bar Controls */}
           <div className="absolute left-0 right-0 top-0 z-20 flex items-center justify-between p-6 bg-gradient-to-b from-black/80 to-transparent">
             <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 place-items-center rounded-2xl bg-[#2D6795] text-white shadow-lg">
+              <div className="grid h-10 w-10 place-items-center rounded-2xl bg-[#7b3ff2] text-white shadow-lg">
                 <Sparkles size={20} />
               </div>
               <div>
@@ -73,7 +73,7 @@ export default function IntroOverlay({ isOpen, onClose }) {
 
               <button
                 onClick={onClose}
-                className="flex items-center gap-2 rounded-2xl bg-[#2D6795] px-5 py-2.5 text-xs font-extrabold text-white shadow-lg transition-all hover:scale-105"
+                className="flex items-center gap-2 rounded-2xl bg-[#7b3ff2] px-5 py-2.5 text-xs font-extrabold text-white shadow-lg transition-all hover:scale-105"
               >
                 <span>Enter CRM</span>
                 <SkipForward size={16} />
@@ -98,7 +98,7 @@ export default function IntroOverlay({ isOpen, onClose }) {
               {!isPlaying && (
                 <button
                   onClick={togglePlay}
-                  className="absolute inset-0 m-auto grid h-20 w-20 place-items-center rounded-full bg-[#2D6795]/80 text-white backdrop-blur-md transition-all hover:scale-110"
+                  className="absolute inset-0 m-auto grid h-20 w-20 place-items-center rounded-full bg-[#7b3ff2]/80 text-white backdrop-blur-md transition-all hover:scale-110"
                 >
                   <Play size={32} className="ml-1" />
                 </button>
