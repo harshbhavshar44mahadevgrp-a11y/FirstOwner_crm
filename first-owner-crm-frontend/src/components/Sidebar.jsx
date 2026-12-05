@@ -86,7 +86,7 @@ function NavGroup({ group, active, onClick }) {
 }
 
 /* Super Admin ke sidebar me roz ke kaam wale menu saamne, baaki "More" me */
-const FOCUS_MAIN = ['dashboard', 'daily-tasks', 'staff', 'leads', 'customer']
+const FOCUS_MAIN = ['dashboard', 'bde-desk', 'daily-tasks', 'staff', 'leads', 'customer']
 const FOCUS_GROUPS = ['account']
 
 export default function Sidebar({ active, setActive, mobileMenuOpen, setMobileMenuOpen }) {

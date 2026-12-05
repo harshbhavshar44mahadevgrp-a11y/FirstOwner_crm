@@ -16,7 +16,8 @@ import BlogStudio from './pages/BlogStudio'
 import TeamProfile from './pages/TeamProfile'
 import Customer from './pages/Customer'
 import Staff from './pages/Staff'
-import BdeDesk from './pages/BdeDesk'
+import SalesPortal from './pages/SalesPortal'
+import { isSalesRole } from './data/roles'
 import InvoiceMaster from './pages/InvoiceMaster'
 import Reports from './pages/Reports'
 import MetaAds from './pages/MetaAds'
@@ -97,8 +98,14 @@ function NoAccess() {
 }
 
 export default function App() {
-  const { canAccess } = useAuth()
+  const { canAccess, currentUser, subRole } = useAuth()
   const [active, setActive] = useState('dashboard')
+
+  // BDE / Sales / Telecaller staff and BDM admins land straight in the Sales Portal.
+  const portalUser =
+    (currentUser?.role === 'employee' && isSalesRole(subRole)) ||
+    (currentUser?.role === 'admin' && String(subRole).toUpperCase() === 'BDM')
+  useEffect(() => { if (portalUser) setActive('bde-desk') }, [portalUser])
   const [audience, setAudience] = useState('All Team')
   const [period, setPeriod] = useState('Overall')
   const [refreshing, setRefreshing] = useState(false)
@@ -135,7 +142,6 @@ export default function App() {
       case 'customer':           return <Customer onNavigate={setActive} />
       case 'brochure':           return <BrochureStudio />
       case 'staff':              return <Staff onNavigate={setActive} />
-      case 'bde-desk':           return <BdeDesk />
       case 'invoice-master':     return <InvoiceMaster />
       case 'blog-studio':        return <BlogStudio />
       case 'team-profile':       return <TeamProfile />
@@ -157,6 +163,16 @@ export default function App() {
       case 'user-management':    return <UserManagement />
       default:                   return <Placeholder id={active} />
     }
+  }
+
+  // Sales Portal is its own full-screen app (no CRM sidebar / top bar)
+  if (active === 'bde-desk' && canAccess('bde-desk')) {
+    return (
+      <WorkSessionProvider>
+        <SalesPortal onExit={() => setActive('dashboard')} />
+        <FollowUpReminder />
+      </WorkSessionProvider>
+    )
   }
 
   return (
