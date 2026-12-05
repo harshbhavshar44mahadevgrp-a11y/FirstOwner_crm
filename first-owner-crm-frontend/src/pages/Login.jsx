@@ -35,11 +35,12 @@ export default function Login({ onPortal }) {
     setLoading(true)
     // Attendance Portal ka apna ek login hai — CRM account nahi
     if (selectedRole === 'attendance') {
-      try { await portalLogin(creds.user, creds.pass); onPortal?.() }
+      try { await portalLogin(creds.user.trim(), creds.pass.trim()); onPortal?.() }
       catch (err) { setError(err.message) }
       return setLoading(false)
     }
-    const res = await login(creds.user, creds.pass)
+    // Leading/trailing spaces are almost always a copy-paste accident — ignore them.
+    const res = await login(creds.user.trim(), creds.pass.trim())
     setLoading(false)
     if (!res.ok) return setError(res.error || 'Login failed')
     // Code maanga gaya hai — abhi andar nahi jaana.
