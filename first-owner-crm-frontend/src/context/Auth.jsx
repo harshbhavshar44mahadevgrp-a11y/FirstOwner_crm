@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react'
+import { isEx } from '../lib/useCrmCollection'
 import { ROLES, ADMIN_TEAMS, roleCanAccess, roleCanAccessTab, filterTabsForRole } from '../data/roles'
 import { clearOnceFlags } from '../lib/oncePerLogin'
 import { apiList } from '../lib/crmApi'
@@ -191,8 +192,12 @@ export function AuthProvider({ children }) {
   const myTeam = roleId === 'admin' && ADMIN_TEAMS[subRole] ? subRole : null
   const inMyTeam = useCallback((person) => !myTeam || teamOf(person) === myTeam, [myTeam, teamOf])
 
+  // Ex-employees stay in the DB (history) but never appear in people lists.
+  const currentUsers = useMemo(() => users.filter((u) => !isEx(u)), [users])
+
   const value = useMemo(() => ({
-    users,
+    users: currentUsers,
+    allUsers: users,
     currentUser,
     role: roleId ? ROLES[roleId] : null,
     roleId,
@@ -215,7 +220,7 @@ export function AuthProvider({ children }) {
     // step, Staff Management ke tab, Special Group ke tab).
     canAccessTab: (pageId, tabId) => roleCanAccessTab(roleId, pageId, tabId),
     filterTabs: (pageId, tabs) => filterTabsForRole(roleId, pageId, tabs),
-  }), [users, currentUser, roleId, subRole, inMyTeam, teamOf, ready, authError, login, verifyLoginOtp, loginPasskey, logout, addUser, updateUser, deleteUser, refreshUsers])
+  }), [users, currentUsers, currentUser, roleId, subRole, inMyTeam, teamOf, ready, authError, login, verifyLoginOtp, loginPasskey, logout, addUser, updateUser, deleteUser, refreshUsers])
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }

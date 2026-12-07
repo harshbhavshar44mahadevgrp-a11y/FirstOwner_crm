@@ -48,7 +48,7 @@ const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
 const isOf = (u: any) => (r: any) => (r.userId ? String(r.userId) === String(u.id) : norm(r.emp) === norm(u.name));
 
 // Sirf saaf "Inactive" wale bahar — khaali / "active" (chhote akshar) status wale bhi dikhen
-const isActive = (u: any) => norm(u?.status) !== "inactive";
+const isActive = (u: any) => norm(u?.status) !== "inactive" && u?.exEmployee !== true;
 const isStaff = (u: any) => norm(u?.role) !== "super-admin";
 
 const bad = (error: string, status = 400) => NextResponse.json({ ok: false, error }, { status });

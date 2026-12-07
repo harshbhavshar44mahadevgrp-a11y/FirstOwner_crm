@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Phone, BookOpen, BookMarked, Users2, CheckCircle2,
-  UserRound, UserCog, FileBarChart2, Database, Wallet, ReceiptText,
+  UserRound, UserCog, UserX, FileBarChart2, Database, Wallet, ReceiptText,
   Settings, Building2, Palette, MessageSquareText, Activity, HeartPulse, CircleUser,
   UsersRound, Bot, Megaphone, Facebook, MessagesSquare,
   Inbox, Send, Landmark, Handshake, Truck, ClipboardList, PiggyBank, PenLine, IdCard,
@@ -27,6 +27,8 @@ export const navMain = [
   { id: 'blog-studio', label: 'Blog & Case Studies', icon: PenLine },
   { id: 'team-profile', label: 'Company & Tech Profile', icon: IdCard },
   { id: 'staff', label: 'Staff & Developers', icon: UserCog },
+  // People who left — hidden everywhere else, history kept here (super admin only)
+  { id: 'ex-employees', label: 'Ex-Employees', icon: UserX },
   // BDE team remote kaam karti hai — apni lead entries yahan bhejti hai
   { id: 'bde-desk', label: 'Sales Portal', icon: Headset },
   // Camera se attendance — enroll, kiosk aur roz ka photo record ek hi jagah

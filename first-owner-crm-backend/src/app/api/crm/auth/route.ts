@@ -27,6 +27,9 @@ type CrmUser = {
   email?: string;
   personalEmail?: string;
   alertEmailTo?: "company" | "personal";
+  // Left the company: hidden from every list, kept for history.
+  exEmployee?: boolean;
+  exitedOn?: string;
   photo?: string;     // /api/crm/media/file?f=<file> — Media Library me pada rehta hai
   pwd?: string;        // "<salt>:<hash>"
   createdAt: string;
@@ -347,6 +350,8 @@ export async function POST(req: NextRequest) {
       // Where shift emails (inactive, 6 PM close) go: company or personal address.
       if (d.personalEmail !== undefined) next.personalEmail = String(d.personalEmail || "").trim();
       if (d.alertEmailTo !== undefined) next.alertEmailTo = d.alertEmailTo === "personal" ? "personal" : "company";
+      if (d.exEmployee !== undefined) next.exEmployee = d.exEmployee === true;
+      if (d.exitedOn !== undefined) next.exitedOn = String(d.exitedOn || "");
       if (d.photo !== undefined) next.photo = String(d.photo || "");
       if (d.salary !== undefined) next.salary = Number(d.salary);
       if (d.salaryCut !== undefined) next.salaryCut = Number(d.salaryCut);

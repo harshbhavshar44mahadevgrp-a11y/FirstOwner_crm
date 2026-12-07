@@ -35,6 +35,7 @@ import TotalCompany from './pages/TotalCompany'
 import ActivityLog from './pages/ActivityLog'
 import SystemHealth from './pages/SystemHealth'
 import UserManagement from './pages/UserManagement'
+import ExEmployees from './pages/ExEmployees'
 import WhatsAppButton from './components/WhatsAppButton'
 import ErrorBoundary from './components/ErrorBoundary'
 import FollowUpReminder from './components/leads/FollowUpReminder'
@@ -161,6 +162,7 @@ export default function App() {
       case 'activity-log':       return <ActivityLog />
       case 'system-health':      return <SystemHealth />
       case 'user-management':    return <UserManagement />
+      case 'ex-employees':       return <ExEmployees />
       default:                   return <Placeholder id={active} />
     }
   }

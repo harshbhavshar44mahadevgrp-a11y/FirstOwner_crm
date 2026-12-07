@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { motion } from 'motion/react'
-import { Users, UserCheck, Wallet, Percent, Eye, Pencil, IdCard, KeyRound, ArrowLeftRight, UserMinus, User, Phone, Mail, StickyNote, Filter } from 'lucide-react'
+import { Users, UserCheck, Wallet, Percent, Eye, Pencil, IdCard, KeyRound, ArrowLeftRight, UserMinus, UserX, User, Phone, Mail, StickyNote, Filter } from 'lucide-react'
 import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import DetailModal from './DetailModal'
@@ -58,7 +58,7 @@ export default function EmployeeView({ onNavigate }) {
   const { toast, confirm, setExporter } = useCrmUI()
   const { currentUser, users, updateUser, deleteUser, addUser, inMyTeam } = useAuth()
   // Server-backed: staff records shared across every CRM user.
-  const { rows: data, loading: dataLoading, error: dataError, add, update, remove } =
+  const { rows: data, loading: dataLoading, error: dataError, add, update, remove, reload } =
     useCrmCollection('staff', seedEmployees)
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('')
@@ -353,6 +353,30 @@ export default function EmployeeView({ onNavigate }) {
     } catch (e) { toast(e.message, 'error') }
   }
 
+  // Left the company: hide from every list (and the attendance kiosk), block
+  // login, but keep all their records. They show up on the Ex-Employees page.
+  const handleMarkEx = async (r) => {
+    const low = (v) => String(v || '').trim().toLowerCase()
+    const same = (x) => String(x.id) === String(r.id) ||
+      (x.username && r.username && low(x.username) === low(r.username)) ||
+      (x.name && r.name && low(x.name) === low(r.name))
+    const user = (users || []).find(same)
+    if (user && currentUser && String(user.id) === String(currentUser.id)) return toast('You cannot mark yourself as an ex-employee', 'error')
+    const ok = await confirm({
+      title: `Mark ${r.name} as ex-employee?`,
+      message: 'They will disappear from all employee lists and the attendance portal, and can no longer log in. Their attendance, salary and work history stay on the Ex-Employees page.',
+      confirmLabel: 'Mark as Ex-Employee',
+    })
+    if (!ok) return
+    const exit = { exEmployee: true, exitedOn: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }), status: 'Inactive' }
+    try {
+      await Promise.all(data.filter(same).map((s) => update(s.id, exit)))
+      if (user) await updateUser(user.id, exit)
+      await reload()
+      toast(`${r.name} moved to Ex-Employees`, 'success')
+    } catch (e) { toast(e.message, 'error') }
+  }
+
   const handleRemove = async (r) => {
     const ok = await confirm({
       title: `Remove ${r.name}?`,
@@ -432,6 +456,7 @@ export default function EmployeeView({ onNavigate }) {
           <ActionBtn icon={Pencil} label="Edit" tone="slate" onClick={() => setEditRow(r)} />
           <ActionBtn icon={IdCard} label="Profile" tone="sky" onClick={() => openProfile(r)} />
           <ActionBtn icon={ArrowLeftRight} label="Transfer Leads" tone="brand" onClick={() => setTransferRow(r)} />
+          <ActionBtn icon={UserX} label="Mark as Ex-Employee" tone="slate" onClick={() => handleMarkEx(r)} />
           <ActionBtn icon={UserMinus} label="Remove Employee" tone="roseSoft" onClick={() => handleRemove(r)} />
         </div>
       ),

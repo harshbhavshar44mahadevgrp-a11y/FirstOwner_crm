@@ -14,6 +14,11 @@ import { apiList, apiCreate, apiUpdate, apiDelete, apiSeed } from './crmApi'
  */
 const SEED_DEMO_DATA = false
 
+/* Ex-employees (flagged from Employee List) are hidden from every staff / user
+ * list. Only the Ex-Employees page asks for them with { includeEx: true }. */
+export const isEx = (r) => r?.exEmployee === true || r?.exEmployee === 'true'
+const PEOPLE = new Set(['staff', 'users'])
+
 /*
  * `opts.seedIfEmpty` alag cheez hai. Kuch collections business data nahi,
  * CRM ka DHAANCHA hoti hain — jaise Master Data ki dropdown lists. Wo khaali
@@ -40,7 +45,7 @@ export function useCrmCollection(collection, seed = [], filter, opts = {}) {
         seededRef.current = true
         list = await apiSeed(collection, seed)
       }
-      setRows(list)
+      setRows(PEOPLE.has(collection) && !opts.includeEx ? list.filter((r) => !isEx(r)) : list)
     } catch (e) {
       setError(e.message || 'Could not load data.')
     }
