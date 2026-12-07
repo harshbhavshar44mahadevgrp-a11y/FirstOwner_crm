@@ -21,6 +21,11 @@ const polar = (deg, r, c = 100) => {
 const meetingHour = (m) => { const [h, mi] = String(m).slice(11, 16).split(':').map(Number); return h + (mi || 0) / 60 }
 
 export const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—')
+/* "13:24" (server office time) → "01:24 pm", same look as hhmm. */
+export const hm12 = (hm) => {
+  const [h, m] = String(hm || '').split(':').map(Number)
+  return Number.isFinite(h) ? `${String(h % 12 || 12).padStart(2, '0')}:${String(m || 0).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}` : '—'
+}
 export const shiftLength = (s, now) => {
   if (!s?.startAt) return '0h 00m'
   const m = Math.max(0, Math.round(((s.endAt ? Date.parse(s.endAt) : now) - Date.parse(s.startAt)) / 60000))
@@ -127,16 +132,16 @@ export function Confetti({ fire }) {
 }
 
 const STATUS_DOT = {
-  Working: 'bg-mint', Idle: 'bg-marigold', Offline: 'bg-coral', Ended: 'bg-chai/40', 'Not started': 'bg-chai/20',
+  Online: 'bg-mint', Inactive: 'bg-marigold', Offline: 'bg-coral', Ended: 'bg-chai/40', 'Not started': 'bg-chai/20',
 }
 const STATUS_LINE = {
-  Working: 'On shift', Idle: 'Idle — no activity for 20 min', Offline: 'CRM closed', Ended: 'Shift ended', 'Not started': 'Not on shift yet',
+  Online: 'On shift', Inactive: 'No CRM activity for 2.5 hours', Offline: 'CRM closed', Ended: 'Shift ended', 'Not started': 'Not on shift yet',
 }
 
 export function StatusDot({ status }) {
   return (
     <span className="relative inline-flex h-2.5 w-2.5">
-      {status === 'Working' && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-60 motion-reduce:hidden" />}
+      {status === 'Online' &&<span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-60 motion-reduce:hidden" />}
       <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${STATUS_DOT[status]}`} />
     </span>
   )
@@ -144,8 +149,9 @@ export function StatusDot({ status }) {
 
 const greeting = (now) => { const h = new Date(now).getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 
-/* Salesperson hero: ring + shift controls + target pips. */
-export function ShiftHero({ name, session, status, now, leadsToday, target, meetings, ticks, onStart, onEnd, busy }) {
+/* Salesperson hero: ring + shift controls + today's assigned tasks. */
+export function ShiftHero({ name, session, status, now, tasks = [], onOpenTasks, meetings, ticks, onStart, onEnd, busy }) {
+  const done = tasks.filter((x) => ['Submitted', 'Approved'].includes(x.status)).length
   const first = String(name || '').split(' ')[0]
   const date = new Date(now).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })
   return (
@@ -166,25 +172,34 @@ export function ShiftHero({ name, session, status, now, leadsToday, target, meet
           </h2>
           <p className="mt-2 flex items-center gap-2 text-[14px] font-semibold text-chai/80">
             <StatusDot status={status} /> {STATUS_LINE[status]}
-            {session && <span className="font-data text-[12.5px] text-chai/50">· since {hhmm(session.startAt)}{Number(session.idleMin) > 0 ? ` · idle ${session.idleMin}m` : ''}</span>}
+            {session && <span className="font-data text-[12.5px] text-chai/50">· checked in {session.inTime ? hm12(session.inTime) : hhmm(session.startAt)}</span>}
+            {session?.late && <span className="rounded-full bg-coral/20 px-2 py-0.5 text-[11px] font-bold text-coral">LATE · half day</span>}
           </p>
 
           <div className="mt-6">
             <div className="flex items-baseline justify-between">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-chai/50">Today's leads</p>
-              <p className="font-data text-[14px]"><span className="text-marigold">{leadsToday}</span><span className="text-chai/40"> / {target}</span></p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-chai/50">Today's tasks</p>
+              <button onClick={onOpenTasks} className="font-data text-[14px] hover:underline">
+                <span className="text-marigold">{done}</span><span className="text-chai/40"> / {tasks.length} done</span>
+              </button>
             </div>
-            <div className="mt-2 grid gap-1" style={{ gridTemplateColumns: `repeat(${target}, minmax(0, 1fr))` }}>
-              {Array.from({ length: target }, (_, i) => (
-                <motion.span
-                  key={i}
-                  className={`h-3 rounded-[3px] ${i < leadsToday ? 'bg-marigold' : 'bg-chai/10'}`}
-                  initial={false}
-                  animate={i < leadsToday ? { scaleY: [1, 1.5, 1] } : {}}
-                  transition={{ duration: 0.35, delay: i * 0.02 }}
-                />
-              ))}
-            </div>
+            {tasks.length === 0 ? (
+              <p className="mt-2 text-[13px] text-chai/50">No tasks assigned for today. Your admin assigns them from Daily Work Tasks.</p>
+            ) : (
+              <ul className="mt-2 space-y-1.5">
+                {tasks.slice(0, 4).map((x) => {
+                  const ok = ['Submitted', 'Approved'].includes(x.status)
+                  return (
+                    <li key={x.id} className="flex items-center gap-2 text-[13.5px]">
+                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${ok ? 'bg-mint' : x.status === 'Rework' ? 'bg-coral' : 'bg-chai/25'}`} />
+                      <span className={`min-w-0 flex-1 truncate ${ok ? 'text-chai/50 line-through' : 'text-chai/90'}`}>{x.title || 'Task'}</span>
+                      <span className="shrink-0 font-data text-[11.5px] text-chai/50">{x.status || 'Pending'}</span>
+                    </li>
+                  )
+                })}
+                {tasks.length > 4 && <li><button onClick={onOpenTasks} className="text-[12.5px] font-semibold text-marigold hover:underline">+{tasks.length - 4} more · open my tasks</button></li>}
+              </ul>
+            )}
           </div>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -200,8 +215,8 @@ export function ShiftHero({ name, session, status, now, leadsToday, target, meet
                 <StopCircle size={18} /> End shift
               </button>
             )}
-            {session?.endAt && <p className="text-[13px] font-semibold text-chai/60">Shift ended at {hhmm(session.endAt)}. See you tomorrow.</p>}
-            {!session && <p className="text-[12.5px] text-chai/50">Keep the CRM open while you work — your shift time counts from here.</p>}
+            {session?.endAt && <p className="text-[13px] font-semibold text-chai/60">Shift ended at {hhmm(session.endAt)}{session.endedBy === 'auto-18:00' ? ' (closed automatically)' : ''}. See you tomorrow.</p>}
+            {!session && <p className="text-[12.5px] text-chai/50">Starting the shift is your attendance check-in. After 10:10 it counts as a half day. It closes itself at 6:00 PM.</p>}
           </div>
         </div>
       </div>
@@ -269,8 +284,8 @@ export function PipelineRail({ stages, rows, active, onPick }) {
 
 /* Boss view: the live sales floor — one pod per salesperson. */
 export function FloorBoard({ people, now }) {
-  const on = people.filter((p) => p.status === 'Working' || p.status === 'Idle').length
-  const order = ['Working', 'Idle', 'Offline', 'Ended', 'Not started']
+  const on = people.filter((p) => p.status === 'Online' || p.status === 'Inactive').length
+  const order = ['Online', 'Inactive', 'Offline', 'Ended', 'Not started']
   const sorted = [...people].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))
   const count = (s) => people.filter((p) => p.status === s).length
   return (
@@ -315,7 +330,7 @@ export function FloorBoard({ people, now }) {
                 ) : (
                   <p className="mt-2 font-data text-[12px] leading-relaxed text-chai/60">
                     <span className="whitespace-nowrap">{hhmm(p.startAt)} → {p.endAt ? hhmm(p.endAt) : 'now'}</span> · <span className="whitespace-nowrap">{shiftLength(p, now)}</span><br />
-                    <span className="whitespace-nowrap text-marigold">{p.leads} {p.leads === 1 ? 'lead' : 'leads'}</span> · <span className="whitespace-nowrap text-mint">{p.meetings} {p.meetings === 1 ? 'meeting' : 'meetings'}</span> · <span className="whitespace-nowrap">idle {Number(p.idleMin) || 0}m</span>
+                    <span className="whitespace-nowrap text-marigold">{p.leads} {p.leads === 1 ? 'lead' : 'leads'}</span> · <span className="whitespace-nowrap text-mint">{p.meetings} {p.meetings === 1 ? 'meeting' : 'meetings'}</span>{p.late && <> · <span className="whitespace-nowrap text-coral">late</span></>}
                   </p>
                 )}
               </div>

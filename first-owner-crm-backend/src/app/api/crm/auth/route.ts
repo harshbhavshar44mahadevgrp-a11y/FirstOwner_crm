@@ -25,7 +25,9 @@ type CrmUser = {
   status: "Active" | "Inactive";
   mobile?: string;
   email?: string;
-  photo?: string;      // /api/crm/media/file?f=<file> — Media Library me pada rehta hai
+  personalEmail?: string;
+  alertEmailTo?: "company" | "personal";
+  photo?: string;     // /api/crm/media/file?f=<file> — Media Library me pada rehta hai
   pwd?: string;        // "<salt>:<hash>"
   createdAt: string;
 };
@@ -316,6 +318,8 @@ export async function POST(req: NextRequest) {
         status: d.status === "Inactive" ? "Inactive" : "Active",
         mobile: d.mobile || "",
         email: d.email || "",
+        personalEmail: d.personalEmail || "",
+        alertEmailTo: d.alertEmailTo === "personal" ? "personal" : "company",
         photo: d.photo || "",
         pwd: makePwd(String(d.password || "changeme")),
         createdAt: new Date().toISOString(),
@@ -340,6 +344,9 @@ export async function POST(req: NextRequest) {
       if (d.status !== undefined) next.status = d.status === "Inactive" ? "Inactive" : "Active";
       if (d.mobile !== undefined) next.mobile = d.mobile;
       if (d.email !== undefined) next.email = d.email;
+      // Where shift emails (inactive, 6 PM close) go: company or personal address.
+      if (d.personalEmail !== undefined) next.personalEmail = String(d.personalEmail || "").trim();
+      if (d.alertEmailTo !== undefined) next.alertEmailTo = d.alertEmailTo === "personal" ? "personal" : "company";
       if (d.photo !== undefined) next.photo = String(d.photo || "");
       if (d.salary !== undefined) next.salary = Number(d.salary);
       if (d.salaryCut !== undefined) next.salaryCut = Number(d.salaryCut);

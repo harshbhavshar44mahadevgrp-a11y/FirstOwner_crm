@@ -24,7 +24,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
-  X, Check, Users, CalendarDays, Clock, Flag, Repeat, ListTodo, Search,
+  Check, Users, CalendarDays, Clock, Flag, Repeat, ListTodo, Search,
   ChevronDown, ChevronLeft, ChevronRight, Settings2, Zap, PenLine, Trash2,
   Tag, Award, Timer, Plus, Eye, AlignLeft, Camera, Loader2,
   Phone, RefreshCw, MapPin, Users2, Palette, Share2, FileBarChart2, FileText, Sparkles, Code2,
@@ -441,15 +441,16 @@ export default function AssignTaskModal({
       {open && (
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[90] grid place-items-center p-4"
+          // Full page (not a popup): cream page, task form as a centred column
+          className="fixed inset-0 z-[90] flex justify-center"
         >
-          <div className="absolute inset-0 bg-slate-900/55 backdrop-blur-md" onClick={onClose} />
+          <div className="absolute inset-0" style={{ background: '#fff6ea' }} />
           <motion.div
-            initial={{ opacity: 0, y: 28, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 18, scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 290, damping: 26 }}
-            className="depth-3 relative z-10 flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-[26px] bg-slate-900 ring-1 ring-white/10"
+            initial={{ opacity: 0, x: 36 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 24 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-10 flex h-[100dvh] w-full max-w-4xl flex-col overflow-hidden bg-slate-900 shadow-[0_0_80px_-30px_rgba(26,11,18,0.35)]"
           >
             {/* ── Hero header ─────────────────────────────────────────────── */}
             <div className="relative shrink-0 overflow-hidden border-b border-white/10">
@@ -505,8 +506,8 @@ export default function AssignTaskModal({
                   </div>
                 )}
 
-                <button onClick={onClose} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-white/80 ring-1 ring-white/20 transition-colors hover:bg-white/20 hover:text-white">
-                  <X size={17} />
+                <button onClick={onClose} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-[13.5px] font-semibold text-white/80 ring-1 ring-white/20 transition-colors hover:bg-white/20 hover:text-white">
+                  <ChevronLeft size={16} /> Back
                 </button>
               </div>
             </div>

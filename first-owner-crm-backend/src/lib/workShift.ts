@@ -1,0 +1,348 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// workShift.ts: Sales Portal shift = attendance (SERVER ONLY).
+//
+// Every time here is the SERVER's office clock (CRM_TIMEZONE), never the laptop's.
+//   Start shift  → attendance check-in. After 10:10 = Half Day + late salary cut
+//                  (same rule and code as the attendance kiosk). A kiosk punch the
+//                  same day is reused, never doubled.
+//   End shift    → wrap-up (what I did / tomorrow / blockers + auto counts) and
+//                  attendance check-out. Before 6:00 PM = early check-out cut.
+//   6:00 PM      → still-open shifts close themselves at 18:00 with no cut, and the
+//                  employee is asked by email to fill the wrap-up.
+//   2.5 h with no CRM activity → one email to the employee + an alert to admins.
+//   Admin alerts → not started by 10:15, CRM closed 30+ min, 5+ overdue follow-ups,
+//                  and every wrap-up.
+//
+// "Activity" = the person used the CRM (any click/typing/saving in it). Leniently set
+// at 2.5 h so work in WhatsApp / LinkedIn tabs between CRM updates is never punished.
+//
+// sweepShifts() does the time-based work. It runs from requests the CRM already
+// makes (notifications poll every 45 s, portal heartbeats every 3 min) and once a
+// day from a Vercel cron, so it needs no server of its own.
+// ─────────────────────────────────────────────────────────────────────────────
+import { readAllAsync, writeAllAsync, genId } from "./db";
+import { applyLateCut, baseSalaryOf, earlyCutFor, HALFDAY_AFTER, OFFICE_END, LATE_CUT_REASON, EARLY_CUT_REASON } from "./salaryCut";
+import { sendMail } from "./mail";
+
+const SESS = "crm_work_sessions";
+const ATT = "crm_attendance";
+const USERS = "crm_users";
+const STAFF = "crm_staff";
+const LEADS = "crm_bde_leads";
+const TASKS = "crm_daily_tasks";
+const UPDATES = "crm_daily_updates";
+const NOTIF = "crm_notifications";
+const TZ = process.env.CRM_TIMEZONE || "Asia/Kolkata";
+
+// 2.5 h without CRM activity → email. SHIFT_INACTIVE_MIN shortens it for local testing only.
+export const INACTIVE_MIN = Number(process.env.SHIFT_INACTIVE_MIN) || 150;
+export const OFFLINE_ALERT_MIN = 30;          // CRM closed this long → admin alert
+export const NOT_STARTED_AFTER = 10 * 60 + 15; // 10:15
+export const OVERDUE_ALERT = 5;               // overdue follow-ups per person → admin alert
+const SALES = ["bde", "sales executive", "telecaller"];
+const DONE = ["Converted", "Not Interested"];
+const CRM_URL = process.env.PUBLIC_BASE_URL || process.env.CRM_ORIGIN || "https://crm.firstonwertech.com";
+
+const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
+const nowIso = () => new Date().toISOString();
+
+/* ── office clock ─────────────────────────────────────────────────────────── */
+function parts(at: Date) {
+  const p = new Intl.DateTimeFormat("en-US", {
+    timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }).formatToParts(at);
+  const g = (t: string) => p.find((x) => x.type === t)?.value ?? "00";
+  return { y: g("year"), mo: g("month"), d: g("day"), h: Number(g("hour")) % 24, mi: Number(g("minute")), s: Number(g("second")) };
+}
+export function officeNow(at = new Date()) {
+  const p = parts(at);
+  return {
+    date: `${p.y}-${p.mo}-${p.d}`,
+    minutes: p.h * 60 + p.mi,
+    hm: `${String(p.h).padStart(2, "0")}:${String(p.mi).padStart(2, "0")}`,
+  };
+}
+const officeDateOf = (iso: unknown) => {
+  const t = Date.parse(String(iso || ""));
+  return Number.isFinite(t) ? officeNow(new Date(t)).date : "";
+};
+/** ISO instant of HH:MM (as minutes) on an office date. */
+export function officeInstant(date: string, minutes: number) {
+  const [y, m, d] = date.split("-").map(Number);
+  const guess = Date.UTC(y, m - 1, d, Math.floor(minutes / 60), minutes % 60);
+  const p = parts(new Date(guess));
+  const offset = Date.UTC(+p.y, +p.mo - 1, +p.d, p.h, p.mi, p.s) - guess;
+  return new Date(guess - offset).toISOString();
+}
+const isSunday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay() === 0;
+const hmOf = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
+/* ── shared bits ──────────────────────────────────────────────────────────── */
+const attOf = (u: any) => (r: any) => (r.userId ? String(r.userId) === String(u.id) : norm(r.emp) === norm(u.name));
+
+/** Shift emails go where the super admin chose in User Management (company or
+ *  personal), falling back to the other address, then the staff record. */
+async function emailOf(u: any) {
+  const ok = (v: unknown) => String(v || "").includes("@");
+  const order = u?.alertEmailTo === "personal" ? [u?.personalEmail, u?.email] : [u?.email, u?.personalEmail];
+  const hit = order.find(ok);
+  if (hit) return String(hit).trim();
+  const staff = await readAllAsync<any>(STAFF);
+  const s = staff.find((r) => norm(r.name) === norm(u?.name) || (u?.username && norm(r.username) === norm(u.username)));
+  return String(s?.email || "");
+}
+
+type Notif = { title: string; desc?: string; page?: string; forUser?: string; forRole?: string; kind: string; dateKey: string };
+/** Adds notifications once per kind + dateKey + forUser. */
+async function notifyOnce(list: Notif[]) {
+  if (!list.length) return;
+  const rows = await readAllAsync<any>(NOTIF);
+  const key = (n: any) => `${n.kind}|${n.dateKey}|${norm(n.forUser)}`;
+  const have = new Set(rows.filter((r) => r.kind && r.dateKey).map(key));
+  const now = nowIso();
+  const fresh = list.filter((n) => !have.has(key(n))).map((n) => ({
+    id: genId("notif_"), createdAt: now, updatedAt: now, read: false, type: "system", page: "bde-desk", ...n,
+  }));
+  if (fresh.length) await writeAllAsync(NOTIF, [...fresh, ...rows].slice(0, 300));
+}
+
+/** Attendance check-out for that day (skipped if already checked out). */
+async function checkOut(u: any, date: string, outMin: number, early: boolean) {
+  const rows = await readAllAsync<any>(ATT);
+  const row = rows.find((r) => attOf(u)(r) && r.date === date && !r.outTime);
+  if (!row) return;
+  const [ih, im] = String(row.inTime || "").split(":").map(Number);
+  const hours = Number.isFinite(ih) ? Math.max(0, Math.round((outMin - (ih * 60 + (im || 0))) / 6) / 10) : 0;
+  let earlyCut = 0;
+  if (early) {
+    try {
+      const amt = earlyCutFor(outMin, await baseSalaryOf(u.name, u.username), Number(row.salaryCut) || 0);
+      if (amt > 0) {
+        const r = await applyLateCut({ name: u.name, username: u.username, minutes: outMin, date, amount: amt, reason: EARLY_CUT_REASON, via: "sales-portal" });
+        earlyCut = r.applied ? r.amount : 0;
+      }
+    } catch (e) { console.error("work: early cut fail", e); }
+  }
+  const now = nowIso();
+  const next = { ...row, outTime: hmOf(outMin), hours, earlyCut, checkOutMarkedAt: now, updatedAt: now, outVia: early ? "sales-portal" : "auto-18:00" };
+  await writeAllAsync(ATT, rows.map((r) => (r.id === row.id ? next : r)));
+}
+
+/* ── wrap-up ──────────────────────────────────────────────────────────────── */
+export async function dayCounts(u: any, date: string) {
+  const [leads, tasks] = await Promise.all([readAllAsync<any>(LEADS), readAllAsync<any>(TASKS)]);
+  const mine = leads.filter((r) => String(r.bdeId) === String(u.id));
+  const myTasks = tasks.filter((r) => String(r.assignedToId) === String(u.id) && r.date === date);
+  return {
+    leadsAdded: mine.filter((r) => officeDateOf(r.createdAt) === date).length,
+    leadsUpdated: mine.filter((r) => officeDateOf(r.lastUpdateAt) === date).length,
+    meetings: mine.filter((r) => String(r.meetingAt || "").slice(0, 10) === date).length,
+    won: mine.filter((r) => r.status === "Converted" && officeDateOf(r.convertedAt || r.lastUpdateAt || r.updatedAt) === date).length,
+    tasksTotal: myTasks.length,
+    tasksDone: myTasks.filter((r) => ["Submitted", "Approved"].includes(r.status)).length,
+  };
+}
+
+async function buildWrap(u: any, date: string, input: any) {
+  const did = String(input?.did || "").trim();
+  if (!did) throw new Error("Write what you did today before ending the shift.");
+  return { did, plan: String(input?.plan || "").trim(), blockers: String(input?.blockers || "").trim(), at: nowIso(), ...(await dayCounts(u, date)) };
+}
+
+/** Wrap-up also counts as the evening Daily Update and tells the admins. */
+async function afterWrap(u: any, s: any) {
+  const w = s.wrap;
+  const hours = s.endAt ? Math.round((Date.parse(s.endAt) - Date.parse(s.startAt)) / 360000) / 10 : 0;
+  const counts = `Leads added ${w.leadsAdded}, updated ${w.leadsUpdated}, meetings ${w.meetings}, converted ${w.won}, tasks ${w.tasksDone}/${w.tasksTotal}.`;
+  try {
+    const ups = await readAllAsync<any>(UPDATES);
+    const has = ups.some((r) => (String(r.empId) === String(u.id) || norm(r.emp) === norm(u.name)) && r.date === s.date && r.slot === "evening");
+    if (!has) {
+      const now = nowIso();
+      await writeAllAsync(UPDATES, [{
+        id: genId("daily_updates_"), emp: u.name, empId: String(u.id), date: s.date, slot: "evening", due: "18:40",
+        work: `${w.did}\n\n${counts}${w.plan ? `\nTomorrow: ${w.plan}` : ""}`, hours, blockers: w.blockers,
+        submittedTime: officeNow().hm, submittedAt: now, status: "Submitted", review: "Pending", reviewNote: "",
+        via: "sales-portal", createdAt: now, updatedAt: now,
+      }, ...ups]);
+    }
+  } catch (e) { console.error("work: daily update fail", e); }
+  await notifyOnce([{
+    kind: "shift-wrap", dateKey: `${s.date}:${u.id}`, forRole: "admin",
+    title: `${u.name} sent the day's wrap-up`,
+    desc: `${w.did.slice(0, 140)}${w.blockers ? ` · Blocker: ${w.blockers.slice(0, 80)}` : ""} · ${counts}`,
+  }]);
+}
+
+/* ── employee actions ─────────────────────────────────────────────────────── */
+export async function startShift(u: any) {
+  const office = officeNow();
+  const sessions = await readAllAsync<any>(SESS);
+  const existing = sessions.find((s) => String(s.userId) === String(u.id) && s.date === office.date);
+  if (existing) return existing;
+  if (office.minutes >= OFFICE_END) throw new Error("Office hours are over (6:00 PM). Start your shift tomorrow.");
+
+  // Attendance: reuse a kiosk punch from today, otherwise check in now.
+  const att = await readAllAsync<any>(ATT);
+  let row = att.find((r) => attOf(u)(r) && r.date === office.date);
+  if (!row) {
+    const halfDay = office.minutes > HALFDAY_AFTER;
+    let cut = 0;
+    if (halfDay) {
+      try {
+        const r = await applyLateCut({ name: u.name, username: u.username, minutes: office.minutes, date: office.date, via: "sales-portal" });
+        cut = r.applied ? r.amount : 0;
+      } catch (e) { console.error("work: late cut fail", e); }
+    }
+    const now = nowIso();
+    row = {
+      id: genId("attendance_"), emp: u.name, userId: String(u.id), assignedToId: String(u.id),
+      date: office.date, inTime: office.hm, outTime: "", hours: 0,
+      status: halfDay ? "Half Day" : "Present", lateIn: halfDay, autoHalfDay: halfDay,
+      salaryCut: cut, cutReason: cut ? LATE_CUT_REASON : "", earlyCut: 0, via: "sales-portal",
+      markedAt: now, createdAt: now, updatedAt: now,
+    };
+    await writeAllAsync(ATT, [row, ...(await readAllAsync<any>(ATT))]);
+  }
+
+  const now = nowIso();
+  const s = {
+    id: genId("work_sessions_"), sourceId: `work:${u.id}:${office.date}`,
+    userId: String(u.id), name: u.name || u.username, date: office.date,
+    startAt: now, lastSeenAt: now, lastActiveAt: now,
+    inTime: row.inTime, late: !!row.lateIn, attendanceId: row.id,
+    createdAt: now, updatedAt: now,
+  };
+  await writeAllAsync(SESS, [s, ...(await readAllAsync<any>(SESS))]);
+  return s;
+}
+
+async function patchSession(id: string, patch: any) {
+  const rows = await readAllAsync<any>(SESS);
+  const cur = rows.find((r) => r.id === id);
+  if (!cur) return null;
+  const next = { ...cur, ...patch, updatedAt: nowIso() };
+  await writeAllAsync(SESS, rows.map((r) => (r.id === id ? next : r)));
+  return next;
+}
+
+export async function heartbeat(u: any, active: boolean) {
+  const office = officeNow();
+  const rows = await readAllAsync<any>(SESS);
+  const s = rows.find((r) => String(r.userId) === String(u.id) && r.date === office.date && !r.endAt);
+  if (!s) return null;
+  const now = nowIso();
+  return patchSession(s.id, { lastSeenAt: now, ...(active ? { lastActiveAt: now } : {}) });
+}
+
+export async function endShift(u: any, input: any) {
+  const office = officeNow();
+  const rows = await readAllAsync<any>(SESS);
+  const s = rows.find((r) => String(r.userId) === String(u.id) && r.date === office.date && !r.endAt);
+  if (!s) throw new Error("No open shift today.");
+  const wrap = await buildWrap(u, s.date, input);
+  await checkOut(u, s.date, office.minutes, true);
+  const now = nowIso();
+  const next = await patchSession(s.id, { endAt: now, lastSeenAt: now, endedBy: "self", wrap });
+  await afterWrap(u, next);
+  return next;
+}
+
+/** Wrap-up for a shift that closed itself at 6:00 PM. */
+export async function saveWrap(u: any, id: string, input: any) {
+  const rows = await readAllAsync<any>(SESS);
+  const s = rows.find((r) => r.id === id && String(r.userId) === String(u.id));
+  if (!s) throw new Error("Shift not found.");
+  if (s.wrap) return s;
+  const next = await patchSession(s.id, { wrap: await buildWrap(u, s.date, input) });
+  await afterWrap(u, next);
+  return next;
+}
+
+/* ── the sweep ────────────────────────────────────────────────────────────── */
+let lastSweep = 0;
+
+export async function sweepShifts(force = false) {
+  if (!force && Date.now() - lastSweep < 60_000) return false;
+  lastSweep = Date.now();
+
+  const office = officeNow();
+  const now = Date.now();
+  const [sessions, users, staff] = await Promise.all([readAllAsync<any>(SESS), readAllAsync<any>(USERS), readAllAsync<any>(STAFF)]);
+  const userOf = (s: any) => users.find((u) => String(u.id) === String(s.userId)) || { id: s.userId, name: s.name };
+  const patches = new Map<string, any>();
+  const notes: Notif[] = [];
+  const mails: [string, string, string][] = [];
+  const workday = !isSunday(office.date);
+
+  for (const s of sessions) {
+    if (s.endAt) continue;
+    const u = userOf(s);
+    const past = s.date < office.date;
+
+    // 1) 6:00 PM (or an old day left open) → close at 18:00, no cut.
+    if (past || office.minutes >= OFFICE_END) {
+      const at18 = officeInstant(s.date, OFFICE_END);
+      const endAt = Date.parse(s.startAt) < Date.parse(at18) ? at18 : (s.lastSeenAt || s.startAt);
+      try { await checkOut(u, s.date, OFFICE_END, false); } catch (e) { console.error("work: auto checkout fail", e); }
+      patches.set(s.id, { endAt, endedBy: "auto-18:00" });
+      notes.push({ kind: "shift-autoend", dateKey: `${s.date}:${s.userId}`, forUser: u.name, title: "Your shift closed at 6:00 PM", desc: "Open the Sales Portal and fill today's wrap-up." });
+      mails.push([await emailOf(u), "Your shift closed at 6:00 PM",
+        `Hi ${u.name},\n\nYour Sales Portal shift for ${s.date} was closed automatically at 6:00 PM and you were checked out.\n\nPlease open the Sales Portal and fill today's wrap-up (what you did, tomorrow's plan, blockers):\n${CRM_URL}\n\nFirst Owner CRM`]);
+      continue;
+    }
+    if (!workday) continue;
+
+    // 2) No CRM activity for 2.5 h → tell the employee (once a day) and the admins.
+    const idleMin = (now - Date.parse(s.lastActiveAt || s.startAt)) / 60000;
+    if (idleMin >= INACTIVE_MIN && !s.inactiveMailAt) {
+      patches.set(s.id, { ...(patches.get(s.id) || {}), inactiveMailAt: nowIso() });
+      mails.push([await emailOf(u), "No activity on your shift for 2.5 hours",
+        `Hi ${u.name},\n\nYour shift is open, but there has been no activity in the CRM for about ${Math.floor(idleMin / 60)}h ${Math.round(idleMin % 60)}m.\n\nIf you are working, update your leads or tasks in the Sales Portal.\nIf today's work is done, open the Sales Portal and press End shift (it asks for a short wrap-up):\n${CRM_URL}\n\nFirst Owner CRM`]);
+      notes.push({ kind: "shift-inactive", dateKey: `${s.date}:${s.userId}`, forUser: u.name, title: "No activity for 2.5 hours", desc: "If today's work is done, end your shift with a wrap-up." });
+      notes.push({ kind: "shift-inactive-admin", dateKey: `${s.date}:${s.userId}`, forRole: "admin", title: `${u.name}: no CRM activity for 2.5 h`, desc: `Shift open since ${s.inTime || officeNow(new Date(s.startAt)).hm}. An email was sent to them.` });
+    }
+
+    // 3) CRM closed for 30+ min during office hours → admins (once a day per person).
+    const offMin = (now - Date.parse(s.lastSeenAt || s.startAt)) / 60000;
+    if (offMin >= OFFLINE_ALERT_MIN && !s.offlineAlertAt) {
+      patches.set(s.id, { ...(patches.get(s.id) || {}), offlineAlertAt: nowIso() });
+      notes.push({ kind: "shift-offline", dateKey: `${s.date}:${s.userId}`, forRole: "admin", title: `${u.name} is offline`, desc: `CRM closed for ${Math.round(offMin)} min during the shift.` });
+    }
+  }
+
+  // 4) Daily admin alerts (workdays, office hours).
+  if (workday && office.minutes >= NOT_STARTED_AFTER && office.minutes < OFFICE_END) {
+    const att = await readAllAsync<any>(ATT);
+    const startedIds = new Set(sessions.filter((s) => s.date === office.date).map((s) => String(s.userId)));
+    const startedNames = new Set([
+      ...sessions.filter((s) => s.date === office.date).map((s) => norm(s.name)),
+      ...att.filter((r) => r.date === office.date).map((r) => norm(r.emp)),
+    ]);
+    const missing = [...new Set(staff
+      .filter((s) => SALES.includes(norm(s.role)) && norm(s.status) !== "inactive")
+      .filter((s) => {
+        const u = users.find((x) => norm(x.name) === norm(s.name) || (s.username && norm(x.username) === norm(s.username)));
+        return !(u && startedIds.has(String(u.id))) && !startedNames.has(norm(s.name));
+      })
+      .map((s) => String(s.name).trim()))];
+    if (missing.length) notes.push({ kind: "shift-notstarted", dateKey: office.date, forRole: "admin", title: `${missing.length} not on shift at 10:15`, desc: missing.join(", ") });
+
+    const leads = await readAllAsync<any>(LEADS);
+    const over = new Map<string, number>();
+    leads.filter((r) => r.nextFollowUp && r.nextFollowUp < office.date && !DONE.includes(r.status))
+      .forEach((r) => over.set(r.bdeName || "Unknown", (over.get(r.bdeName || "Unknown") || 0) + 1));
+    const heavy = [...over].filter(([, n]) => n >= OVERDUE_ALERT).sort((a, b) => b[1] - a[1]);
+    if (heavy.length) notes.push({ kind: "shift-overdue", dateKey: office.date, forRole: "admin", title: "Overdue follow-ups piling up", desc: heavy.map(([n, c]) => `${n} ${c}`).join(", ") });
+  }
+
+  if (patches.size) {
+    const fresh = await readAllAsync<any>(SESS);
+    const t = nowIso();
+    await writeAllAsync(SESS, fresh.map((r) => (patches.has(r.id) ? { ...r, ...patches.get(r.id), updatedAt: t } : r)));
+  }
+  await notifyOnce(notes);
+  await Promise.all(mails.map(([to, sub, text]) => sendMail(to, sub, text)));
+  return true;
+}

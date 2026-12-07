@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import {
   User, Phone, Mail, Building2, MapPin, StickyNote, CalendarClock, Link2, MessageSquare, History,
   CalendarDays, ArrowRight, ArrowUpRight, Plus, Search, Download, LogOut, LayoutGrid, PlayCircle, StopCircle,
+  ClipboardList, BellRing, ChevronDown, ChevronLeft, ChevronRight, IndianRupee, Target, GripVertical,
 } from 'lucide-react'
 import FormModal from '../components/ui/FormModal'
 import Select from '../components/ui/Select'
@@ -11,9 +12,9 @@ import { useCrmCollection } from '../lib/useCrmCollection'
 import { useAuth } from '../context/Auth'
 import { exportCSV } from '../lib/exportCSV'
 import { useCrmUI } from '../context/CrmUI'
-import { useWorkSession, sessionStatus, localDay } from '../context/WorkSession'
+import { useWorkSession, sessionStatus, localDay, officeMinutes } from '../context/WorkSession'
 import { isSalesRole } from '../data/roles'
-import { ShiftHero, NextUp, FloorBoard, Confetti, useCrossing, StatusDot, hhmm } from '../components/sales/SalesFloor'
+import { ShiftHero, NextUp, FloorBoard, Confetti, useCrossing, StatusDot, hhmm, hm12 } from '../components/sales/SalesFloor'
 
 /*
  * Sales Portal — its own full-screen app for BDE / BDM / sales staff.
@@ -26,18 +27,30 @@ const STATUS = ['Connection Sent', 'Message Sent', 'Active Conversation', 'No Re
 const INDUSTRIES = ['Real Estate', 'Construction', 'Education', 'Healthcare', 'Hospitality', 'Travel & Tourism', 'Retail', 'E-commerce', 'Manufacturing', 'IT / Software', 'Finance & Insurance', 'Automobile', 'Food & Restaurant', 'Logistics', 'Media & Marketing', 'Other']
 const SOURCES = ['Cold Call', 'WhatsApp', 'Reference', 'LinkedIn', 'Instagram', 'Website', 'Walk-in', 'Other']
 const DONE = ['Converted', 'Not Interested']
-const DAILY_TARGET = 20 // ponytail: one target for everyone; move to the staff record when targets differ per person
+const TASK_DONE = ['Submitted', 'Approved']
+const WRAP_FIELDS = [
+  { key: 'did', label: 'What I did today', type: 'textarea', full: true, rows: 5, icon: ClipboardList, placeholder: 'Calls, meetings, proposals, who is close to closing…' },
+  { key: 'plan', label: "Tomorrow's plan", type: 'textarea', full: true, icon: CalendarDays },
+  { key: 'blockers', label: 'Blockers / help needed (optional)', type: 'textarea', full: true, icon: StickyNote },
+]
 
-/* The board groups the 9 statuses into 5 lanes, in the order a deal moves. */
+/* The board groups the 9 statuses into 5 lanes, in the order a deal moves.
+ * Dropping a card on a lane sets the lane's `drop` status (stored in the DB). */
 const LANES = [
-  { id: 'new', label: 'New contact', statuses: ['Connection Sent', 'Message Sent'], dot: 'bg-brand-400' },
-  { id: 'talk', label: 'Talking', statuses: ['Active Conversation', 'Interested', 'Follow-up'], dot: 'bg-accent-500' },
-  { id: 'meet', label: 'Meeting', statuses: ['Meeting Fixed'], dot: 'bg-logo-teal' },
-  { id: 'won', label: 'Won', statuses: ['Converted'], dot: 'bg-emerald-500' },
-  { id: 'lost', label: 'Lost', statuses: ['No Response', 'Not Interested'], dot: 'bg-slate-400' },
+  { id: 'new', label: 'New contact', statuses: ['Connection Sent', 'Message Sent'], drop: 'Connection Sent', dot: 'bg-brand-400' },
+  { id: 'talk', label: 'Talking', statuses: ['Active Conversation', 'Interested', 'Follow-up'], drop: 'Active Conversation', dot: 'bg-accent-500' },
+  { id: 'meet', label: 'Meeting', statuses: ['Meeting Fixed'], drop: 'Meeting Fixed', dot: 'bg-logo-teal' },
+  { id: 'won', label: 'Client Converted', statuses: ['Converted'], drop: 'Converted', dot: 'bg-emerald-500' },
+  { id: 'lost', label: 'Rejected Clients', statuses: ['No Response', 'Not Interested'], drop: 'Not Interested', dot: 'bg-slate-400' },
 ]
 const laneOf = (s) => LANES.find((l) => l.statuses.includes(s || 'Interested')) || LANES[1]
-const NEXT_STATUS = { new: 'Active Conversation', talk: 'Meeting Fixed', meet: 'Converted' }
+/* Target counts a lead only from the moment it becomes Converted (convertedAt). */
+const conversionPatch = (prev, status) => (status === 'Converted'
+  ? { convertedAt: prev?.status === 'Converted' && prev?.convertedAt ? prev.convertedAt : new Date().toISOString() }
+  : { convertedAt: '' })
+const money = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN')}`
+// Only a recorded conversion counts; old Converted leads without convertedAt are not guessed.
+const monthOf = (r) => (r.convertedAt ? localDay(new Date(r.convertedAt)).slice(0, 7) : '')
 
 const FIELDS = [
   { key: 'clientName', label: 'Lead / Client Name', icon: User },
@@ -50,6 +63,7 @@ const FIELDS = [
   { key: 'linkedin', label: 'LinkedIn Profile Link', full: true, icon: Link2 },
   { key: 'source', label: 'Source', type: 'select', options: SOURCES },
   { key: 'requirement', label: 'Client concern / Requirement', full: true },
+  { key: 'dealValue', label: 'Estimated project value (₹)', type: 'number', icon: IndianRupee, placeholder: 'e.g. 50000 (counts toward your target once the client converts)' },
   { key: 'status', label: 'Status', type: 'select', options: STATUS },
   { key: 'talkedOn', label: 'Contacted on', type: 'date', icon: CalendarClock },
   { key: 'nextFollowUp', label: 'Next follow-up', type: 'date', icon: CalendarClock },
@@ -72,7 +86,7 @@ const adminFields = (staffNames) => [
 const EXPORT_COLS = [
   ['bdeName', 'BDE'], ['clientName', 'Lead'], ['mobile', 'Mobile'], ['email', 'Email'], ['company', 'Company'],
   ['position', 'Position'], ['industry', 'Industry'], ['city', 'Location'], ['linkedin', 'LinkedIn'], ['source', 'Source'],
-  ['requirement', 'Requirement'], ['status', 'Status'], ['talkedOn', 'Talked On'], ['nextFollowUp', 'Next Follow-up'],
+  ['requirement', 'Requirement'], ['dealValue', 'Project value (₹)'], ['status', 'Status'], ['convertedAt', 'Converted on'], ['talkedOn', 'Talked On'], ['nextFollowUp', 'Next Follow-up'],
   ['meetingAt', 'Meeting'], ['notes', 'Response'], ['talkLog', 'Conversation history'],
 ].map(([key, label]) => ({ key, label }))
 
@@ -104,6 +118,9 @@ const SECTIONS = [
   { id: 'meetings', label: 'Meetings', tint: '#cfe9e4' },
   { id: 'followups', label: 'Follow-ups', tint: '#fbe2ae' },
   { id: 'team', label: 'Team', tint: '#f7c6d2', boss: true },
+  { id: 'targets', label: 'Targets', tint: '#fde4c8', boss: true },
+  { id: 'wrapups', label: 'Wrap-ups', tint: '#e4f1d4' },
+  { id: 'history', label: 'History', tint: '#dfe7ff' },
 ]
 
 /* Big two-tone uppercase headline, the website's signature. */
@@ -131,6 +148,16 @@ const PillBtn = ({ icon: Icon, children, ...p }) => (
     {Icon && <Icon size={15} />} {children}
   </button>
 )
+function Banner({ tone = 'sand', text, action, onClick }) {
+  const c = tone === 'rose' ? 'bg-rose-50 text-rose-800 ring-rose-200' : 'bg-[#fbe2ae] text-[#5c3b00] ring-[#f0c870]'
+  return (
+    <div role="status" className={`flex flex-wrap items-center gap-3 rounded-[20px] px-5 py-3.5 ring-1 ${c}`}>
+      <BellRing size={18} className="shrink-0" />
+      <p className="min-w-0 flex-1 text-[14px] font-semibold">{text}</p>
+      {action && <button onClick={onClick} className="rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-cream hover:bg-[#2b1c23]">{action}</button>}
+    </div>
+  )
+}
 function QuickContact({ r }) {
   if (!digits(r.mobile)) return null
   return (
@@ -142,54 +169,74 @@ function QuickContact({ r }) {
   )
 }
 
-/* ── Leads board ───────────────────────────────────────────────────────── */
-function LeadCard({ r, showBde, onOpen, onAdvance }) {
-  const lane = laneOf(r.status)
-  const next = NEXT_STATUS[lane.id]
+/* ── Leads board: drag a card to another lane to change its stage ─────── */
+// Plain div (not motion.div): motion's own onDragStart would clash with HTML5 drag.
+function LeadCard({ r, showBde, onOpen, dragging, onDragStart, onDragEnd }) {
   return (
-    <motion.div layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+    <div
+      draggable
+      onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(r.id)); e.dataTransfer.effectAllowed = 'move'; onDragStart(r.id) }}
+      onDragEnd={onDragEnd}
       role="button" tabIndex={0} onClick={() => onOpen(r)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r)}
-      className="group cursor-pointer rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-ink/5 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-300">
+      className={`group cursor-grab rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-ink/5 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-300 active:cursor-grabbing ${dragging ? 'opacity-40' : ''}`}>
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 truncate text-[14.5px] font-semibold text-ink">{r.clientName || '—'}</p>
-        {r.adminSeen === false && showBde && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent-500" title="New update" />}
+        <span className="flex shrink-0 items-center gap-1">
+          {r.adminSeen === false && showBde && <span className="h-2 w-2 rounded-full bg-accent-500" title="New update" />}
+          <GripVertical size={15} className="text-ink-400 opacity-0 transition group-hover:opacity-100" aria-hidden="true" />
+        </span>
       </div>
       <p className="truncate text-[12.5px] text-ink-500">{[r.company, r.industry].filter(Boolean).join(' · ') || ' '}</p>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         <span className="rounded-full bg-cream px-2 py-0.5 text-[11px] font-semibold text-ink-500">{r.status || 'Interested'}</span>
+        {Number(r.dealValue) > 0 && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">{money(r.dealValue)}</span>}
         {r.meetingAt && !DONE.includes(r.status) && <span className="rounded-full bg-[#cfe9e4] px-2 py-0.5 text-[11px] font-semibold text-logo-teal">Meet {shortDate(meetingDay(r))} {String(r.meetingAt).slice(11, 16)}</span>}
         {r.nextFollowUp && !DONE.includes(r.status) && <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.nextFollowUp < today() ? 'bg-rose-100 text-rose-700' : 'bg-sand text-[#8a5a00]'}`}>Follow-up {shortDate(r.nextFollowUp)}</span>}
       </div>
       <div className="mt-3 flex items-center justify-between gap-2">
         {showBde ? <span className="truncate text-[11.5px] font-semibold text-ink-400">{r.bdeName}</span> : <QuickContact r={r} />}
-        {next && (
-          <button onClick={(e) => { e.stopPropagation(); onAdvance(r, next) }}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-cream opacity-80 transition hover:opacity-100"
-            title={`Move to ${next}`}>
-            {next === 'Converted' ? 'Won' : laneOf(next).label} <ArrowRight size={12} />
-          </button>
-        )}
       </div>
-    </motion.div>
+    </div>
   )
 }
 
-function LeadsBoard({ rows, showBde, onOpen, onAdvance }) {
+function LeadsBoard({ rows, showBde, onOpen, onMove }) {
+  const [dragId, setDragId] = useState('')
+  const [over, setOver] = useState('')
+  const drop = (e, lane) => {
+    e.preventDefault()
+    const id = e.dataTransfer.getData('text/plain') || dragId
+    const r = rows.find((x) => String(x.id) === String(id))
+    setOver(''); setDragId('')
+    if (r && laneOf(r.status).id !== lane.id) onMove(r, lane.drop)
+  }
   return (
     <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
       {LANES.map((l) => {
         const list = rows.filter((r) => laneOf(r.status).id === l.id)
+        const sum = list.reduce((s, r) => s + (Number(r.dealValue) || 0), 0)
+        const hot = over === l.id
         return (
-          <section key={l.id} className="w-[280px] shrink-0 snap-start rounded-[24px] bg-white/45 p-3 ring-1 ring-white/60 backdrop-blur-sm lg:w-auto lg:flex-1 lg:basis-0">
-            <header className="mb-3 flex items-center justify-between px-1">
-              <p className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink">
-                <span className={`h-2 w-2 rounded-full ${l.dot}`} /> {l.label}
-              </p>
-              <span className="rounded-full bg-white px-2 py-0.5 text-[12px] font-semibold text-ink-500">{list.length}</span>
+          <section key={l.id}
+            onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (over !== l.id) setOver(l.id) }}
+            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver('') }}
+            onDrop={(e) => drop(e, l)}
+            className={`w-[280px] shrink-0 snap-start rounded-[24px] p-3 ring-1 backdrop-blur-sm transition lg:w-auto lg:flex-1 lg:basis-0 ${hot ? 'bg-white/80 ring-2 ring-ink/30' : 'bg-white/45 ring-white/60'}`}>
+            <header className="mb-3 px-1">
+              <div className="flex items-center justify-between">
+                <p className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink">
+                  <span className={`h-2 w-2 rounded-full ${l.dot}`} /> {l.label}
+                </p>
+                <span className="rounded-full bg-white px-2 py-0.5 text-[12px] font-semibold text-ink-500">{list.length}</span>
+              </div>
+              {sum > 0 && <p className="mt-1 pl-4 text-[12px] font-semibold text-ink-400">{money(sum)}</p>}
             </header>
-            <div className="space-y-2.5">
-              {list.length === 0 && <p className="rounded-2xl border border-dashed border-ink/10 px-3 py-6 text-center text-[12.5px] text-ink-400">Nothing here</p>}
-              {list.map((r) => <LeadCard key={r.id} r={r} showBde={showBde} onOpen={onOpen} onAdvance={onAdvance} />)}
+            <div className="min-h-[90px] space-y-2.5">
+              {list.length === 0 && <p className={`rounded-2xl border border-dashed px-3 py-6 text-center text-[12.5px] ${hot ? 'border-ink/30 text-ink-500' : 'border-ink/10 text-ink-400'}`}>{dragId ? 'Drop here' : 'Nothing here'}</p>}
+              {list.map((r) => (
+                <LeadCard key={r.id} r={r} showBde={showBde} onOpen={onOpen}
+                  dragging={String(dragId) === String(r.id)} onDragStart={setDragId} onDragEnd={() => { setDragId(''); setOver('') }} />
+              ))}
             </div>
           </section>
         )
@@ -253,7 +300,7 @@ function TeamTable({ rows, people, onPick }) {
       <table className="w-full min-w-[720px] text-left">
         <thead>
           <tr className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-400">
-            {['Salesperson', 'Now', 'Leads (7 days)', 'All leads', 'Upcoming meetings', 'Won', 'Overdue follow-ups', ''].map((h) => <th key={h} className="px-5 py-3.5 font-semibold">{h}</th>)}
+            {['Salesperson', 'Now', 'Leads (7 days)', 'All leads', 'Upcoming meetings', 'Converted', 'Overdue follow-ups', ''].map((h) => <th key={h} className="px-5 py-3.5 font-semibold">{h}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -275,6 +322,120 @@ function TeamTable({ rows, people, onPick }) {
   )
 }
 
+/* ── Wrap-ups: every end-of-day report, grouped by day ─────────────────── */
+const WRAP_COLS = [
+  ['date', 'Date'], ['name', 'Salesperson'], ['in', 'Check-in'], ['out', 'Check-out'], ['did', 'What I did'], ['plan', "Tomorrow's plan"],
+  ['blockers', 'Blockers'], ['leadsAdded', 'Leads added'], ['leadsUpdated', 'Leads updated'], ['meetings', 'Meetings'], ['won', 'Converted'], ['tasks', 'Tasks done'],
+].map(([key, label]) => ({ key, label }))
+const dayLabel = (d, t) => {
+  const long = new Date(`${d}T00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
+  return d === t ? `Today · ${long}` : d === addDays(-1) ? `Yesterday · ${long}` : long
+}
+const timeSpan = (s) => `${s.inTime ? hm12(s.inTime) : hhmm(s.startAt)} → ${s.endAt ? hhmm(s.endAt) : 'on shift'}${s.endedBy === 'auto-18:00' ? ' (auto)' : ''}`
+
+function WrapCard({ s, showName }) {
+  const w = s.wrap
+  return (
+    <article className="flex flex-col rounded-[22px] bg-white p-5 shadow-sm ring-1 ring-ink/5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-[16px] font-semibold text-ink">{showName ? s.name : 'My wrap-up'}</p>
+        <p className="text-[12.5px] text-ink-400">{timeSpan(s)}{s.late && <span className="ml-1.5 rounded-full bg-rose-100 px-1.5 py-0.5 text-[10.5px] font-bold text-rose-700">LATE</span>}</p>
+      </div>
+      <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-400">Did today</p>
+      <p className="mt-1 whitespace-pre-line text-[14px] leading-relaxed text-ink">{w.did}</p>
+      {w.plan && (<>
+        <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-400">Tomorrow</p>
+        <p className="mt-1 whitespace-pre-line text-[14px] leading-relaxed text-ink-500">{w.plan}</p>
+      </>)}
+      {w.blockers && <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-[13.5px] text-rose-700"><b>Blocker:</b> {w.blockers}</p>}
+      <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
+        {[[w.leadsAdded, 'leads added'], [w.leadsUpdated, 'updated'], [w.meetings, 'meetings'], [w.won, 'converted'], [`${w.tasksDone}/${w.tasksTotal}`, 'tasks']].map(([n, l]) => (
+          <span key={l} className="rounded-full bg-cream px-2.5 py-1 text-[12px] text-ink-500"><b className="font-semibold text-ink">{n ?? 0}</b> {l}</span>
+        ))}
+      </div>
+    </article>
+  )
+}
+
+function WrapUpsView({ sessions, isBoss, me, t }) {
+  // One day at a time: today by default, older days only when a date is picked.
+  const [day, setDay] = useState(t)
+  const [who, setWho] = useState('')
+  const [onlyBlockers, setOnlyBlockers] = useState(false)
+  const shift = (n) => {
+    const d = new Date(`${day}T12:00:00`); d.setDate(d.getDate() + n)
+    const next = localDay(d)
+    if (next <= t) setDay(next)
+  }
+  const names = useMemo(() => [...new Map(sessions.filter((s) => s.wrap).map((s) => [String(s.userId), s.name])).entries()], [sessions])
+
+  const ofDay = sessions.filter((s) => s.date === day && (isBoss ? (!who || String(s.userId) === who) : String(s.userId) === String(me)))
+  const sent = ofDay.filter((s) => s.wrap && (!onlyBlockers || s.wrap.blockers)).sort((a, b) => String(a.name).localeCompare(String(b.name)))
+  const missing = [...new Set(ofDay.filter((s) => s.endAt && !s.wrap).map((s) => s.name))]
+  const onShift = [...new Set(ofDay.filter((s) => !s.endAt).map((s) => s.name))]
+
+  const exportRows = sent.map((s) => ({
+    date: s.date, name: s.name, in: s.inTime ? hm12(s.inTime) : hhmm(s.startAt), out: s.endAt ? hhmm(s.endAt) : '',
+    did: s.wrap.did, plan: s.wrap.plan, blockers: s.wrap.blockers, leadsAdded: s.wrap.leadsAdded, leadsUpdated: s.wrap.leadsUpdated,
+    meetings: s.wrap.meetings, won: s.wrap.won, tasks: `${s.wrap.tasksDone}/${s.wrap.tasksTotal}`,
+  }))
+  const navBtn = 'grid h-11 w-11 place-items-center rounded-full bg-white text-ink shadow-sm ring-1 ring-ink/5 hover:bg-cream disabled:opacity-35'
+
+  return (
+    <>
+      <Headline a="Wrap-ups." b={day === t ? 'Today.' : shortDate(day)} sub={isBoss
+        ? 'The report each salesperson writes when they end the shift. Pick a date to read an older day.'
+        : 'Your end-of-day reports. Pick a date to read an older day.'}>
+        {sent.length > 0 && <PillBtn icon={Download} onClick={() => exportCSV(`wrap-ups-${day}`, exportRows, WRAP_COLS)}>Export</PillBtn>}
+      </Headline>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button onClick={() => shift(-1)} className={navBtn} aria-label="Previous day"><ChevronLeft size={18} /></button>
+        <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 shadow-sm ring-1 ring-ink/5 focus-within:ring-4 focus-within:ring-accent-300">
+          <input type="date" value={day} max={t} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Wrap-up date"
+            className="bg-transparent text-[14px] font-semibold text-ink outline-none" />
+        </label>
+        <button onClick={() => shift(1)} disabled={day >= t} className={navBtn} aria-label="Next day"><ChevronRight size={18} /></button>
+        {day !== t && <button onClick={() => setDay(t)} className="rounded-full bg-ink px-4 py-2.5 text-[13.5px] font-semibold text-cream hover:bg-[#2b1c23]">Back to today</button>}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {isBoss && (
+            <div className="w-[200px]">
+              <Select value={who} onChange={(e) => setWho(e.target.value)} ariaLabel="Salesperson" className="rounded-full bg-white px-4 py-2.5 text-[14px] font-semibold text-ink shadow-sm ring-1 ring-ink/5">
+                <option value="">All salespeople</option>
+                {names.map(([id, n]) => <option key={id} value={id}>{n}</option>)}
+              </Select>
+            </div>
+          )}
+          <button onClick={() => setOnlyBlockers((v) => !v)} aria-pressed={onlyBlockers}
+            className={`rounded-full px-4 py-2.5 text-[13.5px] font-semibold shadow-sm ring-1 transition ${onlyBlockers ? 'bg-rose-600 text-white ring-rose-600' : 'bg-white text-ink ring-ink/5 hover:bg-cream'}`}>
+            Only with blockers
+          </button>
+        </div>
+      </div>
+
+      <div className="rounded-2xl bg-white/70 px-4 py-3 backdrop-blur">
+        <h2 className="text-[17px] font-semibold text-ink">{dayLabel(day, t)}</h2>
+        <p className="mt-0.5 text-[13px] text-ink-500">
+          {sent.length} {sent.length === 1 ? 'wrap-up' : 'wrap-ups'} sent
+          {sent.some((s) => s.wrap.blockers) && <span className="font-semibold text-rose-600"> · {sent.filter((s) => s.wrap.blockers).length} with blockers</span>}
+          {missing.length > 0 && <span className="font-semibold text-rose-600"> · no wrap-up from {missing.join(', ')}</span>}
+          {onShift.length > 0 && <span> · still on shift: {onShift.join(', ')}</span>}
+        </p>
+      </div>
+
+      {sent.length === 0 ? (
+        <p className="rounded-[22px] border border-dashed border-ink/10 bg-white/40 px-5 py-10 text-center text-[14px] text-ink-400">
+          {day === t ? 'No wrap-ups yet today. They appear here when someone ends their shift.' : 'No wrap-ups on this day.'}
+        </p>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {sent.map((s) => <WrapCard key={s.id} s={s} showName={isBoss} />)}
+        </div>
+      )}
+    </>
+  )
+}
+
 /* Boss board: today's sessions + sales staff who haven't started. */
 function buildPeople(sessions, staff, rows, t, now) {
   const todays = [...new Map(sessions.filter((s) => s.date === t).map((s) => [String(s.userId), s])).values()]
@@ -292,19 +453,291 @@ function buildPeople(sessions, staff, rows, t, now) {
         meetingTimes: mine.filter((r) => meetingDay(r) === t && !DONE.includes(r.status)).map((r) => r.meetingAt),
       }
     }),
-    ...(staff || [])
+    ...[...new Set((staff || [])
       .filter((s) => isSalesRole(s.role) && s.status !== 'Inactive' && !started.has(String(s.name || '').trim().toLowerCase()))
-      .map((s) => ({ name: s.name, missing: true, status: 'Not started' })),
+      .map((s) => String(s.name || '').trim()))]
+      .map((name) => ({ name, missing: true, status: 'Not started' })),
   ]
 }
 
+/* ── History (shift = attendance + wrap-up, per person per day) ───────── */
+const dayOf = (iso) => (iso && Number.isFinite(Date.parse(iso)) ? localDay(new Date(iso)) : '')
+const hoursOf = (s, now) => (s.startAt ? Math.max(0, ((s.endAt ? Date.parse(s.endAt) : now) - Date.parse(s.startAt)) / 3600000) : 0)
+const HISTORY_COLS = [
+  ['date', 'Date'], ['name', 'Salesperson'], ['in', 'Check-in'], ['out', 'Check-out'], ['hours', 'Hours'], ['lateTxt', 'Late'],
+  ['leadsAdded', 'Leads added'], ['meetings', 'Meetings'], ['won', 'Converted'], ['did', 'What I did'], ['plan', "Tomorrow's plan"], ['blockers', 'Blockers'],
+].map(([key, label]) => ({ key, label }))
+
+function HistoryView({ sessions, rows, isBoss, me, now }) {
+  const [days, setDays] = useState('7')
+  const [who, setWho] = useState('')
+  const [open, setOpen] = useState('')
+  const from = addDays(-(Number(days) - 1))
+  const names = useMemo(() => [...new Map(sessions.map((s) => [String(s.userId), s.name])).entries()], [sessions])
+
+  const list = useMemo(() => sessions
+    .filter((s) => s.date >= from && (isBoss ? (!who || String(s.userId) === who) : String(s.userId) === String(me)))
+    .sort((a, b) => (a.date === b.date ? String(a.name).localeCompare(String(b.name)) : a.date < b.date ? 1 : -1))
+    .map((s) => {
+      const mine = rows.filter((r) => String(r.bdeId) === String(s.userId))
+      const w = s.wrap || {}
+      return {
+        ...s,
+        in: s.inTime ? hm12(s.inTime) : hhmm(s.startAt),
+        out: s.endAt ? `${hhmm(s.endAt)}${s.endedBy === 'auto-18:00' ? ' (auto)' : ''}` : 'open',
+        hours: Math.round(hoursOf(s, now) * 10) / 10,
+        lateTxt: s.late ? 'Yes' : '',
+        leadsAdded: w.leadsAdded ?? mine.filter((r) => dayOf(r.createdAt) === s.date).length,
+        meetings: w.meetings ?? mine.filter((r) => meetingDay(r) === s.date).length,
+        won: w.won ?? 0,
+        did: w.did || '', plan: w.plan || '', blockers: w.blockers || '',
+      }
+    }), [sessions, rows, from, who, isBoss, me, now])
+
+  const totals = useMemo(() => {
+    const m = new Map()
+    list.forEach((r) => {
+      const k = String(r.userId)
+      const t = m.get(k) || { name: r.name, days: 0, hours: 0, late: 0, leads: 0, meetings: 0, won: 0, noWrap: 0 }
+      t.days += 1; t.hours += r.hours; t.late += r.late ? 1 : 0; t.leads += r.leadsAdded; t.meetings += r.meetings; t.won += r.won
+      t.noWrap += r.endAt && !r.wrap ? 1 : 0
+      m.set(k, t)
+    })
+    return [...m.values()].sort((a, b) => b.hours - a.hours)
+  }, [list])
+
+  return (
+    <>
+      <Headline a="Shift" b="history." sub="Every shift is the attendance record: check-in, check-out, hours, and the wrap-up written at the end of the day.">
+        <PillBtn icon={Download} onClick={() => exportCSV(`shift-history-${days}d`, list, HISTORY_COLS)}>Export</PillBtn>
+      </Headline>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="w-[170px]">
+          <Select value={days} onChange={(e) => setDays(e.target.value)} ariaLabel="Period" className="rounded-full bg-white px-4 py-2.5 text-[14px] font-semibold text-ink shadow-sm ring-1 ring-ink/5">
+            <option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+          </Select>
+        </div>
+        {isBoss && (
+          <div className="w-[200px]">
+            <Select value={who} onChange={(e) => setWho(e.target.value)} ariaLabel="Salesperson" className="rounded-full bg-white px-4 py-2.5 text-[14px] font-semibold text-ink shadow-sm ring-1 ring-ink/5">
+              <option value="">All salespeople</option>
+              {names.map(([id, n]) => <option key={id} value={id}>{n}</option>)}
+            </Select>
+          </div>
+        )}
+      </div>
+
+      {totals.length > 0 && (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {totals.map((t) => (
+            <div key={t.name} className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-ink/5">
+              <p className="text-[16px] font-semibold text-ink">{t.name}</p>
+              <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+                {[['Days', t.days], ['Hours', Math.round(t.hours)], ['Late', t.late], ['Leads', t.leads], ['Meetings', t.meetings], ['Converted', t.won], ['No wrap-up', t.noWrap]].map(([l, n]) => (
+                  <div key={l} className="rounded-2xl bg-cream/70 px-1 py-2">
+                    <p className={`text-[20px] font-medium leading-none tabular-nums ${(l === 'Late' || l === 'No wrap-up') && n ? 'text-rose-600' : 'text-ink'}`}>{n}</p>
+                    <p className="mt-1 text-[10.5px] font-semibold uppercase tracking-wide text-ink-400">{l}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="overflow-x-auto rounded-[24px] bg-white shadow-sm ring-1 ring-ink/5">
+        {list.length === 0 ? <p className="px-5 py-8 text-[14px] text-ink-400">No shifts in this period.</p> : (
+          <table className="w-full min-w-[820px] text-left">
+            <thead>
+              <tr className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-400">
+                {['Date', isBoss && 'Salesperson', 'In', 'Out', 'Hours', 'Leads', 'Meetings', 'Converted', 'Wrap-up'].filter(Boolean).map((h) => <th key={h} className="px-4 py-3.5 font-semibold">{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((r) => (
+                <FragmentRow key={r.id} r={r} isBoss={isBoss} open={open === r.id} onToggle={() => setOpen(open === r.id ? '' : r.id)} />
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  )
+}
+
+function FragmentRow({ r, isBoss, open, onToggle }) {
+  return (
+    <>
+      <tr onClick={onToggle} className="cursor-pointer border-t border-ink/5 text-[14px] text-ink hover:bg-cream/60">
+        <td className="px-4 py-3 tabular-nums">{shortDate(r.date)}</td>
+        {isBoss && <td className="px-4 py-3 font-semibold">{r.name}</td>}
+        <td className="px-4 py-3 tabular-nums">{r.in}{r.late && <span className="ml-1.5 rounded-full bg-rose-100 px-1.5 py-0.5 text-[10.5px] font-bold text-rose-700">LATE</span>}</td>
+        <td className="px-4 py-3 tabular-nums">{r.out}</td>
+        <td className="px-4 py-3 tabular-nums">{r.hours}</td>
+        <td className="px-4 py-3 tabular-nums">{r.leadsAdded}</td>
+        <td className="px-4 py-3 tabular-nums">{r.meetings}</td>
+        <td className="px-4 py-3 tabular-nums text-emerald-700">{r.won}</td>
+        <td className="px-4 py-3">
+          {r.wrap ? <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-600">Read <ChevronDown size={14} className={open ? 'rotate-180' : ''} /></span>
+            : r.endAt ? <span className="text-[12.5px] font-semibold text-rose-600">Missing</span> : <span className="text-[12.5px] text-ink-400">On shift</span>}
+        </td>
+      </tr>
+      {open && r.wrap && (
+        <tr className="bg-cream/40">
+          <td colSpan={isBoss ? 9 : 8} className="px-5 py-4 text-[13.5px] leading-relaxed text-ink">
+            <p><b>Did:</b> {r.did}</p>
+            {r.plan && <p className="mt-1"><b>Tomorrow:</b> {r.plan}</p>}
+            {r.blockers && <p className="mt-1 text-rose-700"><b>Blockers:</b> {r.blockers}</p>}
+            <p className="mt-2 text-[12px] text-ink-400">Leads updated {r.wrap.leadsUpdated ?? 0} · tasks {r.wrap.tasksDone ?? 0}/{r.wrap.tasksTotal ?? 0} done</p>
+          </td>
+        </tr>
+      )}
+    </>
+  )
+}
+
+/* ── Monthly targets (₹ of converted projects) ───────────────────────── */
+const monthName = (m) => new Date(`${m}-01T12:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
+const daysLeftIn = (m, t) => {
+  const end = new Date(`${m}-01T12:00:00`); end.setMonth(end.getMonth() + 1); end.setDate(0)
+  return t.slice(0, 7) === m ? Math.max(0, end.getDate() - Number(t.slice(8, 10))) : 0
+}
+/* Sum of converted project values for one person in one month. */
+const achievedOf = (leads, uid, m) => {
+  const won = leads.filter((r) => String(r.bdeId) === String(uid) && r.status === 'Converted' && monthOf(r) === m)
+  return { value: won.reduce((s, r) => s + (Number(r.dealValue) || 0), 0), count: won.length }
+}
+const targetOf = (rows, uid, m) => rows.find((x) => x.kind === 'sales-month' && String(x.userId) === String(uid) && x.month === m)
+
+function TargetBar({ value, target }) {
+  const pct = target > 0 ? Math.min(100, Math.round((value / target) * 100)) : 0
+  return (
+    <div className="h-3 w-full overflow-hidden rounded-full bg-ink/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <motion.div className={`h-full rounded-full ${pct >= 100 ? 'bg-emerald-500' : 'bg-accent-500'}`} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} />
+    </div>
+  )
+}
+
+/* Salesperson, Today tab: this month's target and how far along it is. */
+function TargetCard({ target, achieved, month, t }) {
+  const goal = Number(target?.amount) || 0
+  const pct = goal ? Math.round((achieved.value / goal) * 100) : 0
+  return (
+    <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-ink/5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-ink-400"><Target size={15} /> Target · {monthName(month)}</p>
+        {goal > 0 && <p className="text-[13px] font-semibold text-ink-500">{daysLeftIn(month, t)} days left</p>}
+      </div>
+      {goal > 0 ? (
+        <>
+          <p className="mt-3 text-[clamp(28px,4vw,40px)] font-medium leading-none tabular-nums tracking-tight text-ink">
+            {money(achieved.value)} <span className="text-ink-400">/ {money(goal)}</span>
+          </p>
+          <div className="mt-4"><TargetBar value={achieved.value} target={goal} /></div>
+          <p className="mt-3 text-[13.5px] text-ink-500">
+            <b className={pct >= 100 ? 'text-emerald-700' : 'text-ink'}>{pct}%</b> · {achieved.count} {achieved.count === 1 ? 'client' : 'clients'} converted
+            {achieved.value < goal ? <> · <b className="text-ink">{money(goal - achieved.value)}</b> to go</> : <> · <b className="text-emerald-700">target reached</b></>}
+          </p>
+          <p className="mt-1 text-[12px] text-ink-400">Only leads moved to Client Converted count, using their estimated project value.</p>
+        </>
+      ) : (
+        <p className="mt-3 text-[14px] text-ink-500">No target set for this month yet. Your super admin sets it. Converted so far: <b className="text-ink">{money(achieved.value)}</b> ({achieved.count}).</p>
+      )}
+    </section>
+  )
+}
+
+/* Admins: every salesperson's target for a month. Only the super admin can edit. */
+function TargetsView({ people, leads, targets, canEdit, t, onSave }) {
+  const [month, setMonth] = useState(t.slice(0, 7))
+  const [draft, setDraft] = useState({})
+  const [saving, setSaving] = useState('')
+  const list = people.map((u) => {
+    const tg = targetOf(targets, u.id, month)
+    return { u, tg, goal: Number(tg?.amount) || 0, ...achievedOf(leads, u.id, month) }
+  })
+  const totalGoal = list.reduce((s, x) => s + x.goal, 0)
+  const totalDone = list.reduce((s, x) => s + x.value, 0)
+  const save = async (x) => {
+    const v = Number(draft[x.u.id])
+    if (!Number.isFinite(v) || v < 0) return
+    setSaving(x.u.id)
+    try { await onSave(x.u, month, v, x.tg); setDraft((d) => { const n = { ...d }; delete n[x.u.id]; return n }) } finally { setSaving('') }
+  }
+  return (
+    <>
+      <Headline a="Targets." b={monthName(month)} sub={canEdit
+        ? 'Set each salesperson’s target for the month in ₹. It fills up only when a lead is moved to Client Converted, using the lead’s estimated project value.'
+        : 'Each salesperson’s target for the month. Only the super admin can change targets.'}>
+        <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 shadow-sm ring-1 ring-ink/5">
+          <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="Target month" className="bg-transparent text-[14px] font-semibold text-ink outline-none" />
+        </label>
+      </Headline>
+
+      <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-ink/5 sm:p-6">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-ink-400">Whole team</p>
+        <p className="mt-2 text-[34px] font-medium leading-none tabular-nums tracking-tight text-ink">{money(totalDone)} <span className="text-ink-400">/ {money(totalGoal)}</span></p>
+        <div className="mt-4"><TargetBar value={totalDone} target={totalGoal} /></div>
+      </section>
+
+      <div className="overflow-x-auto rounded-[24px] bg-white shadow-sm ring-1 ring-ink/5">
+        {list.length === 0 ? <p className="px-5 py-8 text-[14px] text-ink-400">No sales users yet. In User Management, give an employee the BDE, Sales Executive or Telecaller role.</p> : (
+          <table className="w-full min-w-[760px] text-left">
+            <thead>
+              <tr className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-400">
+                {['Salesperson', 'Target (₹)', 'Converted', 'Clients', 'Progress'].map((h) => <th key={h} className="px-5 py-3.5 font-semibold">{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((x) => {
+                const editing = draft[x.u.id] !== undefined
+                const pct = x.goal ? Math.round((x.value / x.goal) * 100) : 0
+                return (
+                  <tr key={x.u.id} className="border-t border-ink/5 text-[14px] text-ink">
+                    <td className="px-5 py-3.5 font-semibold">{x.u.name}</td>
+                    <td className="px-5 py-3.5">
+                      {canEdit ? (
+                        <span className="flex items-center gap-2">
+                          <input type="number" min="0" step="1000" inputMode="numeric" aria-label={`Target for ${x.u.name}`}
+                            value={editing ? draft[x.u.id] : (x.goal || '')} placeholder="Set target"
+                            onChange={(e) => setDraft((d) => ({ ...d, [x.u.id]: e.target.value }))}
+                            onKeyDown={(e) => e.key === 'Enter' && save(x)}
+                            className="w-[140px] rounded-full bg-cream px-3.5 py-2 tabular-nums outline-none ring-1 ring-ink/10 focus:ring-4 focus:ring-accent-300" />
+                          {editing && (
+                            <button onClick={() => save(x)} disabled={saving === x.u.id} className="rounded-full bg-ink px-3.5 py-2 text-[12.5px] font-semibold text-cream disabled:opacity-60">
+                              {saving === x.u.id ? 'Saving…' : 'Save'}
+                            </button>
+                          )}
+                        </span>
+                      ) : <span className="tabular-nums">{x.goal ? money(x.goal) : '—'}</span>}
+                    </td>
+                    <td className="px-5 py-3.5 tabular-nums text-emerald-700">{money(x.value)}</td>
+                    <td className="px-5 py-3.5 tabular-nums">{x.count}</td>
+                    <td className="px-5 py-3.5">
+                      {x.goal ? (
+                        <span className="flex items-center gap-3"><span className="w-[160px]"><TargetBar value={x.value} target={x.goal} /></span><span className="tabular-nums text-[13px] text-ink-500">{pct}%</span></span>
+                      ) : <span className="text-[13px] text-ink-400">No target</span>}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  )
+}
+
 /* ══════════════════════════════════════════════════════════════════════ */
-export default function SalesPortal({ onExit }) {
+export default function SalesPortal({ onExit, onNavigate }) {
   const { toast } = useCrmUI()
-  const { currentUser, subRole, logout } = useAuth()
+  const { currentUser, subRole, logout, users, teamOf } = useAuth()
   const work = useWorkSession() || {}
   const { rows: staff } = useCrmCollection('staff')
-  const { rows, loading, add, update, remove } = useCrmCollection('bde_leads')
+  const { rows, setRows: setLeadRows, loading, add, update, remove } = useCrmCollection('bde_leads')
+  const { rows: targetRows, add: addTarget, update: updateTarget } = useCrmCollection('targets')
+  const { rows: taskRows, loading: tasksLoading } = useCrmCollection('daily_tasks')
   const now = useNow()
   const t = today()
 
@@ -313,7 +746,12 @@ export default function SalesPortal({ onExit }) {
   const isSeller = isSalesRole(subRole)
   const who = currentUser?.name || currentUser?.username || (isBoss ? 'Admin' : 'BDE')
 
-  const [section, setSection] = useState('today')
+  // A "wrap-up sent" notification opens straight on Wrap-ups (Topbar sets this).
+  const [section, setSection] = useState(() => {
+    const go = sessionStorage.getItem('fo-portal-section')
+    return SECTIONS.some((x) => x.id === go) ? go : 'today'
+  })
+  useEffect(() => { sessionStorage.removeItem('fo-portal-section') }, [])
   const [addOpen, setAddOpen] = useState(false)
   const [meetOpen, setMeetOpen] = useState(false)
   const [detail, setDetail] = useState(null)
@@ -322,11 +760,30 @@ export default function SalesPortal({ onExit }) {
   const [person, setPerson] = useState('') // boss: filter by salesperson key
   const [busy, setBusy] = useState(false)
   const [converted, setConverted] = useState(0)
+  const [wrapFor, setWrapFor] = useState(null) // { mode: 'end' } | { mode: 'wrap', id, date }
 
   const mine = useMemo(() => rows.filter((r) => String(r.bdeId) === String(currentUser?.id)), [rows, currentUser])
   const scope = isBoss ? rows : mine
-  const leadsToday = mine.filter((r) => entryDay(r) === t).length
-  const targetHit = useCrossing(leadsToday, DAILY_TARGET, !loading)
+  // Today's tasks the admin assigned (plus older ones still open) replace the fixed daily target.
+  const myTasks = useMemo(() => taskRows.filter((x) => String(x.assignedToId) === String(currentUser?.id)
+    && (x.date === t || (x.date < t && !TASK_DONE.includes(x.status)))), [taskRows, currentUser, t])
+  const allTasksDone = myTasks.length > 0 && myTasks.every((x) => TASK_DONE.includes(x.status))
+  const targetHit = useCrossing(allTasksDone ? 1 : 0, 1, !tasksLoading)
+  // Monthly ₹ target: set by the super admin, filled only by Converted leads.
+  const month = t.slice(0, 7)
+  const isSuper = role === 'super-admin'
+  const myTarget = targetOf(targetRows, currentUser?.id, month)
+  const myAchieved = useMemo(() => achievedOf(rows, currentUser?.id, month), [rows, currentUser, month])
+  const goalHit = useCrossing(myTarget?.amount && myAchieved.value >= Number(myTarget.amount) ? 1 : 0, 1, !loading)
+  const salesUsers = useMemo(() => (users || []).filter((u) => u.role === 'employee' && u.status !== 'Inactive' && teamOf(u) === 'BDM'), [users, teamOf])
+  const saveTarget = async (u, m, amount, existing) => {
+    const stamp = { amount, setBy: who, setAt: new Date().toISOString() }
+    try {
+      if (existing) await updateTarget(existing.id, stamp)
+      else await addTarget({ kind: 'sales-month', userId: String(u.id), name: u.name, month: m, ...stamp })
+      toast(`Target saved for ${u.name}`, 'success')
+    } catch (e) { toast(e.message, 'error') }
+  }
   const people = useMemo(() => buildPeople(work.sessions || [], staff, rows, t, now), [work.sessions, staff, rows, t, now])
   const staffNames = useMemo(() => [...new Set((staff || []).map((s) => s.name).filter(Boolean))], [staff])
   const sellers = useMemo(() => [...new Map(rows.map((r) => [String(r.bdeId || r.bdeName), r.bdeName || 'Unknown'])).entries()], [rows])
@@ -391,14 +848,35 @@ export default function SalesPortal({ onExit }) {
     try { await fn(); toast(msg, 'success') } catch (e) { toast(e.message, 'error') }
     setBusy(false)
   }
+  const handleWrap = async (v) => {
+    if (!String(v.did || '').trim()) return toast('Write what you did today', 'error')
+    try {
+      if (wrapFor?.mode === 'wrap') await work.saveWrap(wrapFor.id, v)
+      else await work.end(v)
+      setWrapFor(null)
+      toast(wrapFor?.mode === 'wrap' ? 'Wrap-up sent' : 'Shift ended. Wrap-up sent to your admin.', 'success')
+    } catch (e) { toast(e.message, 'error') }
+  }
+  const counts0 = useMemo(() => {
+    const d = wrapFor?.date || t
+    return {
+      added: mine.filter((r) => dayOf(r.createdAt) === d).length,
+      updated: mine.filter((r) => dayOf(r.lastUpdateAt) === d).length,
+      meetings: mine.filter((r) => meetingDay(r) === d).length,
+    }
+  }, [mine, wrapFor, t])
+  const early = wrapFor?.mode === 'end' && officeMinutes() < 18 * 60
   const handleAdd = async (v) => {
     if (!String(v.clientName || '').trim()) return toast('Enter the lead name', 'error')
     const dup = digits(v.mobile) && rows.find((r) => digits(r.mobile) === digits(v.mobile))
     if (dup) return toast(`This number is already with ${dup.bdeName || 'another BDE'} (${dup.clientName})`, 'error')
     try {
+      const status = v.meetingAt && (!v.status || v.status === 'Interested') ? 'Meeting Fixed' : (v.status || 'Interested')
       await add({
         ...v,
-        status: v.meetingAt && (!v.status || v.status === 'Interested') ? 'Meeting Fixed' : (v.status || 'Interested'),
+        status,
+        ...conversionPatch(null, status),
+        dealValue: Number(v.dealValue) || 0,
         talkedOn: v.talkedOn || t,
         bdeId: currentUser?.id,
         bdeName: who,
@@ -412,7 +890,7 @@ export default function SalesPortal({ onExit }) {
   const sellerPatch = () => ({ lastUpdateAt: new Date().toISOString(), lastUpdateBy: who, adminSeen: false })
   const handleSave = async (v) => {
     try {
-      const base = appendLog(v, who)
+      const base = { ...appendLog(v, who), ...conversionPatch(detail, v.status || detail.status), dealValue: Number(v.dealValue) || 0 }
       const patch = isBoss
         ? { ...base, assignedTo: base.assignedTo === '— none —' ? '' : base.assignedTo, handledBy: who, handledAt: new Date().toISOString(), adminSeen: true }
         : { ...base, ...sellerPatch() }
@@ -422,16 +900,23 @@ export default function SalesPortal({ onExit }) {
       toast('Lead saved', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
-  const handleAdvance = async (r, status) => {
+  /* Drag & drop: the card moves instantly, then the DB is updated; a failed save puts it back. */
+  const handleMove = async (r, status) => {
+    const patch = {
+      status,
+      ...conversionPatch(r, status),
+      talkLog: `[${stampNow()} • ${who}] Moved to ${laneOf(status).label} (${status})\n${r.talkLog || ''}`.trim(),
+      ...(isBoss ? {} : sellerPatch()),
+    }
+    setLeadRows((list) => list.map((x) => (x.id === r.id ? { ...x, ...patch } : x)))
     try {
-      await update(r.id, {
-        status,
-        talkLog: `[${stampNow()} • ${who}] Moved to ${status}\n${r.talkLog || ''}`.trim(),
-        ...(isBoss ? {} : sellerPatch()),
-      })
+      await update(r.id, patch)
       if (status === 'Converted') setConverted(Date.now())
-      toast(`${r.clientName || 'Lead'} → ${status}`, 'success')
-    } catch (e) { toast(e.message, 'error') }
+      toast(`${r.clientName || 'Lead'} → ${laneOf(status).label}`, 'success')
+    } catch (e) {
+      setLeadRows((list) => list.map((x) => (x.id === r.id ? r : x)))
+      toast(e.message, 'error')
+    }
   }
   const handleDelete = async () => {
     try { await remove(detail.id); setDetail(null); toast('Lead deleted', 'success') } catch (e) { toast(e.message, 'error') }
@@ -467,6 +952,7 @@ export default function SalesPortal({ onExit }) {
     leads: scope.length,
     meetings: meetings.today.length + meetings.tomorrow.length + meetings.week.length + meetings.later.length,
     followups: follow.overdue.length + follow.today.length,
+    wrapups: isBoss ? (work.sessions || []).filter((s) => s.date === t && s.wrap).length : 0,
   }
 
   const Filters = (
@@ -494,7 +980,7 @@ export default function SalesPortal({ onExit }) {
 
   return (
     <div className="relative h-[100dvh] overflow-y-auto font-sans text-ink" style={{ background: `linear-gradient(172deg, ${tint} 0%, #fff6ea 62%)`, transition: 'background .6s' }}>
-      <Confetti fire={Math.max(targetHit, converted)} />
+      <Confetti fire={Math.max(targetHit, goalHit, converted)} />
 
       {/* Top bar — website nav: wordmark, white pills, ink active pill */}
       <header className="sticky top-0 z-30 border-b border-ink/5 bg-white/55 backdrop-blur-xl">
@@ -530,7 +1016,7 @@ export default function SalesPortal({ onExit }) {
                 <span className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[13px] font-semibold shadow-sm">
                   <StatusDot status={status} /> {status === 'Ended' ? `Ended ${hhmm(work.session.endAt)}` : `${status} · since ${hhmm(work.session.startAt)}`}
                   {!work.session.endAt && (
-                    <button disabled={busy} onClick={() => shift(work.end, 'Shift ended')} className="ml-1 inline-flex items-center gap-1 text-ink-400 hover:text-rose-600" title="End shift">
+                    <button disabled={busy} onClick={() => setWrapFor({ mode: 'end' })} className="ml-1 inline-flex items-center gap-1 text-ink-400 hover:text-rose-600" title="End shift">
                       <StopCircle size={15} />
                     </button>
                   )}
@@ -544,22 +1030,32 @@ export default function SalesPortal({ onExit }) {
       </header>
 
       <main className="mx-auto max-w-[1400px] px-4 pb-16 pt-8 sm:px-8">
+        {!isBoss && work.remind && work.session && !work.session.endAt && (
+          <div className="mb-6">
+            <Banner text="Your shift closes automatically at 6:00 PM. Fill your wrap-up and end the shift now." action="End shift" onClick={() => setWrapFor({ mode: 'end' })} />
+          </div>
+        )}
         <AnimatePresence mode="wait">
           <motion.div key={section} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} className="space-y-7">
 
             {section === 'today' && (
               <>
+                {!isBoss && work.pendingWrap && (
+                  <Banner tone="rose" text={`Your shift on ${shortDate(work.pendingWrap.date)} closed at 6:00 PM without a wrap-up.`}
+                    action="Fill wrap-up" onClick={() => setWrapFor({ mode: 'wrap', id: work.pendingWrap.id, date: work.pendingWrap.date })} />
+                )}
                 {isBoss ? (
                   <FloorBoard people={people} now={now} />
                 ) : (
                   <ShiftHero
                     name={who} session={work.session} status={status} now={now}
-                    leadsToday={leadsToday} target={DAILY_TARGET}
+                    tasks={myTasks} onOpenTasks={() => onNavigate?.('daily-tasks')}
                     meetings={mine.filter((r) => meetingDay(r) === t && live(r)).map((r) => r.meetingAt)}
                     ticks={mine.filter((r) => entryDay(r) === t).map((r) => Date.parse(r.lastUpdateAt || r.createdAt)).filter(Number.isFinite)}
-                    busy={busy} onStart={() => shift(work.start, 'Shift started')} onEnd={() => shift(work.end, 'Shift ended')}
+                    busy={busy} onStart={() => shift(work.start, 'Shift started · checked in')} onEnd={() => setWrapFor({ mode: 'end' })}
                   />
                 )}
+                {!isBoss && <TargetCard target={myTarget} achieved={myAchieved} month={month} t={t} />}
                 <NextUp items={nextUp} onOpen={openDetail} />
                 <div className="grid gap-3 sm:grid-cols-3">
                   {[
@@ -579,12 +1075,12 @@ export default function SalesPortal({ onExit }) {
 
             {section === 'leads' && (
               <>
-                <Headline a="Every lead." b="One board." sub="Click a card to open it. The small black button moves a lead to the next stage.">
-                  {isBoss && <PillBtn icon={Download} onClick={() => exportCSV(filtered, EXPORT_COLS, 'sales-leads')}>Export</PillBtn>}
+                <Headline a="Every lead." b="One board." sub="Drag a card to another column to change its stage. Click a card to open it.">
+                  {isBoss && <PillBtn icon={Download} onClick={() => exportCSV('sales-leads', filtered, EXPORT_COLS)}>Export</PillBtn>}
                   {isSeller && !isBoss && <InkBtn onClick={() => setAddOpen(true)}>Add lead</InkBtn>}
                 </Headline>
                 {Filters}
-                {loading ? <p className="text-[14px] text-ink-400">Loading leads…</p> : <LeadsBoard rows={filtered} showBde={isBoss} onOpen={openDetail} onAdvance={handleAdvance} />}
+                {loading ? <p className="text-[14px] text-ink-400">Loading leads…</p> : <LeadsBoard rows={filtered} showBde={isBoss} onOpen={openDetail} onMove={handleMove} />}
               </>
             )}
 
@@ -614,10 +1110,24 @@ export default function SalesPortal({ onExit }) {
 
             {section === 'team' && isBoss && (
               <>
-                <Headline a="The team," b="today." sub="Who is on shift, and what each salesperson has done. Click a row to see their leads." />
+                <Headline a="The team," b="today." sub="Who is on shift, and what each salesperson has done. Click a row to see their leads.">
+                  <InkBtn icon={ClipboardList} onClick={() => onNavigate?.('daily-tasks')}>Assign task</InkBtn>
+                </Headline>
                 <FloorBoard people={people} now={now} />
                 <TeamTable rows={rows} people={people} onPick={(s) => { setPerson(s.key); setSection('leads') }} />
               </>
+            )}
+
+            {section === 'targets' && isBoss && (
+              <TargetsView people={salesUsers} leads={rows} targets={targetRows} canEdit={isSuper} t={t} onSave={saveTarget} />
+            )}
+
+            {section === 'wrapups' && (
+              <WrapUpsView sessions={work.sessions || []} isBoss={isBoss} me={currentUser?.id} t={t} />
+            )}
+
+            {section === 'history' && (
+              <HistoryView sessions={work.sessions || []} rows={rows} isBoss={isBoss} me={currentUser?.id} now={now} />
             )}
           </motion.div>
         </AnimatePresence>
@@ -650,6 +1160,16 @@ export default function SalesPortal({ onExit }) {
         saveLabel="Add lead"
         onSave={handleAdd}
         onClose={() => setAddOpen(false)}
+      />
+      <FormModal
+        open={!!wrapFor}
+        title={wrapFor?.mode === 'wrap' ? `Wrap-up · ${shortDate(wrapFor.date)}` : 'End shift · wrap-up'}
+        subtitle={`${counts0.added} leads added · ${counts0.updated} updated · ${counts0.meetings} meetings · tasks ${myTasks.filter((x) => TASK_DONE.includes(x.status)).length}/${myTasks.length} done${early ? ' · Before 6:00 PM this is an early check-out (salary cut).' : ''}`}
+        fields={WRAP_FIELDS}
+        initial={{}}
+        saveLabel={wrapFor?.mode === 'wrap' ? 'Send wrap-up' : 'End shift'}
+        onSave={handleWrap}
+        onClose={() => setWrapFor(null)}
       />
       <FormModal
         open={meetOpen}

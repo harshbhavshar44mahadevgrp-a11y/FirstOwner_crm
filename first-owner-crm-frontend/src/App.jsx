@@ -169,7 +169,7 @@ export default function App() {
   if (active === 'bde-desk' && canAccess('bde-desk')) {
     return (
       <WorkSessionProvider>
-        <SalesPortal onExit={() => setActive('dashboard')} />
+        <SalesPortal onExit={() => setActive('dashboard')} onNavigate={setActive} />
         <FollowUpReminder />
       </WorkSessionProvider>
     )

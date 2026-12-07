@@ -12,6 +12,11 @@ async function handle(res) {
   return data
 }
 
+/* Sales Portal shift (start / beat / end / wrap). The server sets every time. */
+export async function apiWork(op, data = {}) {
+  return handle(await fetch(`${BASE}/api/crm/work`, { method: 'POST', headers: headers(), body: JSON.stringify({ op, ...data }) }))
+}
+
 /* Attendance Portal — apna alag ek login (CRM accounts se alag). Check-in /
  * check-out ka time aur salary cut SERVER lagata hai. */
 const PORTAL_KEY = 'first-owner-portal-token'

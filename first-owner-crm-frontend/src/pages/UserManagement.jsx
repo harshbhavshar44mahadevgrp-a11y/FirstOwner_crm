@@ -134,8 +134,20 @@ function UserFormModal({ open, mode, initial, onSave, onClose, usernameTaken }) 
                 <Field label="Mobile" icon={Phone}>
                   <div className="field flex items-center rounded-xl px-3 py-2.5"><input value={form.mobile || ''} onChange={(e) => set('mobile')(e.target.value)} placeholder="mobile" className={inputCls} /></div>
                 </Field>
-                <Field label="Email" icon={Mail}>
-                  <div className="field flex items-center rounded-xl px-3 py-2.5"><input value={form.email || ''} onChange={(e) => set('email')(e.target.value)} placeholder="email" className={inputCls} /></div>
+                <Field label="Company Email" icon={Mail}>
+                  <div className="field flex items-center rounded-xl px-3 py-2.5"><input value={form.email || ''} onChange={(e) => set('email')(e.target.value)} placeholder="name@company.com" className={inputCls} /></div>
+                </Field>
+                <Field label="Personal Email" icon={Mail}>
+                  <div className="field flex items-center rounded-xl px-3 py-2.5"><input value={form.personalEmail || ''} onChange={(e) => set('personalEmail')(e.target.value)} placeholder="optional" className={inputCls} /></div>
+                </Field>
+                <Field label="Shift / Daily Alerts Go To" icon={Mail}>
+                  <div className="field flex items-center rounded-xl px-3 py-2.5">
+                    <Select value={form.alertEmailTo || 'company'} onChange={(e) => set('alertEmailTo')(e.target.value)} className={inputCls}>
+                      <option value="company">Company email</option>
+                      <option value="personal">Personal email</option>
+                    </Select>
+                  </div>
+                  <p className="mt-1 text-[11px] font-medium text-slate-400">Inactivity and 6 PM shift emails. If that address is empty, the other one is used.</p>
                 </Field>
                 <Field label="Status" icon={Power}>
                   <div className="field flex items-center rounded-xl px-3 py-2.5">
@@ -197,7 +209,7 @@ function ConfirmDelete({ user, onCancel, onConfirm }) {
   )
 }
 
-const emptyUser = { name: '', username: '', password: '', role: 'employee', status: 'Active', mobile: '', email: '', photo: '' }
+const emptyUser = { name: '', username: '', password: '', role: 'employee', status: 'Active', mobile: '', email: '', personalEmail: '', alertEmailTo: 'company', photo: '' }
 
 export default function UserManagement() {
   const { users, currentUser, addUser, updateUser, deleteUser } = useAuth()

@@ -103,6 +103,7 @@ export default function Topbar({ onRefresh, refreshing, onNavigate, onPlayIntro,
   const openNotif = (n) => {
     if (!n.read) updateNotif(n.id, { read: true }).catch(() => {})
     setNotifOpen(false)
+    if (n.kind === 'shift-wrap') sessionStorage.setItem('fo-portal-section', 'wrapups')
     if (n.page) onNavigate?.(n.page)
     toast(`Opened: ${n.title}`, 'info')
   }

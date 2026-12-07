@@ -149,7 +149,9 @@ export function readAll<T = any>(col: string): T[] {
 }
 
 export async function readAllAsync<T = any>(col: string): Promise<T[]> {
-  if (!CLOUD_ON) return readAll<T>(col);
+  // Local file mode: every route bundle has its own MEMORY_CACHE, so re-read the
+  // file (writes already go to disk) or one route serves another's stale rows.
+  if (!CLOUD_ON) { delete MEMORY_CACHE[col]; return readAll<T>(col); }
 
   const data = await cloudRead(col);
   if (data) {

@@ -25,6 +25,7 @@ export const dynamic = "force-dynamic";
 import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
 import { ensureDailyBackup } from "@/lib/backup";
 import { notifyOnCreate, notifyOnUpdate, ensureFollowupDigest, ensureOwnerDigest } from "@/lib/notify";
+import { sweepShifts } from "@/lib/workShift";
 import { applyDailyTaskRules } from "@/lib/dailyTaskRules";
 
 // Browser preflight (sent because we use the custom x-crm-key header).
@@ -52,6 +53,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ collection:
   if (col === "notifications") {
     try { ensureFollowupDigest(); } catch {}
     try { ensureOwnerDigest(); } catch {}
+  }
+  // Sales shift clock (6 PM auto close, inactivity email, admin alerts), max once a minute.
+  if (col === "notifications" || col === "work_sessions") {
+    await sweepShifts().catch((e) => console.error("work: sweep fail", e));
   }
 
   const sp = req.nextUrl.searchParams;
