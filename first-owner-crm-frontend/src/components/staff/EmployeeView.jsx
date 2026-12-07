@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { motion } from 'motion/react'
-import { Users, UserCheck, Wallet, Percent, Eye, Pencil, IdCard, KeyRound, ArrowLeftRight, UserMinus, UserX, User, Phone, Mail, StickyNote, Filter } from 'lucide-react'
+import { Users, UserCheck, Wallet, Percent, Eye, Pencil, IdCard, KeyRound, ArrowLeftRight, UserMinus, UserX, User, Phone, Mail, StickyNote, Filter, Scissors } from 'lucide-react'
 import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import DetailModal from './DetailModal'
@@ -9,13 +9,14 @@ import TransferLeadsModal from './TransferLeadsModal'
 import FollowUpAlert from './FollowUpAlert'
 import FormModal from '../ui/FormModal'
 import Select from '../ui/Select'
-import { Toolbar, Avatar, Pill, ActionMenu, activeTone } from './ui'
+import { Toolbar, Avatar, Pill, ActionMenu, MonthPicker, activeTone } from './ui'
 import { employees as seedEmployees } from '../../data/staff'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useFollowUpPending } from '../../lib/useFollowUpPending'
 import { takeOnce, FOLLOWUP_ALERT } from '../../lib/oncePerLogin'
 import { useAuth } from '../../context/Auth'
 import { formatINR } from '../../lib/format'
+import { samePerson, rowMonth, currentMonth, monthLabel } from '../../lib/payroll'
 import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 
@@ -62,6 +63,15 @@ export default function EmployeeView({ onNavigate }) {
     useCrmCollection('staff', seedEmployees)
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('')
+  // Salary & Cut column is month-wise: only the chosen month's cuts count, so a
+  // new month starts again from the full base salary. Defaults to this month.
+  const thisMonth = currentMonth()
+  const [month, setMonth] = useState(thisMonth)
+  const { rows: cutRows } = useCrmCollection('salary_cuts')
+  const cutOf = (r) => {
+    const list = (cutRows || []).filter((c) => rowMonth(c) === month && samePerson(c, r))
+    return { cut: list.reduce((s, c) => s + (Number(c.amount) || 0), 0), reason: [...new Set(list.map((c) => c.reason).filter(Boolean))].join(', ') }
+  }
   const [addOpen, setAddOpen] = useState(false)
   const [editRow, setEditRow] = useState(null)
   const [transferRow, setTransferRow] = useState(null)
@@ -182,12 +192,15 @@ export default function EmployeeView({ onNavigate }) {
   const cards = useMemo(() => {
     const active = effectiveData.filter((e) => e.status === 'Active').length
     const totalSalary = effectiveData.reduce((s, e) => s + (Number(e.salary) || 0), 0)
+    const totalCut = effectiveData.reduce((s, e) => s + cutOf(e).cut, 0)
     return [
       { id: 'total',  label: 'Total Employees', value: effectiveData.length, icon: Users,     grad: 'from-sky-500 to-blue-500',      glow: 'rgba(141,151,84,0.32)' },
       { id: 'active', label: 'Active',          value: active,               icon: UserCheck, grad: 'from-emerald-500 to-teal-500',  glow: 'rgba(53,148,99,0.32)' },
       { id: 'salary', label: 'Total Salary',    value: totalSalary, prefix: '₹', icon: Wallet, grad: 'from-indigo-500 to-violet-500', glow: 'rgba(61,128,85,0.32)' },
+      { id: 'cut',    label: `Cuts · ${monthLabel(month)}`, value: totalCut, prefix: '₹', icon: Scissors, grad: 'from-rose-500 to-pink-500', glow: 'rgba(244,63,94,0.32)' },
     ]
-  }, [effectiveData])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveData, cutRows, month])
 
   useEffect(() => {
     setExporter(() => exportCSV('first-owner-employees', rows, EXPORT_COLS))
@@ -195,7 +208,7 @@ export default function EmployeeView({ onNavigate }) {
 
   const detailItems = (r) => {
     const base = Number(r.salary || 0)
-    const cut = Number(r.salaryCut || 0)
+    const { cut, reason } = cutOf(r)
     const net = Math.max(0, base - cut)
     return [
       { label: 'Role', value: r.role },
@@ -203,9 +216,9 @@ export default function EmployeeView({ onNavigate }) {
       { label: 'Email', value: r.email || '—', full: true },
       { label: 'Base Salary', value: `₹${formatINR(base)}` },
       ...(cut > 0 ? [
-        { label: 'Salary Cut / Deduction', value: `-₹${formatINR(cut)}` },
+        { label: `Salary Cut · ${monthLabel(month)}`, value: `-₹${formatINR(cut)}` },
         { label: 'Net Payable Salary', value: `₹${formatINR(net)}` },
-        ...(r.cutReason ? [{ label: 'Deduction Reason', value: r.cutReason }] : []),
+        ...(reason ? [{ label: 'Deduction Reason', value: reason }] : []),
       ] : []),
       { label: 'Status', value: r.status },
       { label: 'Approval', value: r.approval },
@@ -427,7 +440,7 @@ export default function EmployeeView({ onNavigate }) {
       align: 'right',
       render: (r) => {
         const base = Number(r.salary || 0)
-        const cut = Number(r.salaryCut || 0)
+        const { cut } = cutOf(r)
         const net = Math.max(0, base - cut)
         return (
           <div className="text-right">
@@ -477,6 +490,7 @@ export default function EmployeeView({ onNavigate }) {
         onAdd={() => setAddOpen(true)}
         note="Employee Master is now auto-mapped with approved CRM login users. If an employee login exists but master row was missing, CRM creates/syncs it automatically without deleting old records."
       >
+        <MonthPicker value={month} onChange={setMonth} label="Salary month" />
         <div className="glass flex items-center gap-2 rounded-2xl px-3 py-2.5">
           <Filter size={16} className="text-brand-500 shrink-0" />
           <Select
@@ -503,7 +517,7 @@ export default function EmployeeView({ onNavigate }) {
       {dataError && (
         <div className="rounded-2xl bg-rose-500/8 px-4 py-3 text-[13px] font-medium text-rose-600">{dataError}</div>
       )}
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1150} emptyText="No employees found" onRowClick={(r) => setDossierEmp(r)} />
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1080} emptyText="No employees found" onRowClick={(r) => setDossierEmp(r)} />
 
       <FormModal
         open={addOpen}

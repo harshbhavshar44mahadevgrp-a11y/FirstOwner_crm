@@ -3,7 +3,8 @@ import { motion } from 'motion/react'
 import { Trophy, Target, TrendingUp, Coins } from 'lucide-react'
 import StatCards from './StatCards'
 import StaffTable from './StaffTable'
-import { Toolbar, Avatar } from './ui'
+import { Toolbar, Avatar, MonthPicker } from './ui'
+import { rowMonth, currentMonth } from '../../lib/payroll'
 import { incentives as seedIncentives } from '../../data/staff'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { formatINR } from '../../lib/format'
@@ -64,7 +65,10 @@ export default function IncentiveView() {
   const { toast, setExporter } = useCrmUI()
   const [search, setSearch] = useState('')
   // Server-backed: purana First Owner incentive data yahin dikhta hai (read-only view).
-  const { rows: incentives } = useCrmCollection('incentives', seedIncentives)
+  const { rows: allIncentives } = useCrmCollection('incentives', seedIncentives)
+  // Month-wise (picker in the toolbar, starts on the current month).
+  const [month, setMonth] = useState(currentMonth)
+  const incentives = useMemo(() => allIncentives.filter((r) => rowMonth(r) === month), [allIncentives, month])
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -107,8 +111,10 @@ export default function IncentiveView() {
         addLabel="Export"
         onAdd={handleExport}
         note="Target vs achieved business per executive with computed incentive payout. Achievement bars turn green once the monthly target is crossed."
-      />
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1150} emptyText="No incentive data found" />
+      >
+        <MonthPicker value={month} onChange={setMonth} label="Incentive month" />
+      </Toolbar>
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1080} emptyText="No incentive data found" />
     </motion.div>
   )
 }

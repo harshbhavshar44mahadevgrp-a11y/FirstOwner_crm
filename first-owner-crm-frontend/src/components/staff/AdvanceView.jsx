@@ -4,14 +4,14 @@ import { Wallet, Clock, CheckCircle2, Coins, CalendarDays, Check, X, User } from
 import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import FormModal from '../ui/FormModal'
-import { Toolbar, Avatar, Pill, ActionBtn, approvalTone } from './ui'
+import { Toolbar, Avatar, Pill, ActionBtn, MonthPicker, approvalTone } from './ui'
 import { formatINR } from '../../lib/format'
 import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 import { useOwnScope } from '../../lib/useOwnScope'
 import { useRequests } from '../../context/Requests'
 import { useCrmCollection } from '../../lib/useCrmCollection'
-import { peopleFrom } from '../../lib/payroll'
+import { peopleFrom, rowMonth, currentMonth } from '../../lib/payroll'
 import { todayISO } from '../../lib/employeeRules'
 
 const GRID = 'grid-cols-[1.6fr_1fr_1fr_1.9fr_1fr_1.5fr]'
@@ -36,7 +36,11 @@ export default function AdvanceView() {
   const { advances: allRows, addAdvance, setAdvanceStatus } = useRequests()
   // Employee ko sirf apni advance salary requests dikhti hain
   const scope = useOwnScope()
-  const data = useMemo(() => scope(allRows), [scope, allRows])
+  // Month-wise (picker in the toolbar, starts on the current month); pending
+  // requests always show so none get missed.
+  const [month, setMonth] = useState(currentMonth)
+  const scoped = useMemo(() => scope(allRows), [scope, allRows])
+  const data = useMemo(() => scoped.filter((r) => rowMonth(r) === month || r.status === 'Pending'), [scoped, month])
 
   // Employee list SERVER se. Pehle ye data/staff.js ke hardcoded array se
   // aati thi, jo khaali ho chuka hai — isliye admin ke liye dropdown bilkul
@@ -137,8 +141,10 @@ export default function AdvanceView() {
         addLabel="+ Request Advance"
         onAdd={() => setAddOpen(true)}
         note="Advance salary requests from staff with amount, reason and status. Approvals are adjusted automatically against the upcoming payroll cycle."
-      />
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1150} emptyText="No advance requests found" />
+      >
+        <MonthPicker value={month} onChange={setMonth} label="Advance month" />
+      </Toolbar>
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1080} emptyText="No advance requests found" />
 
       <FormModal
         open={addOpen}

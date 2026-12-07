@@ -10,7 +10,7 @@ import { currentMonth, rowMonth } from '../../lib/payroll'
 
 export default function EmployeeDossierModal({ open, employee, onClose }) {
   const [tab, setTab] = useState('tasks')
-  const [dateFilter, setDateFilter] = useState('all') // 'today', 'custom', 'week', 'month', 'all'
+  const [dateFilter, setDateFilter] = useState('month') // 'today', 'custom', 'week', 'month', 'all'
   const [customDate, setCustomDate] = useState('')
 
   // Fetch live collections to build complete dossier

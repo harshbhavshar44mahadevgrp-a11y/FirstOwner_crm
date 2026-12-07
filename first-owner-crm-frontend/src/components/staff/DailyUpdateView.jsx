@@ -353,7 +353,7 @@ export default function DailyUpdateView() {
         note={`Employees submit 2 updates a day — by ${timeLabel(UPDATE_SLOTS[0].due)} and ${timeLabel(UPDATE_SLOTS[1].due)}. Updates after the due time are marked "Late" (server time). Admin can Approve or send each update for Rework.`}
       />
 
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1150}
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1080}
         emptyText={isEmployee ? 'No updates submitted yet' : 'No updates for this day'} />
 
       {/* Employee ka submit / edit form */}

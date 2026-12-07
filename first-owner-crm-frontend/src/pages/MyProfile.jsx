@@ -14,7 +14,8 @@ import { formatINR } from '../lib/format'
 import { useAuth } from '../context/Auth'
 import { useRequests } from '../context/Requests'
 import { useCrmCollection } from '../lib/useCrmCollection'
-import { currentMonth } from '../lib/payroll'
+import { currentMonth, rowMonth, samePerson, monthLabel } from '../lib/payroll'
+import { MonthPicker } from '../components/staff/ui'
 
 const statusTone = {
   Pending:  'bg-amber-500/12 text-amber-600',
@@ -106,11 +107,14 @@ export default function MyProfile() {
   }, [staffList, me])
 
   const baseSalary = Number(myStaff?.salary) || 0
-  // salaryCut ISI MAHINE ka hota hai. Purane mahine ka padaa hua cut aaj ki
-  // salary me se nahi katna chahiye — mahina badla, hisaab saaf.
-  const salaryCut = myStaff?.cutMonth && myStaff.cutMonth !== currentMonth()
-    ? 0
-    : Number(myStaff?.salaryCut || 0)
+  // Month-wise from the salary cut records (picker starts on the current month),
+  // so a new month always starts again from the full base salary.
+  const [salaryMonth, setSalaryMonth] = useState(currentMonth)
+  const { rows: cutRows } = useCrmCollection('salary_cuts')
+  const myCuts = useMemo(() => (cutRows || []).filter((c) => rowMonth(c) === salaryMonth &&
+    (samePerson(c, me || {}) || (myStaff && samePerson(c, myStaff)))), [cutRows, salaryMonth, me, myStaff])
+  const salaryCut = myCuts.reduce((s, c) => s + (Number(c.amount) || 0), 0)
+  const cutReason = [...new Set(myCuts.map((c) => c.reason).filter(Boolean))].join(', ')
   const netSalary = Math.max(0, baseSalary - salaryCut)
 
   const [profile, setProfile] = useState({
@@ -295,10 +299,11 @@ export default function MyProfile() {
                   </div>
                   <div>
                     <p className="text-[13px] font-extrabold text-slate-800">My Salary &amp; Deductions Breakdown</p>
-                    <p className="text-[11.5px] font-medium text-slate-500">Super Admin / Management updated salary details</p>
+                    <p className="text-[11.5px] font-medium text-slate-500">{monthLabel(salaryMonth)} · cuts are counted month by month</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-4 text-[13px]">
+                  <MonthPicker value={salaryMonth} onChange={setSalaryMonth} label="Salary month" />
                   <div className="rounded-xl bg-white/70 px-3 py-1.5 border border-slate-200">
                     <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 block">Base Salary</span>
                     <span className="font-black text-slate-800">₹{formatINR(baseSalary)}</span>
@@ -315,10 +320,10 @@ export default function MyProfile() {
                   </div>
                 </div>
               </div>
-              {salaryCut > 0 && myStaff.cutReason && (
+              {salaryCut > 0 && cutReason && (
                 <div className="mt-3.5 flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-[12px] font-semibold text-amber-800 border border-amber-500/20">
                   <span className="font-extrabold uppercase tracking-wide text-[10.5px] bg-amber-500/20 px-2 py-0.5 rounded">Deduction Reason:</span>
-                  <span>{myStaff.cutReason}</span>
+                  <span>{cutReason}</span>
                 </div>
               )}
             </div>

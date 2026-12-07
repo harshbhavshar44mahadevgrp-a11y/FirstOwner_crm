@@ -5,7 +5,8 @@ import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import DetailModal from './DetailModal'
 import FormModal from '../ui/FormModal'
-import { Toolbar, Avatar, Pill, ActionBtn, reportTone } from './ui'
+import { Toolbar, Avatar, Pill, ActionBtn, MonthPicker, reportTone } from './ui'
+import { rowMonth, currentMonth } from '../../lib/payroll'
 import { dailyReports as seedReports } from '../../data/staff'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { formatINR } from '../../lib/format'
@@ -61,7 +62,10 @@ export default function ReportingView() {
   const empNames = useMemo(() => staffRows.map((s) => s.name).filter(Boolean), [staffRows])
   // Employee ko sirf apni reporting dikhti hai (purane CRM jaisa)
   const scope = useOwnScope()
-  const data = useMemo(() => scope(allRows), [scope, allRows])
+  // Month-wise (picker in the toolbar, starts on the current month).
+  const [month, setMonth] = useState(currentMonth)
+  const scoped = useMemo(() => scope(allRows), [scope, allRows])
+  const data = useMemo(() => scoped.filter((r) => rowMonth(r) === month), [scoped, month])
   // Employee apne hi naam par entry bana sakta hai — dropdown lock
   const formFields = useMemo(() => REPORT_FIELDS.map((f) => (f.key === 'emp'
     ? { ...f, options: scope.isOwnOnly ? [scope.name] : empNames }
@@ -164,8 +168,10 @@ export default function ReportingView() {
         addLabel="+ Add Report"
         onAdd={() => setAddOpen(true)}
         note="Daily work reports submitted by each executive — calls, leads, follow-ups, orders and business generated. Pending reports are highlighted for quick follow-up."
-      />
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1200} emptyText="No reports found" onRowClick={(r) => openView(r)} />
+      >
+        <MonthPicker value={month} onChange={setMonth} label="Report month" />
+      </Toolbar>
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1080} emptyText="No reports found" onRowClick={(r) => openView(r)} />
 
       <FormModal
         open={addOpen}

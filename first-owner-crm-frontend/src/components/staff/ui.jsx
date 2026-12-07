@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
-import { Search, Info, Settings2 } from 'lucide-react'
+import { Search, Info, Settings2, CalendarDays } from 'lucide-react'
+import { currentMonth } from '../../lib/payroll'
 
 /* ---- Avatar gradients keyed off the name ---- */
 const AVATAR_GRADS = [
@@ -148,6 +149,19 @@ export function ActionMenu({ items, title = 'Actions' }) {
         document.body,
       )}
     </>
+  )
+}
+
+/* ---- Month picker: every month-wise list starts on the current month ---- */
+export function MonthPicker({ value, onChange, label = 'Month' }) {
+  const now = currentMonth()
+  return (
+    <label className="glass flex items-center gap-2 rounded-2xl px-3 py-2.5 text-[12px] font-bold text-slate-600" title={label}>
+      <CalendarDays size={16} className="shrink-0 text-brand-500" />
+      <input type="month" value={value} max={now} aria-label={label}
+        onChange={(e) => onChange(e.target.value || now)}
+        className="bg-transparent text-[13px] font-extrabold text-slate-800 focus:outline-none" />
+    </label>
   )
 }
 

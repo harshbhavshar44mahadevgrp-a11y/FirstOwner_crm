@@ -758,3 +758,14 @@ button { transition-property: color, background-color, border-color, box-shadow,
 }
 .bg-gradient-to-r.from-brand-600.to-accent-500:hover,
 .bg-gradient-to-r.from-brand-500.to-accent-500:hover { background-color: #2b1c23 !important; }
+
+/* `truncate` does nothing on inline elements, so long text in table cells ran
+   into the next column. Inline-block + max-width makes the ellipsis work. */
+:where(span, a, em, strong, b, small).truncate { display: inline-block; max-width: 100%; vertical-align: bottom; }
+
+/* Light frosted panels inside popups: `bg-white/40` etc. were flipped to dark
+   (--color-white is dark in popups), so footers and info boxes turned muddy grey.
+   Faint overlays (/5–/25) stay flipped for the dark-designed popups. */
+.fixed.inset-0[class*="z-["] :is([class~="bg-white/30"], [class~="bg-white/40"], [class~="bg-white/50"]) { background-color: rgba(255, 255, 255, 0.55); }
+.fixed.inset-0[class*="z-["] :is([class~="bg-white/60"], [class~="bg-white/70"], [class~="bg-white/80"], [class~="bg-white/90"], [class~="bg-white/95"]) { background-color: rgba(255, 255, 255, 0.92); }
+.fixed.inset-0[class*="z-["] :is([class~="border-white/50"], [class~="border-white/60"], [class~="border-white/70"]) { border-color: rgba(26, 11, 18, 0.08); }

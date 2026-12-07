@@ -595,7 +595,7 @@ export default function TeamTasksView() {
             addLabel="⬇ Export CSV"
             onAdd={() => exportCSV(`team-daily-work-${date}`, rows, EXPORT_COLS)}
           />
-          <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1400}
+          <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1080}
             emptyText={loading ? 'Loading…' : 'No tasks assigned this day'} />
         </>
       )}

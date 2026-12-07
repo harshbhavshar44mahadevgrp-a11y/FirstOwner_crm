@@ -123,7 +123,7 @@ export default function RegistrationTable({ items, ...handlers }) {
       className="glass-strong glass-sheen depth-2 overflow-hidden rounded-3xl"
     >
       <div className="scroll-area overflow-x-auto">
-        <div className="min-w-[1180px]">
+        <div className="min-w-[1080px]">
           <div className={`${COLS} sticky top-0 z-10 grid items-center gap-3 border-b border-white/50 bg-white/50 px-4 py-3.5 text-[10.5px] font-bold uppercase tracking-wide text-slate-500 backdrop-blur`}>
             <span>Form</span>
             <span>Customer</span>

@@ -430,7 +430,7 @@ export default function Customer({ onNavigate }) {
                     whileHover={{ y: -2, scale: 1.02 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => setAddOpen(true)}
-                    className="shine flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2.5 text-[13.5px] font-bold text-white shadow-lg"
+                    className="shine flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2.5 text-[13.5px] font-bold text-white shadow-lg"
                     style={{ boxShadow: '0 10px 26px rgba(53,148,99,0.4)' }}
                   >
                     <UserPlus size={17} strokeWidth={2.4} />

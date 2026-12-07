@@ -61,7 +61,9 @@ function UserFormModal({ open, mode, initial, onSave, onClose, usernameTaken }) 
     onSave(payload)
   }
 
-  const inputCls = 'w-full bg-transparent text-[13.5px] font-semibold text-slate-700 placeholder:font-medium placeholder:text-slate-400 focus:outline-none'
+  // Fixed colours: popups flip the slate palette (index.css), which made typed
+  // values pale and placeholders look like real values.
+  const inputCls = 'w-full bg-transparent text-[13.5px] font-semibold text-[#1a0b12] placeholder:font-medium placeholder:text-[#9a8890] focus:outline-none'
 
   return (
     <AnimatePresence>

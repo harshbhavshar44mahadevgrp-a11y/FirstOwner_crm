@@ -4,14 +4,14 @@ import { PlaneTakeoff, Clock, CheckCircle2, XCircle, CalendarArrowDown, Calendar
 import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import FormModal from '../ui/FormModal'
-import { Toolbar, Avatar, Pill, ActionBtn, approvalTone } from './ui'
+import { Toolbar, Avatar, Pill, ActionBtn, MonthPicker, approvalTone } from './ui'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 import { useOwnScope } from '../../lib/useOwnScope'
 import { useRequests } from '../../context/Requests'
 import { LEAVE_TYPES, NOTICE_HOURS, noticeOk, minLeaveDate, leaveDays } from '../../lib/employeeRules'
-import { samePerson } from '../../lib/payroll'
+import { samePerson, rowMonth, currentMonth } from '../../lib/payroll'
 import { useAuth } from '../../context/Auth'
 
 const GRID = 'grid-cols-[1.5fr_1.1fr_1fr_1fr_0.6fr_1.7fr_1fr_1.5fr]'
@@ -54,7 +54,11 @@ export default function LeaveView() {
   const { currentUser } = useAuth()
   // Employee ko sirf apni leave applications dikhti hain
   const scope = useOwnScope()
-  const data = useMemo(() => scope(allRows), [scope, allRows])
+  // Month-wise (picker in the toolbar, starts on the current month); pending
+  // requests always show so none get missed.
+  const [month, setMonth] = useState(currentMonth)
+  const scoped = useMemo(() => scope(allRows), [scope, allRows])
+  const data = useMemo(() => scoped.filter((r) => rowMonth({ date: r.from || r.date, createdAt: r.createdAt }) === month || r.status === 'Pending'), [scoped, month])
   // Employee apne hi naam par entry bana sakta hai — dropdown lock
   // Employee: naam lock + 48h se pehle ki date pick hi na ho paaye.
   // Admin / super-admin backdated entry kar sakte hain (audit corrections).
@@ -182,8 +186,10 @@ export default function LeaveView() {
         addLabel="+ Apply Leave"
         onAdd={() => setAddOpen(true)}
         note={`⏰ Leave Rule: apply at least ${NOTICE_HOURS} hours (1 day) in advance — later requests are not accepted. Pending applications can be approved / rejected inline; processed ones stay locked for audit.`}
-      />
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1300} emptyText="No leave applications found" />
+      >
+        <MonthPicker value={month} onChange={setMonth} label="Leave month" />
+      </Toolbar>
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1080} emptyText="No leave applications found" />
 
       <FormModal
         open={addOpen}

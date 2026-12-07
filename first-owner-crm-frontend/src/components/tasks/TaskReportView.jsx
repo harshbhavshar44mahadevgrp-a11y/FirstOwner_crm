@@ -237,7 +237,7 @@ export default function TaskReportView() {
         note="Every submission appears here instantly for Admin and Super-Admin, with a bell 🔔 notification. Approve or send for Rework from here; your note is shown on the employee's page."
       />
 
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1300}
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1080}
         emptyText={loading ? 'Loading…' : 'No submissions in this range'} />
 
       <FormModal

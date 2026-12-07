@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'motion/react'
 import { X } from 'lucide-react'
-import { Avatar } from './ui'
+import { gradFor } from './ui'
 
 /**
  * Read-only detail viewer for View / Profile actions.
@@ -35,9 +35,14 @@ export default function DetailModal({ open, title, subtitle, name, items = [], o
 
             {/* Body */}
             <div className="scroll-area flex-1 overflow-y-auto p-6 bg-slate-900/50">
+              {/* Written in the popup palette (dark classes are flipped to light inside
+                  popups by index.css), so text stays readable. */}
               {name && (
-                <div className="mb-4">
-                  <Avatar name={name} />
+                <div className="mb-4 flex items-center gap-2.5">
+                  <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br ${gradFor(name)} text-[13px] font-bold text-white shadow-sm`}>
+                    {name.charAt(0).toUpperCase()}
+                  </div>
+                  <p className="truncate text-[14px] font-extrabold text-slate-100">{name}</p>
                 </div>
               )}
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -47,10 +52,10 @@ export default function DetailModal({ open, title, subtitle, name, items = [], o
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.3, delay: Math.min(i * 0.035, 0.3) }}
-                    className={`rounded-2xl border border-slate-200/80 bg-white/95 p-3.5 shadow-sm ${it.full ? 'sm:col-span-2' : ''}`}
+                    className={`rounded-2xl border border-slate-700/70 bg-slate-950 p-3.5 shadow-sm ${it.full ? 'sm:col-span-2' : ''}`}
                   >
-                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">{it.label}</p>
-                    <p className="mt-1 text-[14px] font-extrabold text-slate-800 break-words">{it.value ?? '—'}</p>
+                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600">{it.label}</p>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-[14px] font-extrabold text-slate-100">{it.value ?? '—'}</p>
                   </motion.div>
                 ))}
               </div>

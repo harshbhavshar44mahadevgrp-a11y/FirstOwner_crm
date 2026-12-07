@@ -114,7 +114,7 @@ export default function ImportLeadsModal({ open, onClose, onImport }) {
 
               <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-brand-400/50 bg-brand-500/5 px-4 py-6 text-center transition-colors hover:bg-brand-500/10">
                 <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-accent-400 text-white shadow-md"><Upload size={20} /></div>
-                <p className="text-[13px] font-bold text-slate-700">Click to choose a CSV file</p>
+                <p className="text-[13px] font-bold text-[#1a0b12]">Click to choose a CSV file</p>
                 <p className="text-[11.5px] font-medium text-slate-400">.csv / .txt supported</p>
                 <input ref={fileRef} type="file" accept=".csv,.txt,text/csv" onChange={onFile} className="hidden" />
               </label>

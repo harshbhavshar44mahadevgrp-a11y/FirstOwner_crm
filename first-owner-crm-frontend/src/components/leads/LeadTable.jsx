@@ -255,7 +255,7 @@ export default function LeadTable({ leads, onStage, onView, onQuote, onEdit, onD
 
       {/* Desktop — table */}
       <div className="scroll-area hidden overflow-x-auto lg:block">
-        <div className="min-w-[1200px]">
+        <div className="min-w-[1080px]">
           {/* Header */}
           {/* px-[26px] = rows wrapper ka p-2.5 + row ka px-4 — tabhi header cell
               aur row cell ek line me aate hain */}

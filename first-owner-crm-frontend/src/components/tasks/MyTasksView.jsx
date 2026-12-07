@@ -390,7 +390,7 @@ export default function MyTasksView() {
         note={`Admin assigns tasks daily. Submit by ${timeLabel(TASK_DUE_DEFAULT)} (or the given due time) — after that it is marked "Late". Submissions go to both Admin and Super-Admin.`}
       />
 
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1260}
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1080}
         emptyText={loading ? 'Loading…' : 'No tasks assigned yet'} />
 
       <FormModal
