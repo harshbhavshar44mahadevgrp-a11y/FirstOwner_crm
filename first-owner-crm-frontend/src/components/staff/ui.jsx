@@ -1,5 +1,7 @@
+import { useState, useRef, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
-import { Search, Info } from 'lucide-react'
+import { Search, Info, Settings2 } from 'lucide-react'
 
 /* ---- Avatar gradients keyed off the name ---- */
 const AVATAR_GRADS = [
@@ -82,6 +84,70 @@ export function ActionBtn({ icon: Icon, label, tone = 'slate', onClick }) {
       {Icon && <Icon size={13} />}
       {label}
     </motion.button>
+  )
+}
+
+/* ---- One settings button per row → popup with the row's actions in a grid.
+ * items: [{ icon, label, tone?, onClick, danger? }] — danger items go full width
+ * at the bottom. Rendered in a portal so the table's overflow can't clip it. */
+const MENU_TONE = {
+  brand: 'text-brand-700 hover:bg-brand-500/12',
+  sky: 'text-sky-700 hover:bg-sky-500/12',
+  slate: 'text-slate-700 hover:bg-slate-500/12',
+  rose: 'text-rose-600 bg-rose-500/8 hover:bg-rose-500/15',
+}
+export function ActionMenu({ items, title = 'Actions' }) {
+  const btn = useRef(null)
+  const [pos, setPos] = useState(null)
+  useEffect(() => {
+    if (!pos) return
+    const close = () => setPos(null)
+    const onKey = (e) => e.key === 'Escape' && close()
+    window.addEventListener('scroll', close, true); window.addEventListener('resize', close); window.addEventListener('keydown', onKey)
+    return () => { window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close); window.removeEventListener('keydown', onKey) }
+  }, [pos])
+  const open = () => {
+    const r = btn.current.getBoundingClientRect()
+    const W = 288, H = 60 + Math.ceil(items.length / 2) * 46
+    setPos({ left: Math.max(8, Math.min(r.right - W, window.innerWidth - W - 8)), top: r.bottom + H + 8 > window.innerHeight ? Math.max(8, r.top - H - 6) : r.bottom + 6, W })
+  }
+  const run = (fn) => { setPos(null); fn() }
+  const normal = items.filter((i) => !i.danger), danger = items.filter((i) => i.danger)
+  return (
+    <>
+      <button ref={btn} type="button" title={title} aria-label={title} aria-haspopup="menu" aria-expanded={!!pos}
+        onClick={() => (pos ? setPos(null) : open())}
+        className={`grid h-9 w-9 place-items-center rounded-xl border transition ${pos ? 'border-brand-500/50 bg-brand-500/15 text-brand-700' : 'border-slate-300/60 bg-white/60 text-slate-600 hover:bg-white hover:text-slate-900'}`}>
+        <Settings2 size={16} />
+      </button>
+      {pos && createPortal(
+        <>
+          <div className="fixed inset-0 z-[90]" onClick={() => setPos(null)} />
+          <motion.div role="menu" initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.14 }}
+            style={{ left: pos.left, top: pos.top, width: pos.W }}
+            className="fixed z-[91] rounded-2xl border border-white/70 bg-white/95 p-2 shadow-[0_18px_50px_rgba(30,30,40,0.22)] backdrop-blur">
+            <p className="px-2 pb-1.5 pt-0.5 text-[10.5px] font-bold uppercase tracking-wide text-slate-400">{title}</p>
+            <div className="grid grid-cols-2 gap-1">
+              {normal.map(({ icon: Icon, label, tone = 'slate', onClick }) => (
+                <button key={label} role="menuitem" type="button" onClick={() => run(onClick)}
+                  className={`flex items-center gap-2 rounded-xl px-2.5 py-2.5 text-left text-[12.5px] font-bold leading-tight transition ${MENU_TONE[tone] || MENU_TONE.slate}`}>
+                  {Icon && <Icon size={15} className="shrink-0" />}{label}
+                </button>
+              ))}
+            </div>
+            {danger.length > 0 && <div className="mt-1.5 space-y-1 border-t border-slate-200/70 pt-1.5">
+              {danger.map(({ icon: Icon, label, onClick }) => (
+                <button key={label} role="menuitem" type="button" onClick={() => run(onClick)}
+                  className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-2.5 text-[12.5px] font-bold transition ${MENU_TONE.rose}`}>
+                  {Icon && <Icon size={15} />}{label}
+                </button>
+              ))}
+            </div>}
+          </motion.div>
+        </>,
+        document.body,
+      )}
+    </>
   )
 }
 

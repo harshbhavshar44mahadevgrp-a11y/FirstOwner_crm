@@ -9,7 +9,7 @@ import TransferLeadsModal from './TransferLeadsModal'
 import FollowUpAlert from './FollowUpAlert'
 import FormModal from '../ui/FormModal'
 import Select from '../ui/Select'
-import { Toolbar, Avatar, Pill, ActionBtn, activeTone } from './ui'
+import { Toolbar, Avatar, Pill, ActionMenu, activeTone } from './ui'
 import { employees as seedEmployees } from '../../data/staff'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useFollowUpPending } from '../../lib/useFollowUpPending'
@@ -19,7 +19,7 @@ import { formatINR } from '../../lib/format'
 import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 
-const GRID = 'grid-cols-[1.4fr_1fr_0.95fr_1.7fr_0.95fr_0.75fr_1fr_2.9fr]'
+const GRID = 'grid-cols-[1.5fr_1fr_1fr_1.8fr_1fr_0.75fr_1fr_0.65fr]'
 
 const SUB_ROLE_OPTIONS = ['Telecaller', 'HR', 'Sales Executive', 'MetaAds', 'BDE', 'Developer']
 const STATUS_OPTIONS = ['Active', 'Inactive']
@@ -451,13 +451,15 @@ export default function EmployeeView({ onNavigate }) {
     {
       key: 'action', label: 'Action', align: 'right',
       render: (r) => (
-        <div className="flex items-center justify-end gap-1.5">
-          <ActionBtn icon={Eye} label="View" tone="brand" onClick={() => openView(r)} />
-          <ActionBtn icon={Pencil} label="Edit" tone="slate" onClick={() => setEditRow(r)} />
-          <ActionBtn icon={IdCard} label="Profile" tone="sky" onClick={() => openProfile(r)} />
-          <ActionBtn icon={ArrowLeftRight} label="Transfer Leads" tone="brand" onClick={() => setTransferRow(r)} />
-          <ActionBtn icon={UserX} label="Mark as Ex-Employee" tone="slate" onClick={() => handleMarkEx(r)} />
-          <ActionBtn icon={UserMinus} label="Remove Employee" tone="roseSoft" onClick={() => handleRemove(r)} />
+        <div className="flex justify-end">
+          <ActionMenu title={`${r.name} — actions`} items={[
+            { icon: Eye, label: 'View', tone: 'brand', onClick: () => openView(r) },
+            { icon: Pencil, label: 'Edit', onClick: () => setEditRow(r) },
+            { icon: IdCard, label: 'Profile', tone: 'sky', onClick: () => openProfile(r) },
+            { icon: ArrowLeftRight, label: 'Transfer Leads', tone: 'brand', onClick: () => setTransferRow(r) },
+            { icon: UserX, label: 'Mark as Ex-Employee', onClick: () => handleMarkEx(r) },
+            { icon: UserMinus, label: 'Remove Employee', danger: true, onClick: () => handleRemove(r) },
+          ]} />
         </div>
       ),
     },
@@ -501,7 +503,7 @@ export default function EmployeeView({ onNavigate }) {
       {dataError && (
         <div className="rounded-2xl bg-rose-500/8 px-4 py-3 text-[13px] font-medium text-rose-600">{dataError}</div>
       )}
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1450} emptyText="No employees found" onRowClick={(r) => setDossierEmp(r)} />
+      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1150} emptyText="No employees found" onRowClick={(r) => setDossierEmp(r)} />
 
       <FormModal
         open={addOpen}
