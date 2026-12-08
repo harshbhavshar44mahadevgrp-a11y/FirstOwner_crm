@@ -159,7 +159,7 @@
   --text-muted: #3b2a31;
   --text-faint: #9a8890;
 
-  --ring: rgba(255, 107, 26, 0.38);
+  --ring: rgba(123, 63, 242, 0.22);
   --sidebar-bg: #1a0b12;
 }
 
@@ -600,7 +600,7 @@ option {
 .field-dark:hover { border-color: rgba(123, 63, 242, 0.4); }
 .field-dark:focus-within {
   border-color: #9d72f7;
-  box-shadow: 0 0 0 4px rgba(255, 107, 26, 0.35);
+  box-shadow: 0 0 0 4px rgba(123, 63, 242, 0.22);
 }
 .field-dark input,
 .field-dark select,
@@ -705,6 +705,8 @@ tr.row-accent:hover > td:first-child::before { opacity: 1; }
 h1, h2, h3, .font-display { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; }
 ::selection { background: #ff6b1a; color: #1a0b12; }
 :focus-visible { outline: 3px solid rgba(255, 107, 26, 0.7); outline-offset: 2px; }
+/* No orange outline inside text fields — the field box itself shows focus. */
+:is(input, textarea, select):focus, :is(input, textarea, select):focus-visible { outline: none; }
 
 /* Each CRM section gets its own pastel canvas, like each page of the website */
 [data-section="main"]       { --bg-2: #d9ccff; }

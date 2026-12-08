@@ -391,7 +391,7 @@ function WrapUpsView({ sessions, isBoss, me, t }) {
 
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={() => shift(-1)} className={navBtn} aria-label="Previous day"><ChevronLeft size={18} /></button>
-        <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 shadow-sm ring-1 ring-ink/5 focus-within:ring-4 focus-within:ring-accent-300">
+        <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 shadow-sm ring-1 ring-ink/5 focus-within:ring-4 focus-within:ring-brand-300">
           <input type="date" value={day} max={t} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Wrap-up date"
             className="bg-transparent text-[14px] font-semibold text-ink outline-none" />
         </label>
@@ -702,7 +702,7 @@ function TargetsView({ people, leads, targets, canEdit, t, onSave }) {
                             value={editing ? draft[x.u.id] : (x.goal || '')} placeholder="Set target"
                             onChange={(e) => setDraft((d) => ({ ...d, [x.u.id]: e.target.value }))}
                             onKeyDown={(e) => e.key === 'Enter' && save(x)}
-                            className="w-[140px] rounded-full bg-cream px-3.5 py-2 tabular-nums outline-none ring-1 ring-ink/10 focus:ring-4 focus:ring-accent-300" />
+                            className="w-[140px] rounded-full bg-cream px-3.5 py-2 tabular-nums outline-none ring-1 ring-ink/10 focus:ring-4 focus:ring-brand-300" />
                           {editing && (
                             <button onClick={() => save(x)} disabled={saving === x.u.id} className="rounded-full bg-ink px-3.5 py-2 text-[12.5px] font-semibold text-cream disabled:opacity-60">
                               {saving === x.u.id ? 'Saving…' : 'Save'}
@@ -957,19 +957,19 @@ export default function SalesPortal({ onExit, onNavigate }) {
 
   const Filters = (
     <div className="flex flex-wrap items-center gap-2">
-      <label className="flex min-w-[220px] flex-1 items-center gap-2 rounded-full bg-white px-4 py-2.5 shadow-sm ring-1 ring-ink/5 focus-within:ring-4 focus-within:ring-accent-300">
+      <label className="flex min-w-[220px] flex-1 items-center gap-2 rounded-full bg-white px-4 py-2.5 shadow-sm ring-1 ring-ink/5 focus-within:ring-4 focus-within:ring-brand-300">
         <Search size={16} className="text-ink-400" />
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search lead, mobile, company…" className="w-full bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-400" />
       </label>
       <div className="w-[190px]">
-        <Select value={industry} onChange={(e) => setIndustry(e.target.value)} ariaLabel="Filter by industry" className="rounded-full bg-white px-4 py-2.5 text-[14px] font-semibold text-ink shadow-sm ring-1 ring-ink/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-300">
+        <Select value={industry} onChange={(e) => setIndustry(e.target.value)} ariaLabel="Filter by industry" className="rounded-full bg-white px-4 py-2.5 text-[14px] font-semibold text-ink shadow-sm ring-1 ring-ink/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">
           <option value="">All industries</option>
           {INDUSTRIES.map((i) => <option key={i} value={i}>{i}</option>)}
         </Select>
       </div>
       {isBoss && (
         <div className="w-[190px]">
-          <Select value={person} onChange={(e) => setPerson(e.target.value)} ariaLabel="Filter by salesperson" className="rounded-full bg-white px-4 py-2.5 text-[14px] font-semibold text-ink shadow-sm ring-1 ring-ink/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-300">
+          <Select value={person} onChange={(e) => setPerson(e.target.value)} ariaLabel="Filter by salesperson" className="rounded-full bg-white px-4 py-2.5 text-[14px] font-semibold text-ink shadow-sm ring-1 ring-ink/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">
             <option value="">All salespeople</option>
             {sellers.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
           </Select>
