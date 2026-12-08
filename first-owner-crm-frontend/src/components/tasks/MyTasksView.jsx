@@ -258,8 +258,10 @@ export default function MyTasksView() {
     { key: 'action', label: 'Action', align: 'right', render: (r) => (
         <div className="flex justify-end gap-1">
           <ActionBtn icon={Eye} label="View" tone="brand" onClick={() => openView(r)} />
-          <ActionBtn icon={isSubmitted(r) ? RotateCcw : Send} label={isSubmitted(r) ? 'Edit' : 'Submit'} tone="emerald"
-            onClick={() => setSubmitFor(r)} />
+          {r.status === 'Approved'
+            ? <span className="text-[11.5px] font-semibold text-emerald-600">Approved</span>
+            : <ActionBtn icon={isSubmitted(r) ? RotateCcw : Send} label={isSubmitted(r) ? 'Edit' : 'Submit'} tone="emerald"
+                onClick={() => setSubmitFor(r)} />}
         </div>
       ) },
   ]

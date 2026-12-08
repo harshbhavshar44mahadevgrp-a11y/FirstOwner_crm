@@ -92,7 +92,8 @@ const aliveChallenges = (rows: ChallengeRow[], now = Date.now()) =>
   (rows || []).filter((c) => c?.expiresAt && new Date(c.expiresAt).getTime() > now);
 
 export async function saveChallenge(key: string, challenge: string, type: "register" | "login"): Promise<void> {
-  const rows = aliveChallenges(await readAllAsync<ChallengeRow>(CHAL_COL));
+  const raw = await readAllAsync<ChallengeRow>(CHAL_COL);
+  const rows = aliveChallenges(raw);
   // Ek key ki ek hi challenge — purani hata kar nayi.
   const next = rows.filter((c) => !(c.key === key && c.type === type));
   next.unshift({
@@ -102,7 +103,7 @@ export async function saveChallenge(key: string, challenge: string, type: "regis
     type,
     expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS).toISOString(),
   });
-  await writeAllAsync(CHAL_COL, next.slice(0, 200));
+  await writeAllAsync(CHAL_COL, next.slice(0, 200), raw);
 }
 
 /** Challenge nikal kar TURANT hata deta hai — ek challenge sirf ek baar chalti hai. */
@@ -110,7 +111,7 @@ export async function takeChallenge(key: string, type: "register" | "login"): Pr
   const rows = aliveChallenges(await readAllAsync<ChallengeRow>(CHAL_COL));
   const found = rows.find((c) => c.key === key && c.type === type);
   if (!found) return "";
-  await writeAllAsync(CHAL_COL, rows.filter((c) => c.id !== found.id));
+  await writeAllAsync(CHAL_COL, rows.filter((c) => c.id !== found.id), rows);
   return found.challenge;
 }
 
@@ -150,7 +151,7 @@ export async function deletePasskey(id: string, userId?: string): Promise<boolea
   const next = rows.filter((p) =>
     !(String(p.id) === String(id) && (!userId || String(p.userId) === String(userId))));
   if (next.length === rows.length) return false;
-  await writeAllAsync(CRED_COL, next);
+  await writeAllAsync(CRED_COL, next, rows);
   return true;
 }
 
@@ -159,7 +160,7 @@ export async function deleteAllForUser(userId: string): Promise<number> {
   const rows = await readAllAsync<PasskeyRow>(CRED_COL);
   const next = rows.filter((p) => String(p.userId) !== String(userId));
   const removed = rows.length - next.length;
-  if (removed) await writeAllAsync(CRED_COL, next);
+  if (removed) await writeAllAsync(CRED_COL, next, rows);
   return removed;
 }
 

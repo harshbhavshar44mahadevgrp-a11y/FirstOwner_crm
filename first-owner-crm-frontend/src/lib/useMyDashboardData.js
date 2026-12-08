@@ -265,7 +265,7 @@ function computeTeam(data, R, today) {
   const team = [...byEmp.values()].sort((a, b) => b.business - a.business || b.orders - a.orders)
 
   const attToday = data.attendance.filter((a) => toISO(a.date) === today)
-  const activeStaff = data.staff.filter((s) => !s.status || /active/i.test(String(s.status)))
+  const activeStaff = data.staff.filter((s) => !s.exEmployee && (!s.status || /^active$/i.test(String(s.status).trim())))
   const attendanceToday = {
     punchedIn: attToday.filter((a) => a.inTime).length,
     punchedOut: attToday.filter((a) => a.outTime).length,

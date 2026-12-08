@@ -50,8 +50,9 @@ const Ctx = createContext(null)
 export function WorkSessionProvider({ children }) {
   const { currentUser } = useAuth()
   const { rows, setRows, reload } = useCrmCollection('work_sessions')
-  const lastInput = useRef(Date.now())
-  const lastBeat = useRef(0)
+  // Nothing counts as activity until the person actually uses the CRM after load.
+  const lastInput = useRef(0)
+  const lastBeat = useRef(Date.now())
   const [remind, setRemind] = useState(false)
 
   const me = String(currentUser?.id || '')
@@ -99,6 +100,14 @@ export function WorkSessionProvider({ children }) {
     const t = setInterval(poll, 60000)
     return () => { clearInterval(t); window.removeEventListener('click', askDesktopNotify) }
   }, [me, isAdmin, role, open, currentUser])
+
+  // Employees: refresh the shift row every minute, so a restart by the super
+  // admin (or an end from another device) shows up without a page reload.
+  useEffect(() => {
+    if (!me || isAdmin) return
+    const t = setInterval(() => reload(), 60000)
+    return () => clearInterval(t)
+  }, [me, isAdmin, reload])
 
   // Heartbeat: "CRM open" + "used the CRM since the last beat".
   useEffect(() => {

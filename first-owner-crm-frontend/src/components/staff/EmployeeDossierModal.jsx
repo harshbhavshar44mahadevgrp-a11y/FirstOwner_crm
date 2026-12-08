@@ -43,10 +43,6 @@ export default function EmployeeDossierModal({ open, employee, onClose }) {
     if (targetUsername && recEmp === targetUsername) return true
     if (targetName && recEmp === targetName) return true
 
-    if (recEmp.length >= 3 && targetName.length >= 3) {
-      if (targetName.includes(recEmp) || recEmp.includes(targetName)) return true
-    }
-
     return false
   }
 
@@ -91,7 +87,7 @@ export default function EmployeeDossierModal({ open, employee, onClose }) {
   const pendingTasks = filteredTasks.length - completedTasks
   const taskCompletionRate = filteredTasks.length > 0 ? Math.round((completedTasks / filteredTasks.length) * 100) : 100
 
-  const presentDays = filteredAttendance.filter((a) => a.status === 'Present' || a.status === 'Late').length
+  const presentDays = filteredAttendance.filter((a) => a.status === 'Present' || a.status === 'Half Day').length
   const absentDays = filteredAttendance.filter((a) => a.status === 'Absent').length
 
   // Net payable ISI MAHINE ke cut se banta hai — upar wala date filter sirf

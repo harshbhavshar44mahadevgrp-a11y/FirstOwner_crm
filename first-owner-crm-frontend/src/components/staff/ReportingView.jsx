@@ -5,7 +5,7 @@ import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import DetailModal from './DetailModal'
 import FormModal from '../ui/FormModal'
-import { Toolbar, Avatar, Pill, ActionBtn, MonthPicker, reportTone } from './ui'
+import { Toolbar, Avatar, Pill, ActionBtn, MonthPicker, DayPicker, todayLocal, reportTone } from './ui'
 import { rowMonth, currentMonth } from '../../lib/payroll'
 import { dailyReports as seedReports } from '../../data/staff'
 import { useCrmCollection } from '../../lib/useCrmCollection'
@@ -64,8 +64,11 @@ export default function ReportingView() {
   const scope = useOwnScope()
   // Month-wise (picker in the toolbar, starts on the current month).
   const [month, setMonth] = useState(currentMonth)
+  // Day filter — starts on today; "All" shows the whole month.
+  const [day, setDay] = useState(todayLocal)
+  const pickDay = (d) => { setDay(d); if (d) setMonth(d.slice(0, 7)) }
   const scoped = useMemo(() => scope(allRows), [scope, allRows])
-  const data = useMemo(() => scoped.filter((r) => rowMonth(r) === month), [scoped, month])
+  const data = useMemo(() => scoped.filter((r) => rowMonth(r) === month && (!day || String(r.date || '') === day)), [scoped, month, day])
   // Employee apne hi naam par entry bana sakta hai — dropdown lock
   const formFields = useMemo(() => REPORT_FIELDS.map((f) => (f.key === 'emp'
     ? { ...f, options: scope.isOwnOnly ? [scope.name] : empNames }
@@ -169,7 +172,8 @@ export default function ReportingView() {
         onAdd={() => setAddOpen(true)}
         note="Daily work reports submitted by each executive — calls, leads, follow-ups, orders and business generated. Pending reports are highlighted for quick follow-up."
       >
-        <MonthPicker value={month} onChange={setMonth} label="Report month" />
+        <DayPicker value={day} onChange={pickDay} label="Report date" allLabel="Whole month" />
+        <MonthPicker value={month} onChange={(m) => { setMonth(m); setDay('') }} label="Report month" />
       </Toolbar>
       <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={1080} emptyText="No reports found" onRowClick={(r) => openView(r)} />
 

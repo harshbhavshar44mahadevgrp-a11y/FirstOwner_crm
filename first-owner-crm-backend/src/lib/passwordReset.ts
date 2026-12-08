@@ -145,7 +145,7 @@ export async function startReset(
   };
 
   // Us user ka ek waqt me ek hi code chale.
-  await writeAllAsync(COL, [row, ...list.filter((r) => r.userId !== user.id)].slice(0, 100));
+  await writeAllAsync(COL, [row, ...list.filter((r) => r.userId !== user.id)].slice(0, 100), list);
 
   // Mail pehle, warna code to ban gaya par pahuncha kahin nahi — user atak
   // jata hai. Fail hone par challenge row rehne do, agla try usi ko replace

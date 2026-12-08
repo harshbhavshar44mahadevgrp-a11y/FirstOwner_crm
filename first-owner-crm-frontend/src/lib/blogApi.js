@@ -1,7 +1,7 @@
 import { authHeaders } from './session'
 // blogApi.js — server-backed blog engine with resilient fallback
 const BASE = import.meta.env.VITE_API_BASE || ''
-const KEY = import.meta.env.VITE_CRM_API_KEY || 'first-owner-crm-secret-key-2026'
+const KEY = import.meta.env.VITE_CRM_API_KEY || ''
 
 const url = (path) => `${BASE}/api/crm-blog${path}`
 

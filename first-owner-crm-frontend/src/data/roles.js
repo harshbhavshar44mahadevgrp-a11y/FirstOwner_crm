@@ -98,7 +98,7 @@ const SUB_TABS = {
   employee: {
     // Employee List / Incentive Report = super-admin only
     // 'daily-update' — din me 2 baar ka work update employee khud deta hai
-    staff: ['reporting', 'daily-update', 'leaves', 'advance', 'salary-cut'],
+    staff: ['reporting', 'daily-update', 'attendance', 'leaves', 'advance', 'salary-cut'],
     // Special Form aur uski report super-admin only; sirf Invoice Master khula
     'special-group': ['invoice'],
     // Daily Work Tasks — employee sirf apna kaam dekhta/submit karta hai.

@@ -86,14 +86,15 @@ export async function createSession(
     expiresAt,
   };
 
-  const rows = prune(await readAllAsync<SessionRow>(COL), now);
+  const raw = await readAllAsync<SessionRow>(COL);
+  const rows = prune(raw, now);
 
   // Ek user ke purane device limit se zyada ho gaye to sabse purana hata do.
   const mine = rows.filter((s) => s.userId === row.userId)
     .sort((a, b) => String(b.lastUsedAt).localeCompare(String(a.lastUsedAt)));
   const drop = new Set(mine.slice(MAX_PER_USER - 1).map((s) => s.id));
 
-  await writeAllAsync(COL, [row, ...rows.filter((s) => !drop.has(s.id))]);
+  await writeAllAsync(COL, [row, ...rows.filter((s) => !drop.has(s.id))], raw);
   return { token, expiresAt };
 }
 
@@ -119,7 +120,7 @@ export async function verifySession(token: string): Promise<SessionRow | null> {
       s.id === found.id
         ? { ...s, lastUsedAt: new Date(now).toISOString(), expiresAt: new Date(now + TTL_MS).toISOString() }
         : s);
-    await writeAllAsync(COL, next);
+    await writeAllAsync(COL, next, rows);
   }
   return found;
 }
@@ -134,7 +135,7 @@ export async function revokeSession(token: string): Promise<boolean> {
   const rows = await readAllAsync<SessionRow>(COL);
   const next = prune(rows).filter((s) => s.tokenHash !== hash);
   if (next.length === prune(rows).length) return false;
-  await writeAllAsync(COL, next);
+  await writeAllAsync(COL, next, rows);
   return true;
 }
 
@@ -142,10 +143,11 @@ export async function revokeSession(token: string): Promise<boolean> {
 export async function revokeAllForUser(userId: string): Promise<number> {
   const id = String(userId || "");
   if (!id) return 0;
-  const rows = prune(await readAllAsync<SessionRow>(COL));
+  const raw = await readAllAsync<SessionRow>(COL);
+  const rows = prune(raw);
   const next = rows.filter((s) => s.userId !== id);
   const removed = rows.length - next.length;
-  if (removed) await writeAllAsync(COL, next);
+  if (removed) await writeAllAsync(COL, next, raw);
   return removed;
 }
 

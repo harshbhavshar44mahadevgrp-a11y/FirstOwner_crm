@@ -4,7 +4,7 @@ import { ROLES, ADMIN_TEAMS, roleCanAccess, roleCanAccessTab, filterTabsForRole 
 import { clearOnceFlags } from '../lib/oncePerLogin'
 import { apiList } from '../lib/crmApi'
 import {
-  apiLogin, apiVerifyOtp, apiLogout, apiListUsers, apiSeedUsers, apiCreateUser, apiUpdateUser, apiDeleteUser,
+  apiLogin, apiVerifyOtp, apiLogout, apiListUsers, apiCreateUser, apiUpdateUser, apiDeleteUser,
 } from '../lib/authApi'
 // [NEW] Face / Fingerprint login — asli verify device ke security chip me hota hai.
 import { loginWithPasskey } from '../lib/passkeyApi'
@@ -28,10 +28,7 @@ export function AuthProvider({ children }) {
   // Load the user list from the server; first run seeds the built-in accounts.
   const refreshUsers = useCallback(async () => {
     try {
-      let list = await apiListUsers()
-      // First run: the SERVER creates the starter accounts (it owns the
-      // passwords), so nothing sensitive is sent from the browser.
-      if (!list.length) list = await apiSeedUsers()
+      const list = await apiListUsers()
       setUsers(list)
       setAuthError('')
       return list
@@ -63,8 +60,10 @@ export function AuthProvider({ children }) {
   // Andar le jaane ka ek hi rasta — dono step isi se guzarte hain.
   const enter = useCallback((u) => {
     setCurrentUser(u)
+    setAuthError('')
     try { localStorage.setItem(SESSION_KEY, String(u.id)) } catch { /* ignore */ }
     refreshUsers()
+    try { window.dispatchEvent(new Event('crm:login')) } catch { /* ignore */ }
   }, [refreshUsers])
 
   /* Step 1 — password. Sahi hua to server mobile par code bhejta hai aur yahan
@@ -97,14 +96,12 @@ export function AuthProvider({ children }) {
   const loginPasskey = useCallback(async () => {
     try {
       const u = await loginWithPasskey()
-      setCurrentUser(u)
-      try { localStorage.setItem(SESSION_KEY, String(u.id)) } catch { /* ignore */ }
-      refreshUsers()
+      enter(u)
       return { ok: true }
     } catch (e) {
       return { ok: false, error: e.message || 'Face login failed' }
     }
-  }, [refreshUsers])
+  }, [enter])
 
   const logout = useCallback(() => {
     setCurrentUser(null)
@@ -113,6 +110,18 @@ export function AuthProvider({ children }) {
     apiLogout()
     // "Ek login me ek baar" wale popups agli login me phir dikh sakein
     clearOnceFlags()
+  }, [])
+
+  // The server answered 401 (session expired / user deactivated): show the login screen.
+  useEffect(() => {
+    const onUnauthorized = () => {
+      setCurrentUser((cu) => {
+        if (cu) { try { localStorage.removeItem(SESSION_KEY) } catch { /* ignore */ } setAuthError('Your session has ended. Please log in again.') }
+        return null
+      })
+    }
+    window.addEventListener('crm:unauthorized', onUnauthorized)
+    return () => window.removeEventListener('crm:unauthorized', onUnauthorized)
   }, [])
 
 

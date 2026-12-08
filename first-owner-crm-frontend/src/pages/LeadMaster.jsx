@@ -41,7 +41,7 @@ const EXPORT_COLS = [
 
 export default function LeadMaster() {
   const { toast, confirm, setExporter } = useCrmUI()
-  const { roleId, currentUser } = useAuth()
+  const { roleId, currentUser, inMyTeam } = useAuth()
   const meName = currentUser?.name || ''
   const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
   // Server-backed: leads live on the website's server, shared by every user.
@@ -49,9 +49,10 @@ export default function LeadMaster() {
     useCrmCollection('leads', seedLeads)
   // Assign dropdown ka asli roster — yahan ek hi baar load hota hai, har lead row par nahi
   const { rows: staffRows } = useCrmCollection('staff')
+  // Current people in my team only (no Inactive / ex-employees).
   const assignees = useMemo(
-    () => [...new Set(staffRows.map((e) => e.name).filter(Boolean))],
-    [staffRows]
+    () => [...new Set(staffRows.filter((e) => String(e.status || 'Active') !== 'Inactive' && !e.exEmployee && inMyTeam(e)).map((e) => e.name).filter(Boolean))],
+    [staffRows, inMyTeam]
   )
   // Lead By ka dropdown asli staff roster se bhare — EMPLOYEES me sirf
   // 'Super Admin' pada tha, isliye kisi aur ka naam chuna hi nahi ja sakta tha.
@@ -144,7 +145,9 @@ export default function LeadMaster() {
 
   const handleEditSave = async (v) => {
     try {
-      await update(editLead.id, { ...v, updatedBy: v.leadBy || editLead.leadBy })
+      // Changing "Lead By" re-assigns the lead (both owner fields move together).
+      const moved = canAssign && v.leadBy && v.leadBy !== editLead.leadBy
+      await update(editLead.id, { ...v, updatedBy: currentUser?.name || v.leadBy, ...(moved ? { assignedTo: v.leadBy, assignedAt: new Date().toISOString() } : {}) })
       setEditLead(null)
       toast('Lead updated', 'success')
     } catch (e) { toast(e.message, 'error') }
@@ -324,7 +327,7 @@ export default function LeadMaster() {
         open={!!editLead}
         title={`Edit Lead — ${editLead?.name || ''}`}
         subtitle="Update inquiry details"
-        fields={leadFieldsFor(editLead)}
+        fields={canAssign ? leadFieldsFor(editLead) : LEAD_FIELDS.map((f) => (f.key === 'leadBy' ? { ...f, options: [editLead?.leadBy || meName] } : f))}
         initial={editLead || {}}
         saveLabel="Save Changes"
         onSave={handleEditSave}

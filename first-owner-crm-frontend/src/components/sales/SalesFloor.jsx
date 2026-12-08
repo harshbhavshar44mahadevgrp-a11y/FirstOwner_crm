@@ -299,7 +299,7 @@ export function PipelineRail({ stages, rows, active, onPick }) {
 
 /* Boss view: the live sales floor — one pod per salesperson. */
 export function FloorBoard({ people, now, onRestart }) {
-  const on = people.filter((p) => p.status === 'Online' || p.status === 'Inactive').length
+  const on = people.filter((p) => ['Online', 'Paused', 'Inactive'].includes(p.status)).length
   const order = ['Online', 'Paused', 'Inactive', 'Offline', 'Ended', 'Not started']
   const sorted = [...people].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))
   const count = (s) => people.filter((p) => p.status === s).length
@@ -365,11 +365,13 @@ export function FloorBoard({ people, now, onRestart }) {
 
 /* Fires once when a value crosses a threshold (e.g. target reached). */
 export function useCrossing(value, threshold, ready = true) {
-  const prev = useRef(value)
+  const prev = useRef(null)
   const [fired, setFired] = useState(0)
   useEffect(() => {
-    // Not ready (data still loading) → just remember the value, don't celebrate.
-    if (ready && prev.current < threshold && value >= threshold) setFired(Date.now())
+    // Not ready (data still loading) → ignore. The first ready value is only
+    // remembered, so a page load with the goal already met does not celebrate.
+    if (!ready) return
+    if (prev.current !== null && prev.current < threshold && value >= threshold) setFired(Date.now())
     prev.current = value
   }, [value, threshold, ready])
   return fired

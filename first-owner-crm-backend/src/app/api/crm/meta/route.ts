@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { readAllAsync, writeAllAsync } from "@/lib/db";
-import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
+import { actorFromRequest, withCors, crmOptions } from "@/lib/crmAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -141,7 +141,7 @@ export async function OPTIONS(req: NextRequest) {
 
 /* ── GET: saved account, or live Graph data via ?resource= ───────────────── */
 export async function GET(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
+  if (!((a) => a && (a.role === "admin" || a.role === "super-admin"))(await actorFromRequest(req))) return withCors(req, bad("Admins only.", 403));
 
   const acc = await loadAsync();
   const resource = req.nextUrl.searchParams.get("resource");
@@ -374,7 +374,7 @@ export async function GET(req: NextRequest) {
 
 /* ── POST: save / verify / disconnect ────────────────────────────────────── */
 export async function POST(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
+  if (!((a) => a && (a.role === "admin" || a.role === "super-admin"))(await actorFromRequest(req))) return withCors(req, bad("Admins only.", 403));
 
   const body = await req.json().catch(() => ({} as any));
   const op = body?.op;

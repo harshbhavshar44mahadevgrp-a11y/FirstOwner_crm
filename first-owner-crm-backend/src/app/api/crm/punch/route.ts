@@ -20,6 +20,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { readAllAsync, writeAllAsync, genId } from "@/lib/db";
 import { withCors, crmOptions } from "@/lib/crmAuth";
+import { withLock } from "@/lib/lock";
 import {
   applyLateCut, baseSalaryOf, earlyCutFor,
   LATE_CUT_REASON, EARLY_CUT_REASON, HALFDAY_AFTER,
@@ -107,6 +108,10 @@ export async function POST(req: NextRequest) {
   const users = await readAllAsync<any>(USERS);
   const user = users.find((u) => String(u.id) === String(body?.userId || ""));
   if (!user || !isActive(user)) return withCors(req, bad("Please select your name first.", 400));
+  return withLock(`punch:${user.id}`, () => punch(req, op, user));
+}
+
+async function punch(req: NextRequest, op: string, user: any) {
   const office = officeNow();
   const nowIso = new Date().toISOString();
   const rows = await readAllAsync<any>(ATTENDANCE);
@@ -114,6 +119,7 @@ export async function POST(req: NextRequest) {
 
   if (op === "in") {
     if (todayRow) return withCors(req, bad(`Already checked in today at ${todayRow.inTime}.`));
+    if (office.minutes >= 18 * 60) return withCors(req, bad("Office hours are over (6:00 PM). Check in tomorrow."));
     const halfDay = office.minutes > HALFDAY_AFTER;
     let cutAmt = 0;
     if (halfDay) {

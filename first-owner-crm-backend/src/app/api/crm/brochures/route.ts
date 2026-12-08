@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readAll, writeAll, genId } from "@/lib/db";
-import { crmAuthed, withCors, crmOptions } from "@/lib/crmAuth";
+import { actorFromRequest, withCors, crmOptions } from "@/lib/crmAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -83,7 +83,7 @@ function cleanInput(data: any) {
 }
 
 export async function GET(req: NextRequest) {
-  if (!crmAuthed(req)) return withCors(req, NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 }));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, NextResponse.json({ ok: false, error: "Please log in again." }, { status: 401 }));
   const rows = readAll<any>(COL);
   const id = str(req.nextUrl.searchParams.get("id"));
 
@@ -108,7 +108,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!crmAuthed(req)) return withCors(req, NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 }));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, NextResponse.json({ ok: false, error: "Please log in again." }, { status: 401 }));
   try {
     const body = await req.json();
     const data = cleanInput(body?.data ?? body);
@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!crmAuthed(req)) return withCors(req, NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 }));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, NextResponse.json({ ok: false, error: "Please log in again." }, { status: 401 }));
   try {
     const body = await req.json();
     const id = str(body?.id);
@@ -150,12 +150,12 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  if (!crmAuthed(req)) return withCors(req, NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 }));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, NextResponse.json({ ok: false, error: "Please log in again." }, { status: 401 }));
   const id = str(req.nextUrl.searchParams.get("id"));
   const rows = readAll<any>(COL);
   const next = rows.filter((r) => String(r.id) !== id);
   if (next.length === rows.length) return withCors(req, NextResponse.json({ ok: false, error: "Brochure not found" }, { status: 404 }));
-  writeAll(COL, next);
+  writeAll(COL, next, rows);
   return withCors(req, NextResponse.json({ ok: true }));
 }
 

@@ -22,7 +22,7 @@ import {
 import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import FormModal from '../ui/FormModal'
-import { Toolbar, Avatar, Pill, ActionBtn, attendTone } from './ui'
+import { Toolbar, Avatar, Pill, ActionBtn, DayPicker, todayLocal, attendTone } from './ui'
 import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 import { useCrmCollection } from '../../lib/useCrmCollection'
@@ -30,6 +30,7 @@ import { useAuth } from '../../context/Auth'
 import { ATTENDANCE_CUTOFF, timeLabel, todayISO, isLateCheckIn } from '../../lib/employeeRules'
 
 const GRID = 'grid-cols-[1.4fr_0.9fr_0.8fr_0.8fr_0.8fr_0.8fr_1.1fr]'
+const GRID_RO = 'grid-cols-[1.4fr_0.9fr_0.8fr_0.8fr_0.8fr_0.8fr]'
 const STATUS_OPTIONS = ['Present', 'Half Day', 'Absent', 'Leave']
 
 const EXPORT_COLS = [
@@ -62,10 +63,15 @@ export default function AttendanceView() {
   const { rows: allRows, add, update, remove, reload } = useCrmCollection('attendance', [])
   const { rows: staffRows } = useCrmCollection('staff', [])
   const { rows: userRows } = useCrmCollection('users', [])
-  const { currentUser } = useAuth()
+  const { currentUser, roleId } = useAuth()
+  // Employees see their own attendance only (the server sends just their rows); no editing.
+  const readOnly = roleId === 'employee'
 
   const [search, setSearch] = useState('')
   const [month, setMonth] = useState(() => todayISO().slice(0, 7))
+  // Day filter — starts on today; "All" shows the whole month.
+  const [day, setDay] = useState(todayLocal)
+  const pickDay = (d) => { setDay(d); if (d) setMonth(d.slice(0, 7)) }
   // null = band, 'new' = nayi entry, warna jo row edit ho rahi hai
   const [editing, setEditing] = useState(null)
 
@@ -82,8 +88,8 @@ export default function AttendanceView() {
   }, [staffRows, userRows])
 
   const monthRows = useMemo(
-    () => (allRows || []).filter((a) => !month || String(a.date || '').startsWith(month)),
-    [allRows, month],
+    () => (allRows || []).filter((a) => (!month || String(a.date || '').startsWith(month)) && (!day || String(a.date || '') === day)),
+    [allRows, month, day],
   )
 
   const rows = useMemo(() => {
@@ -198,44 +204,49 @@ export default function AttendanceView() {
         )
       } },
     { key: 'status', label: 'Status', render: (r) => <Pill tone={attendTone(r.status)}>{r.status}</Pill> },
-    { key: 'action', label: 'Action', align: 'right', render: (r) => (
+    ...(readOnly ? [] : [{ key: 'action', label: 'Action', align: 'right', render: (r) => (
         <div className="flex items-center justify-end gap-1.5">
           <ActionBtn icon={Pencil} label="Edit" tone="amber" onClick={() => setEditing(r)} />
           <ActionBtn icon={Trash2} label="Delete" tone="roseSoft" onClick={() => del(r)} />
         </div>
-      ) },
+      ) }]),
   ]
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
       <StatCards cards={cards} />
 
-      <label className="glass depth-1 flex w-fit items-center gap-2 rounded-2xl px-4 py-2.5 text-[12px] font-bold text-slate-600">
-        <CalendarDays size={15} className="text-[#7b3ff2]" /> Mahina
-        <input
-          type="month" value={month}
-          onChange={(e) => setMonth(e.target.value)}
-          className="bg-transparent font-extrabold text-slate-800 focus:outline-none"
-        />
-      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <DayPicker value={day} onChange={pickDay} label="Attendance date" allLabel="Whole month" />
+        <label className="glass depth-1 flex w-fit items-center gap-2 rounded-2xl px-4 py-2.5 text-[12px] font-bold text-slate-600">
+          <CalendarDays size={15} className="text-[#7b3ff2]" /> Month
+          <input
+            type="month" value={month}
+            onChange={(e) => { setMonth(e.target.value); setDay('') }}
+            className="bg-transparent font-extrabold text-slate-800 focus:outline-none"
+          />
+        </label>
+      </div>
 
       <Toolbar
         title="Attendance"
         search={search}
         setSearch={setSearch}
         placeholder="Search Attendance…"
-        note="Check-In / Check-Out happens through the Attendance Portal. Here Super Admin can fix, delete or add missed attendance. Manual changes do not apply salary cuts automatically — use the Salary Cut tab."
+        note={readOnly
+          ? "Your check-ins and check-outs, as recorded by the Attendance Portal / Sales Portal. Ask your admin to correct a wrong entry."
+          : "Check-In / Check-Out happens through the Attendance Portal. Here Super Admin can fix, delete or add missed attendance. Manual changes do not apply salary cuts automatically — use the Salary Cut tab."}
       >
-        <button
+        {!readOnly && <button
           type="button"
           onClick={() => setEditing('new')}
           className="flex items-center justify-center gap-2 rounded-2xl bg-amber-500 hover:bg-amber-600 px-5 py-2.5 text-[13px] font-bold text-white shadow-md transition-transform active:scale-95 cursor-pointer"
         >
           <Plus size={16} /> Add Entry
-        </button>
+        </button>}
       </Toolbar>
 
-      <StaffTable columns={columns} rows={rows} gridCols={GRID} minWidth={900} emptyText="No attendance this month" />
+      <StaffTable columns={columns} rows={rows} gridCols={readOnly ? GRID_RO : GRID} minWidth={readOnly ? 760 : 900} emptyText="No attendance this month" />
 
       <FormModal
         open={!!editing}

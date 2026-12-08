@@ -44,10 +44,19 @@ const LANES = [
   { id: 'lost', label: 'Rejected Clients', statuses: ['No Response', 'Not Interested'], drop: 'Not Interested', dot: 'bg-slate-400' },
 ]
 const laneOf = (s) => LANES.find((l) => l.statuses.includes(s || 'Interested')) || LANES[1]
-/* Target counts a lead only from the moment it becomes Converted (convertedAt). */
-const conversionPatch = (prev, status) => (status === 'Converted'
-  ? { convertedAt: prev?.status === 'Converted' && prev?.convertedAt ? prev.convertedAt : new Date().toISOString() }
-  : { convertedAt: '' })
+/* Target counts a lead from the moment it first becomes Converted.
+ *   - already Converted (incl. old rows without a date): nothing changes
+ *   - converted now: convertedAt = the FIRST conversion date, so moving a lead
+ *     out and back in never counts it again in a later month
+ *   - moved out of Converted: no longer counts */
+const conversionPatch = (prev, status) => {
+  if (status === 'Converted') {
+    if (prev?.status === 'Converted') return {}
+    const first = prev?.firstConvertedAt || new Date().toISOString()
+    return { convertedAt: first, firstConvertedAt: first }
+  }
+  return { convertedAt: '' }
+}
 const money = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN')}`
 // Only a recorded conversion counts; old Converted leads without convertedAt are not guessed.
 const monthOf = (r) => (r.convertedAt ? localDay(new Date(r.convertedAt)).slice(0, 7) : '')
@@ -93,7 +102,13 @@ const EXPORT_COLS = [
 const today = () => localDay()
 const addDays = (n) => localDay(new Date(Date.now() + n * 86400000))
 const digits = (m) => String(m || '').replace(/\D/g, '').slice(-10)
-const entryDay = (r) => String(r.lastUpdateAt || r.talkedOn || r.createdAt || '').slice(0, 10)
+// Office-day of a lead's last touch (timestamps are UTC; the office is IST).
+const entryDay = (r) => {
+  const v = String(r.lastUpdateAt || r.talkedOn || r.createdAt || '')
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v
+  const t = Date.parse(v)
+  return Number.isFinite(t) ? localDay(new Date(t)) : v.slice(0, 10)
+}
 const meetingDay = (r) => String(r.meetingAt || '').slice(0, 10)
 const shortDate = (d) => (d ? new Date(`${d}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '')
 const stampNow = () => new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -440,6 +455,7 @@ function WrapUpsView({ sessions, isBoss, me, t }) {
 function buildPeople(sessions, staff, rows, t, now) {
   const todays = [...new Map(sessions.filter((s) => s.date === t).map((s) => [String(s.userId), s])).values()]
   const started = new Set(todays.map((s) => String(s.name || '').trim().toLowerCase()))
+  const startedIds = new Set(todays.map((s) => String(s.userId)))
   const own = (s) => rows.filter((r) => String(r.bdeId) === String(s.userId))
   return [
     ...todays.map((s) => {
@@ -454,7 +470,7 @@ function buildPeople(sessions, staff, rows, t, now) {
       }
     }),
     ...[...new Set((staff || [])
-      .filter((s) => isSalesRole(s.role) && s.status !== 'Inactive' && !started.has(String(s.name || '').trim().toLowerCase()))
+      .filter((s) => isSalesRole(s.role) && s.status !== 'Inactive' && !s.exEmployee && !started.has(String(s.name || '').trim().toLowerCase()) && !startedIds.has(String(s.id)))
       .map((s) => String(s.name || '').trim()))]
       .map((name) => ({ name, missing: true, status: 'Not started' })),
   ]
@@ -462,7 +478,7 @@ function buildPeople(sessions, staff, rows, t, now) {
 
 /* ── History (shift = attendance + wrap-up, per person per day) ───────── */
 const dayOf = (iso) => (iso && Number.isFinite(Date.parse(iso)) ? localDay(new Date(iso)) : '')
-const pauseMinOf = (s, now) => (s.pauses || []).reduce((m, p) => m + Math.max(0, (Math.min(Date.parse(p.to || p.until), now) - Date.parse(p.from)) / 60000), 0)
+const pauseMinOf = (s, now) => { const end = s.endAt ? Date.parse(s.endAt) : now; return (s.pauses || []).reduce((m, p) => m + Math.max(0, (Math.min(Date.parse(p.to || p.until), end) - Date.parse(p.from)) / 60000), 0) }
 const hoursOf = (s, now) => (s.startAt ? Math.max(0, ((s.endAt ? Date.parse(s.endAt) : now) - Date.parse(s.startAt)) / 3600000 - pauseMinOf(s, now) / 60) : 0)
 const HISTORY_COLS = [
   ['date', 'Date'], ['name', 'Salesperson'], ['in', 'Check-in'], ['out', 'Check-out'], ['hours', 'Hours'], ['pauseTxt', 'Pause'], ['lateTxt', 'Late'],
@@ -888,7 +904,7 @@ export default function SalesPortal({ onExit, onNavigate }) {
   const handleAdd = async (v) => {
     if (!String(v.clientName || '').trim()) return toast('Enter the lead name', 'error')
     const dup = digits(v.mobile) && rows.find((r) => digits(r.mobile) === digits(v.mobile))
-    if (dup) return toast(`This number is already with ${dup.bdeName || 'another BDE'} (${dup.clientName})`, 'error')
+    if (dup) return toast(isBoss ? `This number is already with ${dup.bdeName || 'another BDE'} (${dup.clientName})` : 'This number already exists with another salesperson', 'error')
     try {
       const status = v.meetingAt && (!v.status || v.status === 'Interested') ? 'Meeting Fixed' : (v.status || 'Interested')
       await add({
@@ -910,8 +926,12 @@ export default function SalesPortal({ onExit, onNavigate }) {
   const handleSave = async (v) => {
     try {
       const base = { ...appendLog(v, who), ...conversionPatch(detail, v.status || detail.status), dealValue: Number(v.dealValue) || 0 }
+      // "Assign to" hands the lead to that salesperson: it becomes theirs (bdeId) everywhere.
+      const assignee = isBoss && base.assignedTo && base.assignedTo !== '— none —'
+        ? (users || []).find((u) => String(u.name || '').trim().toLowerCase() === String(base.assignedTo).trim().toLowerCase()) : null
       const patch = isBoss
-        ? { ...base, assignedTo: base.assignedTo === '— none —' ? '' : base.assignedTo, handledBy: who, handledAt: new Date().toISOString(), adminSeen: true }
+        ? { ...base, assignedTo: base.assignedTo === '— none —' ? '' : base.assignedTo, handledBy: who, handledAt: new Date().toISOString(), adminSeen: true,
+            ...(assignee && String(assignee.id) !== String(detail.bdeId) ? { bdeId: String(assignee.id), bdeName: assignee.name, assignedAt: new Date().toISOString() } : {}) }
         : { ...base, ...sellerPatch() }
       await update(detail.id, patch)
       if (patch.status === 'Converted' && detail.status !== 'Converted') setConverted(Date.now())

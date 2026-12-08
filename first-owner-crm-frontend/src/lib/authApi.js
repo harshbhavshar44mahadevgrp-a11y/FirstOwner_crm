@@ -2,9 +2,8 @@
 import { authHeaders, setToken, clearToken } from './session'
 
 const BASE = typeof window !== 'undefined' ? window.location.origin : ''
-const KEY = import.meta.env.VITE_CRM_API_KEY || 'first-owner-crm-secret-key-2026'
-// Har call pe banta hai taaki session token (login ke baad mila) hamesha saath jaye.
-const headers = () => ({ 'Content-Type': 'application/json', 'x-crm-key': KEY, ...authHeaders() })
+// Every call carries the login session token — that is what the server checks.
+const headers = () => ({ 'Content-Type': 'application/json', ...authHeaders() })
 const URL_ = `${BASE}/api/crm/auth`
 
 /*
@@ -18,6 +17,10 @@ const URL_ = `${BASE}/api/crm/auth`
 async function call(body) {
   const res = await fetch(URL_, { method: 'POST', headers: headers(), body: JSON.stringify(body) })
   const data = await res.json().catch(() => ({}))
+  if (res.status === 401 && body?.op !== 'login' && body?.op !== 'verifyOtp') {
+    clearToken()
+    try { window.dispatchEvent(new Event('crm:unauthorized')) } catch { /* ignore */ }
+  }
   if (!res.ok || !data.ok) throw new Error(data.error || 'Could not reach the server.')
   return data
 }

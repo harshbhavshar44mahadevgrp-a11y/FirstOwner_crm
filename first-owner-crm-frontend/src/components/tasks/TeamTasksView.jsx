@@ -275,9 +275,9 @@ export default function TeamTasksView() {
       const decision = v.review || 'Pending'
       await update(reviewRow.id, {
         review: decision,
-        // Rework maanga to kaam wapas employee ke paas khula ho jaata hai
-        // Pending pe status mat chhedo — warna admins ko dobara "submit hua" alert jaata hai
-        ...(decision === 'Approved' || decision === 'Rework' ? { status: decision } : {}),
+        // Approved / Rework set the task status; back to Pending = the task is
+        // "Submitted" again (an approval taken back must not keep its points).
+        status: decision === 'Approved' || decision === 'Rework' ? decision : (reviewRow.status === 'Approved' ? 'Submitted' : reviewRow.status),
         reviewNote: String(v.reviewNote || '').trim(),
         reviewedBy: currentUser?.name || '',
         reviewedAt: new Date().toISOString(),

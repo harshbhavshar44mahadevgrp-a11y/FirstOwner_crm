@@ -21,7 +21,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { NextRequest, NextResponse } from "next/server";
 import { readAllAsync, writeAllAsync, genId } from "@/lib/db";
-import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
+import { actorFromRequest, withCors, crmOptions } from "@/lib/crmAuth";
 import { getClientIp } from "@/lib/clientIp";
 import { identify, isValidEmbedding, MATCH_THRESHOLD, MATCH_MARGIN } from "@/lib/faceMatch";
 import { applyLateCut, LATE_CUT_REASON, earlyCutFor, baseSalaryOf, EARLY_CUT_REASON } from "@/lib/salaryCut";
@@ -105,7 +105,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, bad("Please log in again.", 401));
 
   try {
     const b = await req.json();

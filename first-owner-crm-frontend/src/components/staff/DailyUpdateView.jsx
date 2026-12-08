@@ -22,7 +22,7 @@ import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import DetailModal from './DetailModal'
 import FormModal from '../ui/FormModal'
-import { Toolbar, Avatar, Pill, ActionBtn } from './ui'
+import { Toolbar, Avatar, Pill, ActionBtn, DayPicker } from './ui'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useCrmUI } from '../../context/CrmUI'
 import { useOwnScope } from '../../lib/useOwnScope'
@@ -106,7 +106,7 @@ export default function DailyUpdateView() {
 
   /* ---- table rows: employee → apni saari, admin → chuni hui date ki ---- */
   const rows = useMemo(() => {
-    let list = isEmployee ? data : data.filter((r) => r.date === date)
+    let list = date ? data.filter((r) => r.date === date) : data
     const q = search.trim().toLowerCase()
     if (q) list = list.filter((r) =>
       `${r.emp} ${r.date} ${slotLabel(r.slot)} ${r.work || ''} ${r.review}`.toLowerCase().includes(q))
@@ -160,20 +160,18 @@ export default function DailyUpdateView() {
         await update(existing.id, { ...payload, editedAt: new Date().toISOString() })
         toast('Update saved', 'success')
       } else {
-        await add({
+        // Date, time and late/on-time are stamped by the SERVER. If this slot
+        // was already sent today the server returns that row instead of a second one.
+        const saved = await add({
           ...payload,
           emp: currentUser?.name || '',
           empId: currentUser?.id || '',
-          date: todayISO(),
           slot: slot.id,
           due: slot.due,
-          submittedTime: nowHM(),          // dikhane ke liye (asli proof createdAt hai)
-          submittedAt: new Date().toISOString(),
-          status: 'Submitted',
           review: 'Pending',
           reviewNote: '',
         })
-        toast(`${slot.label} submitted`, 'success')
+        toast(saved?.late ? `${slot.label} submitted (marked Late)` : `${slot.label} submitted`, saved?.late ? 'warn' : 'success')
       }
       setSubmitFor(null)
     } catch (e) { toast(e.message, 'error') }
@@ -343,6 +341,7 @@ export default function DailyUpdateView() {
         setSearch={setSearch}
         placeholder="Search updates…"
         addLabel={isEmployee ? "+ Today's Update" : '⬇ Export CSV'}
+        {...(isEmployee ? { children: <DayPicker value={date} onChange={setDate} label="Update date" allLabel="All" /> } : {})}
         onAdd={isEmployee
           // Jo slot abhi baaki hai wahi khulta hai (dono ho gaye to aakhri edit)
           ? () => {

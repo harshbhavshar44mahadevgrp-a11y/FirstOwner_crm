@@ -254,7 +254,7 @@ function computeAll(data, audience, period, currentUser) {
   ].filter((r) => r.pending > 0)
 
   /* — Head counts — */
-  const isActive = (r) => !r.status || /active|approved/i.test(String(r.status))
+  const isActive = (r) => !r.exEmployee && (!r.status || /^(active|approved)$/i.test(String(r.status).trim()))
   const todayLeads = leads.filter((l) => dateOf(l, ['leadDate', 'date', 'createdAt']) === today)
   const clientCount = customers.length
 
@@ -266,7 +266,7 @@ function computeAll(data, audience, period, currentUser) {
     { id: 'custpending', label: 'Customer Due',    value: customerPendingAmt, prefix: '₹', accent: 'rose' },
     { id: 'expense',    label: `${P} Expense`,       value: expense,      prefix: '₹', accent: 'amber',   trend: tr(expense, prevExpense) },
     { id: 'netcash',    label: 'Net Cash',           value: netCash,      prefix: '₹', accent: 'emerald', trend: tr(netCash, prevNetCash) },
-    { id: 'approval',   label: 'Pending Approval',   value: pendingApproval, accent: 'violet' },
+    { id: 'approval',   label: 'Pending Requests',   value: pendingApproval, accent: 'violet' },
     { id: 'balance',    label: 'Total Balance',      value: ledger, decimals: 2, prefix: '₹', accent: 'teal' },
     { id: 'leads',      label: 'Team Today Leads',   value: todayLeads.length, accent: 'fuchsia' },
     { id: 'clients',    label: 'Total Clients',      value: clientCount, accent: 'orange' },

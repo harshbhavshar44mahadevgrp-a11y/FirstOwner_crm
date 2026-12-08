@@ -165,6 +165,24 @@ export function MonthPicker({ value, onChange, label = 'Month' }) {
   )
 }
 
+/* ---- Day picker: daily lists start on today's date; "All" shows the whole month ---- */
+export const todayLocal = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
+export function DayPicker({ value, onChange, label = 'Date', allLabel = 'All' }) {
+  const today = todayLocal()
+  return (
+    <div className="glass flex items-center gap-2 rounded-2xl px-3 py-2 text-[12px] font-bold text-slate-600" title={label}>
+      <CalendarDays size={16} className="shrink-0 text-brand-500" />
+      <input type="date" value={value || ''} max={today} aria-label={label}
+        onChange={(e) => onChange(e.target.value)}
+        className="bg-transparent text-[13px] font-extrabold text-slate-800 focus:outline-none" />
+      <button type="button" onClick={() => onChange(today)}
+        className={`rounded-lg px-2 py-1 text-[11.5px] font-bold ${value === today ? 'bg-brand-500/15 text-brand-700' : 'text-brand-600 hover:bg-brand-500/10'}`}>Today</button>
+      <button type="button" onClick={() => onChange('')}
+        className={`rounded-lg px-2 py-1 text-[11.5px] font-bold ${!value ? 'bg-brand-500/15 text-brand-700' : 'text-slate-500 hover:bg-slate-500/10'}`}>{allLabel}</button>
+    </div>
+  )
+}
+
 /* ---- Toolbar card: title + note + search + add ---- */
 export function Toolbar({ title, note, search, setSearch, placeholder, addLabel = '+ Add', onAdd, children }) {
   return (

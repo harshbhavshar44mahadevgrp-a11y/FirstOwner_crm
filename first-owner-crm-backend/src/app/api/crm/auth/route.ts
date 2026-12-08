@@ -1,21 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readAll, readAllAsync, writeAllAsync, genId } from "@/lib/db";
+import { readAll, readAllAsync, writeAllAsync, genId, cloudEnabled } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /*
- * CRM login — server-side, so a user's ROLE can no longer be changed from the
- * browser (which was possible while users lived in localStorage).
+ * CRM login + user management — server-side, so a user's ROLE can never be
+ * changed from the browser.
  *
- *   POST { op:"login",  username, password }  → { user } (no password back)
- *   POST { op:"seed",   users }               → first-run import (once, only if empty)
+ *   POST { op:"login",  username, password }  → { user, session } (no password back)
+ *   POST { op:"verifyOtp" | "logout" | "changePassword" | "forgotPassword" | "resetPassword" }
  *   GET                                        → list users (no passwords)
- *   POST { op:"create"|"update"|"delete", … }  → user management
- *   POST { op:"forgotPassword", username }     → super admin ko reset code (email)
- *   POST { op:"resetPassword",  challengeId, code, newPassword }
+ *   POST { op:"create"|"update"|"delete", … }  → user management (super admin;
+ *                                                 admins may edit employees' details)
  *
- * Passwords are stored salted+hashed (scrypt), never in plain text.
+ * Passwords are stored salted + hashed (scrypt). A legacy plain-text password
+ * is re-hashed the first time it is used.
  */
 type CrmUser = {
   id: string;
@@ -27,19 +27,21 @@ type CrmUser = {
   email?: string;
   personalEmail?: string;
   alertEmailTo?: "company" | "personal";
-  // Left the company: hidden from every list, kept for history.
   exEmployee?: boolean;
   exitedOn?: string;
-  photo?: string;     // /api/crm/media/file?f=<file> — Media Library me pada rehta hai
+  photo?: string;
+  salary?: number;
   pwd?: string;        // "<salt>:<hash>"
   createdAt: string;
 };
 
 const COL = "crm_users";
+const ROLES = ["super-admin", "admin", "employee"] as const;
+const MIN_PASSWORD = 8;
 
-// Starter accounts, created once on first run. These passwords are TEMPORARY —
-// the super-admin should change them from User Management after first login.
-// They live on the server only, so they never reach the browser bundle.
+// Starter accounts for a brand-new install. They are only ever written when the
+// user store is empty AND seeding is allowed (local file mode, or
+// CRM_ALLOW_SEED=true) — never because the cloud happened to be unreadable.
 const DEFAULT_USERS = [
   { id: "user_super_harsh", name: "Harsh Bhavshar", username: "Harsh", password: "Harsh@1234", role: "super-admin", status: "Active", mobile: "9825011223", email: "admin@firstowner.com" },
   { id: "user_super_harsh004", name: "Harsh Bhavshar", username: "harsh004", password: "harsh96621063399875292650", role: "super-admin", status: "Active", mobile: "9602106339", email: "harshbhavshar44@gmail.com" },
@@ -50,206 +52,137 @@ const DEFAULT_USERS = [
   { id: "user_emp_ravi", name: "Ravi patel", username: "ravi", password: "emp@123", role: "employee", status: "Active", mobile: "8290536545", email: "ravi@firstowner.com" },
   { id: "user_ms33otclquny5q", name: "riddhi", username: "riddhi", password: "emp@123", role: "employee", status: "Active", mobile: "9879536747", email: "riddhisorathiya26@gmail.com" }
 ];
+const seedAllowed = () => !cloudEnabled() || String(process.env.CRM_ALLOW_SEED || "").toLowerCase() === "true";
 
-// Hash / verify ab src/lib/password.ts me hai — passkey route ko bhi chahiye.
 import { makePwd, verifyPwd } from "@/lib/password";
 import { createSession, revokeSession, revokeAllForUser, tokenFromRequest } from "@/lib/sessions";
 import { deleteAllForUser as deleteAllPasskeysForUser } from "@/lib/passkeys";
 import { otpEnabled, startOtp, verifyOtp, maskMobile } from "@/lib/otp";
 import { resetEnabled, startReset, verifyReset, resetEmail, maskEmail } from "@/lib/passwordReset";
+import { actorFromRequest, withCors, crmOptions, type Actor } from "@/lib/crmAuth";
+import { renamePerson, norm } from "@/lib/people";
+import { getClientIp } from "@/lib/clientIp";
 
 // Never send password material to the client.
 const safe = (u: CrmUser) => {
   const { pwd: _p, ...rest } = u;
   return rest;
 };
+// What a non-admin may see about other users.
+const PUBLIC_FIELDS = ["id", "name", "username", "role", "status", "photo", "exEmployee", "createdAt"];
+const forViewer = (a: Actor, u: CrmUser) => {
+  const s = safe(u) as any;
+  if (a.role !== "employee" || String(u.id) === a.id) return s;
+  const out: any = {};
+  for (const k of PUBLIC_FIELDS) if (k in s) out[k] = s[k];
+  return out;
+};
 
-import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
-// IP sirf login history ke liye. Office-Wi-Fi wali restriction hata di gayi hai —
-// ab har network se login hota hai.
-import { getClientIp } from "@/lib/clientIp";
+const isSuper = (a: Actor | null) => !!a && a.role === "super-admin";
+const isAdmin = (a: Actor | null) => !!a && (a.role === "admin" || a.role === "super-admin");
+const loginBlocked = (u: CrmUser) => u.status !== "Active" || u.exEmployee === true;
+const validPassword = (p: string) => typeof p === "string" && p.length >= MIN_PASSWORD;
 
-// Browser preflight (sent because of the custom x-crm-key header).
-// crmOptions ko req chahiye (CORS origin usi se banta hai). Bina argument call
-// hone se ye preflight 500 de raha tha — tsc bhi isi par error de raha tha.
 export async function OPTIONS(req: NextRequest) {
   return crmOptions(req);
 }
 
 const bad = (error: string, status = 400) => NextResponse.json({ ok: false, error }, { status });
 
+async function recordLogin(req: NextRequest, u: CrmUser, how: string, ip: string) {
+  try {
+    const hist = readAll<any>("crm_login_history");
+    const next = [{
+      id: genId("login_"), userId: u.id, username: u.username, name: u.name,
+      at: new Date().toISOString(), ip, ua: (req.headers.get("user-agent") || "").slice(0, 200), how,
+    }, ...hist];
+    await writeAllAsync("crm_login_history", next.slice(0, 500), hist);
+  } catch {}
+}
+
+/** Keep the staff card in step with the login account (name / contact / salary / status). */
+async function syncStaffRow(u: CrmUser, prev?: CrmUser) {
+  try {
+    const rows = await readAllAsync<any>("crm_staff");
+    const matches = rows.filter((s) => String(s.id) === String(u.id)
+      || (s.username && norm(s.username) === norm(prev?.username || u.username))
+      || (prev?.name && norm(s.name) === norm(prev.name)));
+    if (!matches.length) return;
+    const patch: any = { name: u.name, username: u.username, mobile: u.mobile || "", email: u.email || "", status: u.status, updatedAt: new Date().toISOString() };
+    if (u.salary !== undefined) patch.salary = u.salary;
+    if (u.exEmployee !== undefined) { patch.exEmployee = u.exEmployee; patch.exitedOn = u.exitedOn || ""; }
+    await writeAllAsync("crm_staff", rows.map((s) => (matches.includes(s) ? { ...s, ...patch } : s)));
+  } catch (e) { console.error("auth: staff sync fail", e); }
+}
+
 export async function GET(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
+  const actor = await actorFromRequest(req);
+  if (!actor) return withCors(req, bad("Please log in again.", 401));
   const users = await readAllAsync<CrmUser>(COL);
-  return withCors(req, NextResponse.json({ ok: true, users: users.map(safe) }));
+  // Employees get only themselves — colleague names, roles and contacts stay on the server.
+  const visible = actor.role === "employee" ? users.filter((u) => String(u.id) === actor.id) : users;
+  return withCors(req, NextResponse.json({ ok: true, users: visible.map((u) => forViewer(actor, u)) }));
 }
 
 export async function POST(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
   try {
     const b = await req.json();
     const op = String(b?.op || "");
     let users = await readAllAsync<CrmUser>(COL);
-    if (!users || !users.length) {
-      const rows: CrmUser[] = DEFAULT_USERS.map((u: any, i: number) => ({
-        id: String(u.id ?? genId("user_")),
-        name: String(u.name || "User"),
-        username: String(u.username || `user${i}`),
-        role: u.role || "employee",
-        status: u.status === "Inactive" ? "Inactive" : "Active",
-        mobile: u.mobile || "",
-        email: u.email || "",
-        pwd: makePwd(String(u.password || "changeme")),
-        createdAt: new Date().toISOString(),
-      }));
-      await writeAllAsync(COL, rows);
-      users = rows;
-    }
 
+    /* ── public ops ──────────────────────────────────────────────────────── */
     if (op === "login") {
+      if (!users.length && seedAllowed()) users = await seedUsers(DEFAULT_USERS);
       const username = String(b?.username || "").trim().toLowerCase();
       const password = String(b?.password || "");
-      // DEFAULT_USERS sirf khaali DB ke seed ke liye hain — login fallback nahi.
-      // Fallback hone par delete kiye gaye account purane password se khul jaate the.
-      const u = users.find((x) => x.username.trim().toLowerCase() === username);
+      const i = users.findIndex((x) => x.username.trim().toLowerCase() === username);
+      const u = users[i];
       if (!u || !verifyPwd(password, u.pwd)) return withCors(req, bad("Galat username ya password.", 401));
-      if (u.status !== "Active") return withCors(req, bad("This account is inactive. Please contact Admin.", 403));
-
-      // Network / IP ke hisaab se koi rok NAHI hai — har network se login hota
-      // hai (office Wi-Fi, ghar, mobile data, kahin se bhi). IP sirf history me
-      // record hota hai, gate ki tarah nahi.
+      if (loginBlocked(u)) return withCors(req, bad("This account is inactive. Please contact Admin.", 403));
+      // A legacy plain-text password is hashed the first time it is used.
+      if (u.pwd === password) {
+        users[i] = { ...u, pwd: makePwd(password) };
+        await writeAllAsync(COL, users);
+      }
       const ip = getClientIp(req);
+      await recordLogin(req, u, "password", ip);
 
-      // Login history — security ke liye (kaun, kab, kis IP se). Last 500 records.
-      try {
-        const hist = readAll<any>("crm_login_history");
-        hist.unshift({
-          id: genId("login_"),
-          userId: u.id,
-          username: u.username,
-          name: u.name,
-          at: new Date().toISOString(),
-          ip,
-          ua: (req.headers.get("user-agent") || "").slice(0, 200),
-          how: "password",
-        });
-        await writeAllAsync("crm_login_history", hist.slice(0, 500));
-      } catch {}
-
-      // [NEW] Do taale: password sahi hai, ab registered mobile par 6 digit ka
-      // code. Code verify hone se PEHLE koi session nahi banti — matlab sirf
-      // password chura lene se CRM nahi khulta.
+      // Second lock: a code to the registered mobile. No session before it is verified.
       const challenge = await startOtp(u);
       if (challenge) {
-        return withCors(req, NextResponse.json({
-          ok: true,
-          needsOtp: true,
-          challengeId: challenge.challengeId,
-          masked: challenge.masked,
-        }));
+        return withCors(req, NextResponse.json({ ok: true, needsOtp: true, challengeId: challenge.challengeId, masked: challenge.masked }));
       }
-
-      // OTP band hai (provider set nahi) ya is user ka mobile CRM me nahi hai —
-      // aise me login pehle jaisa hi. Number User Management se bhar do.
       const session = await createSession(u, { how: "password", ua: req.headers.get("user-agent") || "", ip });
       return withCors(req, NextResponse.json({
-        ok: true,
-        user: safe(u),
-        session: session.token,
-        expiresAt: session.expiresAt,
+        ok: true, user: safe(u), session: session.token, expiresAt: session.expiresAt,
         otpSkipped: otpEnabled() && !maskMobile(u.mobile) ? "no-mobile" : undefined,
       }));
     }
 
-    // Login ka doosra step — mobile par aaya code. Yahin session banti hai.
     if (op === "verifyOtp") {
-      const challengeId = String(b?.challengeId || "");
-      const code = String(b?.code || "");
-      const check = await verifyOtp(challengeId, code);
+      const check = await verifyOtp(String(b?.challengeId || ""), String(b?.code || ""));
       if (!check.ok) return withCors(req, bad(check.error, 401));
-
       const u = users.find((x) => x.id === check.userId);
       if (!u) return withCors(req, bad("User not found.", 404));
-      if (u.status !== "Active") return withCors(req, bad("This account is inactive. Please contact Admin.", 403));
-
+      if (loginBlocked(u)) return withCors(req, bad("This account is inactive. Please contact Admin.", 403));
       const ip = getClientIp(req);
-      try {
-        const hist = readAll<any>("crm_login_history");
-        hist.unshift({
-          id: genId("login_"),
-          userId: u.id,
-          username: u.username,
-          name: u.name,
-          at: new Date().toISOString(),
-          ip,
-          ua: (req.headers.get("user-agent") || "").slice(0, 200),
-          how: "password+otp",
-        });
-        await writeAllAsync("crm_login_history", hist.slice(0, 500));
-      } catch {}
-
-      const session = await createSession(u, { how: "password+otp", ua: req.headers.get("user-agent") || "", ip });
-      return withCors(req, NextResponse.json({
-        ok: true,
-        user: safe(u),
-        session: session.token,
-        expiresAt: session.expiresAt,
-      }));
+      await recordLogin(req, u, "password+otp", ip);
+      const session = await createSession(u, { how: "password", ua: req.headers.get("user-agent") || "", ip });
+      return withCors(req, NextResponse.json({ ok: true, user: safe(u), session: session.token, expiresAt: session.expiresAt }));
     }
 
-    // Logout — sirf isi device ki session khatam.
     if (op === "logout") {
       await revokeSession(tokenFromRequest(req));
       return withCors(req, NextResponse.json({ ok: true }));
     }
 
-    // User apna khud ka password badalta hai — purana password verify hota hai.
-    if (op === "changePassword") {
-      const id = String(b?.id || "");
-      const oldPwd = String(b?.oldPassword || "");
-      const newPwd = String(b?.newPassword || "");
-      if (newPwd.length < 6) return withCors(req, bad("New password must be at least 6 characters."));
-      const i = users.findIndex((x) => String(x.id) === id);
-      if (i === -1) return withCors(req, bad("not found", 404));
-      if (!verifyPwd(oldPwd, users[i].pwd)) return withCors(req, bad("Current password is incorrect.", 401));
-      users[i] = { ...users[i], pwd: makePwd(newPwd) };
-      await writeAllAsync(COL, users);
-      // Password badla to baaki sab device se logout — chori hui session wahin
-      // mar jaati hai. Isi device ki nayi session neeche wapas milti hai.
-      await revokeAllForUser(id);
-      const fresh = await createSession(users[i], {
-        how: "password", ua: req.headers.get("user-agent") || "",
-      });
-      return withCors(req, NextResponse.json({ ok: true, session: fresh.token, expiresAt: fresh.expiresAt }));
-    }
-
-    /*
-     * Super admin ka Forgot Password — do step.
-     *
-     *   { op:"forgotPassword", username }            → code pehle se tay email par
-     *   { op:"resetPassword", challengeId, code, newPassword }
-     *
-     * Jaan-boojh kar: username galat ho, user super-admin na ho, ya account
-     * Inactive ho — teeno me JAWAB EK HI jata hai. Warna is form se pata chal
-     * jata ki kaun kaun super admin hai. Email bhi request se nahi aata, pehle
-     * se tay hai (passwordReset.ts dekho).
-     */
+    /* Super admin's Forgot Password — same answer whether or not the username exists. */
     if (op === "forgotPassword") {
-      if (!resetEnabled()) {
-        return withCors(req, bad("Password reset is not configured — RESEND_API_KEY must be set.", 503));
-      }
+      if (!resetEnabled()) return withCors(req, bad("Password reset is not configured — RESEND_API_KEY must be set.", 503));
       const username = String(b?.username || "").trim().toLowerCase();
-      const u = users.find(
-        (x) => x.username.trim().toLowerCase() === username &&
-               x.role === "super-admin" &&
-               x.status === "Active",
-      );
+      const u = users.find((x) => x.username.trim().toLowerCase() === username && x.role === "super-admin" && !loginBlocked(x));
       const masked = maskEmail(resetEmail());
-      if (!u) {
-        // Kuch bheja nahi, par jawab waisa hi — kis username ka reset ban
-        // sakta hai, ye bahar se pata nahi chalna chahiye.
-        return withCors(req, NextResponse.json({ ok: true, sent: true, masked }));
-      }
+      if (!u) return withCors(req, NextResponse.json({ ok: true, sent: true, masked }));
       try {
         const started = await startReset(u);
         return withCors(req, NextResponse.json({ ok: true, sent: true, ...started }));
@@ -260,125 +193,160 @@ export async function POST(req: NextRequest) {
     }
 
     if (op === "resetPassword") {
-      const challengeId = String(b?.challengeId || "");
       const newPwd = String(b?.newPassword || "");
-      if (newPwd.length < 8) {
-        return withCors(req, bad("New password must be at least 8 characters."));
-      }
-      const checked = await verifyReset(challengeId, String(b?.code || ""));
+      if (!validPassword(newPwd)) return withCors(req, bad(`New password must be at least ${MIN_PASSWORD} characters.`));
+      const checked = await verifyReset(String(b?.challengeId || ""), String(b?.code || ""));
       if (!checked.ok) return withCors(req, bad(checked.error, 401));
-
       const i = users.findIndex((x) => String(x.id) === checked.userId);
-      // Dobara check — challenge banne ke baad role/status badla ho sakta hai.
       if (i === -1 || users[i].role !== "super-admin") return withCors(req, bad("not found", 404));
-
       users[i] = { ...users[i], pwd: makePwd(newPwd) };
       await writeAllAsync(COL, users);
-      // Password badla to har purani session mar jaati hai — jisne bhi pehle
-      // se login kiya hua tha, wo bahar.
       await revokeAllForUser(users[i].id);
       return withCors(req, NextResponse.json({ ok: true, username: users[i].username }));
     }
 
-    // Login history — apni (userId diya to us user ki), warna sabki (admin view).
+    /* ── everything below needs a login ──────────────────────────────────── */
+    const actor = await actorFromRequest(req);
+    if (!actor) return withCors(req, bad("Please log in again.", 401));
+
+    // Own password change — the current password is verified, other devices are logged out.
+    if (op === "changePassword") {
+      const id = String(b?.id || actor.id);
+      if (actor.id && id !== actor.id) return withCors(req, bad("You can only change your own password.", 403));
+      const newPwd = String(b?.newPassword || "");
+      if (!validPassword(newPwd)) return withCors(req, bad(`New password must be at least ${MIN_PASSWORD} characters.`));
+      const i = users.findIndex((x) => String(x.id) === id);
+      if (i === -1) return withCors(req, bad("not found", 404));
+      if (!verifyPwd(String(b?.oldPassword || ""), users[i].pwd)) return withCors(req, bad("Current password is incorrect.", 401));
+      users[i] = { ...users[i], pwd: makePwd(newPwd) };
+      await writeAllAsync(COL, users);
+      await revokeAllForUser(id);
+      const fresh = await createSession(users[i], { how: "password", ua: req.headers.get("user-agent") || "" });
+      return withCors(req, NextResponse.json({ ok: true, session: fresh.token, expiresAt: fresh.expiresAt }));
+    }
+
+    // Login history: the super admin sees everyone, others only themselves.
     if (op === "loginHistory") {
-      const userId = String(b?.userId || "");
+      const want = isSuper(actor) ? String(b?.userId || "") : actor.id;
       let hist = readAll<any>("crm_login_history");
-      if (userId) hist = hist.filter((h) => String(h.userId) === userId);
+      if (want) hist = hist.filter((h) => String(h.userId) === want);
       return withCors(req, NextResponse.json({ ok: true, history: hist.slice(0, 50) }));
     }
 
-    // First run: create the starter accounts. Passwords live HERE (server side)
-    // — never in the CRM's browser bundle — and are hashed before being stored.
     if (op === "seed") {
+      if (!isSuper(actor)) return withCors(req, bad("Only the super admin can seed users.", 403));
       if (users.length) return withCors(req, NextResponse.json({ ok: true, seeded: false, users: users.map(safe) }));
+      if (!seedAllowed()) return withCors(req, bad("Seeding is disabled on this deployment (set CRM_ALLOW_SEED=true).", 403));
       const incoming = Array.isArray(b?.users) && b.users.length ? b.users : DEFAULT_USERS;
-      const rows: CrmUser[] = incoming.map((u: any, i: number) => ({
-        id: String(u.id ?? genId("user_")),
-        name: String(u.name || "User"),
-        username: String(u.username || `user${i}`),
-        role: u.role || "employee",
-        status: u.status === "Inactive" ? "Inactive" : "Active",
-        mobile: u.mobile || "",
-        email: u.email || "",
-        pwd: makePwd(String(u.password || "changeme")),
-        createdAt: new Date(Date.now() - i * 1000).toISOString(),
-      }));
-      await writeAllAsync(COL, rows);
+      const rows = await seedUsers(incoming);
       return withCors(req, NextResponse.json({ ok: true, seeded: true, users: rows.map(safe) }));
     }
 
     if (op === "create") {
+      if (!isSuper(actor)) return withCors(req, bad("Only the super admin can create users.", 403));
       const d = b?.user || {};
-      if (!d.username || !d.name) return withCors(req, bad("Name and username are required."));
-      if (users.some((x) => x.username.toLowerCase() === String(d.username).toLowerCase()))
-        return withCors(req, bad("This username already exists."));
+      const name = String(d.name || "").trim(), username = String(d.username || "").trim();
+      if (!username || !name) return withCors(req, bad("Name and username are required."));
+      if (users.some((x) => x.username.toLowerCase() === username.toLowerCase())) return withCors(req, bad("This username already exists."));
+      const password = String(d.password || "");
+      if (!validPassword(password)) return withCors(req, bad(`Password must be at least ${MIN_PASSWORD} characters.`));
+      const role = (ROLES as readonly string[]).includes(d.role) ? d.role : "employee";
+      const salary = d.salary === undefined || d.salary === "" ? undefined : Number(d.salary);
+      if (salary !== undefined && (!Number.isFinite(salary) || salary < 0)) return withCors(req, bad("Salary must be a positive number."));
       const row: CrmUser = {
-        id: genId("user_"),
-        name: String(d.name),
-        username: String(d.username),
-        role: d.role || "employee",
+        id: genId("user_"), name, username, role,
         status: d.status === "Inactive" ? "Inactive" : "Active",
-        mobile: d.mobile || "",
-        email: d.email || "",
-        personalEmail: d.personalEmail || "",
+        mobile: String(d.mobile || ""), email: String(d.email || ""),
+        personalEmail: String(d.personalEmail || "").trim(),
         alertEmailTo: d.alertEmailTo === "personal" ? "personal" : "company",
-        photo: d.photo || "",
-        pwd: makePwd(String(d.password || "changeme")),
-        createdAt: new Date().toISOString(),
+        photo: String(d.photo || ""), ...(salary !== undefined ? { salary } : {}),
+        pwd: makePwd(password), createdAt: new Date().toISOString(),
       };
       await writeAllAsync(COL, [row, ...users]);
       return withCors(req, NextResponse.json({ ok: true, user: safe(row) }));
     }
 
     if (op === "update") {
+      if (!isAdmin(actor)) return withCors(req, bad("Admins only.", 403));
       const id = String(b?.id || b?.user?.id || "").trim();
-      const username = String(b?.username || b?.user?.username || "").trim().toLowerCase();
+      const uname = String(b?.username || b?.user?.username || "").trim().toLowerCase();
       let i = users.findIndex((x) => String(x.id).trim() === id);
-      if (i === -1 && username) {
-        i = users.findIndex((x) => x.username.trim().toLowerCase() === username);
-      }
+      if (i === -1 && uname) i = users.findIndex((x) => x.username.trim().toLowerCase() === uname);
       if (i === -1) return withCors(req, bad("User not found", 404));
-      const d = b?.user || {};
-      const next: any = { ...users[i] };
-      if (d.name !== undefined) next.name = String(d.name);
-      if (d.username !== undefined) next.username = String(d.username);
-      if (d.role !== undefined) next.role = d.role;
-      if (d.status !== undefined) next.status = d.status === "Inactive" ? "Inactive" : "Active";
-      if (d.mobile !== undefined) next.mobile = d.mobile;
-      if (d.email !== undefined) next.email = d.email;
-      // Where shift emails (inactive, 6 PM close) go: company or personal address.
+      const prev = users[i];
+      const d = { ...(b?.user || {}) };
+      // A plain admin may only edit employees' details — never roles, status, logins or super admins.
+      if (!isSuper(actor)) {
+        if (prev.role !== "employee") return withCors(req, bad("Only the super admin can edit admin accounts.", 403));
+        for (const k of ["role", "status", "username", "password", "exEmployee", "exitedOn"]) delete d[k];
+      }
+      const next: any = { ...prev };
+      if (d.name !== undefined) { const n = String(d.name).trim(); if (!n) return withCors(req, bad("Name cannot be empty.")); next.name = n; }
+      if (d.username !== undefined) {
+        const u2 = String(d.username).trim();
+        if (!u2) return withCors(req, bad("Username cannot be empty."));
+        if (users.some((x, j) => j !== i && x.username.toLowerCase() === u2.toLowerCase())) return withCors(req, bad("This username already exists."));
+        next.username = u2;
+      }
+      if (d.role !== undefined) {
+        if (!(ROLES as readonly string[]).includes(d.role)) return withCors(req, bad("Unknown role."));
+        if (String(prev.id) === actor.id && d.role !== "super-admin") return withCors(req, bad("You cannot remove your own super admin role."));
+        next.role = d.role;
+      }
+      if (d.status !== undefined) {
+        if (String(prev.id) === actor.id && d.status === "Inactive") return withCors(req, bad("You cannot deactivate yourself."));
+        next.status = d.status === "Inactive" ? "Inactive" : "Active";
+      }
+      if (d.mobile !== undefined) next.mobile = String(d.mobile || "");
+      if (d.email !== undefined) next.email = String(d.email || "");
       if (d.personalEmail !== undefined) next.personalEmail = String(d.personalEmail || "").trim();
       if (d.alertEmailTo !== undefined) next.alertEmailTo = d.alertEmailTo === "personal" ? "personal" : "company";
       if (d.exEmployee !== undefined) next.exEmployee = d.exEmployee === true;
       if (d.exitedOn !== undefined) next.exitedOn = String(d.exitedOn || "");
       if (d.photo !== undefined) next.photo = String(d.photo || "");
-      if (d.salary !== undefined) next.salary = Number(d.salary);
-      if (d.salaryCut !== undefined) next.salaryCut = Number(d.salaryCut);
-      if (d.netSalary !== undefined) next.netSalary = Number(d.netSalary);
+      for (const k of ["salary", "salaryCut", "netSalary"] as const) {
+        if (d[k] === undefined) continue;
+        const n = d[k] === "" || d[k] === null ? undefined : Number(d[k]);
+        if (n !== undefined && (!Number.isFinite(n) || n < 0)) return withCors(req, bad(`${k} must be a positive number.`));
+        if (n === undefined) delete next[k]; else next[k] = n;
+      }
       if (d.cutReason !== undefined) next.cutReason = String(d.cutReason);
-      if (d.password) next.pwd = makePwd(String(d.password));
+      if (d.password) {
+        if (!validPassword(String(d.password))) return withCors(req, bad(`Password must be at least ${MIN_PASSWORD} characters.`));
+        next.pwd = makePwd(String(d.password));
+      }
       users[i] = next;
       await writeAllAsync(COL, users);
+
+      // Side effects: log out a deactivated / ex / re-passworded user; carry a
+      // new name into every name-keyed record; keep the staff card in step.
+      const deactivated = (next.status === "Inactive" && prev.status !== "Inactive") || (next.exEmployee && !prev.exEmployee);
+      if (deactivated || d.password) { try { await revokeAllForUser(String(next.id)); } catch {} }
+      if (norm(prev.name) !== norm(next.name)) { try { await renamePerson(prev.name, next.name); } catch (e) { console.error("rename fail", e); } }
+      await syncStaffRow(next, prev);
       return withCors(req, NextResponse.json({ ok: true, user: safe(next) }));
     }
 
     if (op === "delete") {
+      if (!isSuper(actor)) return withCors(req, bad("Only the super admin can delete users.", 403));
       const id = String(b?.id || "").trim();
-      const username = String(b?.username || "").trim().toLowerCase();
-      const next = users.filter((x) => {
-        const matchId = id && String(x.id).trim() === id;
-        const matchUser = username && String(x.username).trim().toLowerCase() === username;
-        return !matchId && !matchUser;
-      });
+      const uname = String(b?.username || "").trim().toLowerCase();
+      if (id && id === actor.id) return withCors(req, bad("You cannot delete yourself."));
+      const next = users.filter((x) => !((id && String(x.id).trim() === id) || (uname && String(x.username).trim().toLowerCase() === uname)));
       if (next.length === users.length) return withCors(req, bad("User not found", 404));
-      await writeAllAsync(COL, next);
-      // Account gaya to uski sessions aur passkeys bhi jaayein — warna delete
-      // ke baad bhi wo apne khule browser se kaam karta rehta.
+      await writeAllAsync(COL, next, users);
       const gone = users.filter((x) => !next.some((y) => String(y.id) === String(x.id)));
       for (const g of gone) {
         try { await revokeAllForUser(String(g.id)); } catch {}
         try { await deleteAllPasskeysForUser(String(g.id)); } catch {}
+        // The staff card goes too (to the Recycle Bin), so the person leaves Employee List and payroll.
+        try {
+          const { deleteRow } = await import("@/lib/crmStore");
+          const staff = await readAllAsync<any>("crm_staff");
+          for (const s of staff.filter((r) => String(r.id) === String(g.id) || (r.username && norm(r.username) === norm(g.username)) || norm(r.name) === norm(g.name))) {
+            await deleteRow("staff", String(s.id), actor.name || actor.username);
+          }
+        } catch (e) { console.error("auth: staff delete fail", e); }
       }
       return withCors(req, NextResponse.json({ ok: true }));
     }
@@ -389,4 +357,18 @@ export async function POST(req: NextRequest) {
   }
 }
 
-
+async function seedUsers(incoming: any[]): Promise<CrmUser[]> {
+  const rows: CrmUser[] = incoming.map((u: any, i: number) => ({
+    id: String(u.id ?? genId("user_")),
+    name: String(u.name || "User"),
+    username: String(u.username || `user${i}`),
+    role: (ROLES as readonly string[]).includes(u.role) ? u.role : "employee",
+    status: u.status === "Inactive" ? "Inactive" : "Active",
+    mobile: u.mobile || "",
+    email: u.email || "",
+    pwd: makePwd(String(u.password || "changeme")),
+    createdAt: new Date(Date.now() - i * 1000).toISOString(),
+  }));
+  await writeAllAsync(COL, rows);
+  return rows;
+}

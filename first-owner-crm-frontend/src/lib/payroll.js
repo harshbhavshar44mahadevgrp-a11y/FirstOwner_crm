@@ -54,6 +54,7 @@ export const samePerson = (row, person) => {
 /* Super admin / owner payroll me nahi aate */
 const isPayrollPerson = (p) =>
   p && norm(p.role) !== 'super-admin' && norm(p.role) !== 'owner' && (p.name || p.username)
+  && norm(p.status) !== 'inactive' && !p.exEmployee
 
 /**
  * staff + users ko mila kar ek employee list — ek bande ki ek hi row,

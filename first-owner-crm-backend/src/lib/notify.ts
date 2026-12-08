@@ -47,7 +47,7 @@ export function pushNotification(n: NotifInput) {
     type: "system",
     ...n,
   };
-  writeAll(COL, [row, ...rows].slice(0, MAX_KEEP));
+  writeAll(COL, [row, ...rows].slice(0, MAX_KEEP), rows);
   return row;
 }
 
@@ -62,10 +62,9 @@ const ownerOf = (row: any) =>
   s(row?.leadBy) || s(row?.assignedTo) || s(row?.employee) || s(row?.requestedBy) ||
   s(row?.staff) || s(row?.owner) || s(row?.name);
 
-const localDay = () => {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
+const TZ = process.env.CRM_TIMEZONE || "Asia/Kolkata";
+const dayInTz = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
+const localDay = () => dayInTz(new Date());
 
 // ── event: naya row create hua ───────────────────────────────────────────────
 // [collection] route ke POST se call hota hai. Sirf important sections pe
@@ -286,7 +285,7 @@ const toDay = (v: any) => {
   if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
   const d = new Date(str);
   if (Number.isNaN(d.getTime())) return "";
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  return dayInTz(d);
 };
 
 let digestDoneFor = ""; // module-level guard — har request pe file na padhni pade
@@ -365,10 +364,7 @@ export function ensureFollowupDigest() {
 // Din ki pehli notification-poll pe admins/owner ko KAL ka business summary:
 // kitni leads aayi, kitna collection, aur aaj kya
 // pending hai. WhatsApp API aane ke baad yahi message WhatsApp pe bhi jayega.
-const yesterdayDay = () => {
-  const d = new Date(Date.now() - 86400000);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
+const yesterdayDay = () => dayInTz(new Date(Date.now() - 86400000));
 
 let ownerDigestDoneFor = "";
 

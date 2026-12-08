@@ -147,7 +147,7 @@ export function removeMedia(id: string): boolean {
   if (!row) return false;
   const found = resolveMediaFile(row.file);
   if (found) { try { fs.unlinkSync(found.path); } catch {} }
-  writeAll(COL, rows.filter((m) => m.id !== id));
+  writeAll(COL, rows.filter((m) => m.id !== id), rows);
   return true;
 }
 

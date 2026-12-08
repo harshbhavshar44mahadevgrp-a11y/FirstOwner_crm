@@ -71,7 +71,7 @@ export async function consumeChallenge(nonce: string, kind: "enroll" | "checkin"
   const rows = aliveChallenges(await readAllAsync<FaceChallenge>(CHALLENGE_COL));
   const found = rows.find((c) => c.nonce === n && c.kind === kind);
   if (!found) return false;
-  await writeAllAsync(CHALLENGE_COL, rows.filter((c) => c.id !== found.id));
+  await writeAllAsync(CHALLENGE_COL, rows.filter((c) => c.id !== found.id), rows);
   return true;
 }
 
@@ -116,7 +116,7 @@ export async function deleteProfile(userId: string): Promise<boolean> {
   const rows = await listProfiles();
   const next = rows.filter((p) => String(p.userId) !== String(userId));
   if (next.length === rows.length) return false;
-  await writeAllAsync(PROFILE_COL, next);
+  await writeAllAsync(PROFILE_COL, next, rows);
   return true;
 }
 

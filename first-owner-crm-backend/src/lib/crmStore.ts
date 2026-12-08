@@ -217,10 +217,10 @@ export async function deleteRow(c: CrmCollection, id: string, deletedBy?: string
         row: victim,
         label: victim.name || victim.customer || victim.title || victim.regNo || victim.service || String(victim.id),
       });
-      await writeAllAsync("crm_trash", trash.slice(0, 500));
+      await writeAllAsync("crm_trash", trash.slice(0, 500), trash);
     } catch { /* archive fail ho to bhi delete hone dena */ }
   }
-  await saveRowsAsync(c, next);
+  await writeAllAsync(storageKey(c), next, rows);
   return true;
 }
 

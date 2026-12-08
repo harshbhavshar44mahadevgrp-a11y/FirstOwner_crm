@@ -22,6 +22,7 @@
 // jaate the aur ek ka cut doosre pe lag jaata tha.
 // ─────────────────────────────────────────────────────────────────────────────
 import { readAllAsync, writeAllAsync, genId } from "./db";
+import { approvedLeaveOn, findUser } from "./people";
 
 const CUTS = "crm_salary_cuts";
 const USERS = "crm_users";
@@ -37,11 +38,14 @@ const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
 const monthOf = (row: any) => String(row?.date || row?.createdAt || "").slice(0, 7);
 
 /** Ye row isi bande ka hai? — naam ya username, exact (case chhod kar). */
-const isSamePerson = (row: any, name: string, username?: string) => {
+const isSamePerson = (row: any, name: string, username?: string, userId?: string) => {
+  // Ids first (two people can share a name); names exact, case-insensitive.
+  if (userId && row?.userId) return String(row.userId) === String(userId);
   const keys = [norm(row?.emp), norm(row?.name), norm(row?.username)].filter(Boolean);
   const want = [norm(name), norm(username)].filter(Boolean);
   return keys.some((k) => want.includes(k));
 };
+const isSunday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay() === 0;
 
 /* Office timing 10:00 AM – 6:00 PM (8 ghante). */
 export const OFFICE_START = 10 * 60;        // 10:00
@@ -108,6 +112,8 @@ export async function applyLateCut(opts: {
 }): Promise<CutResult> {
   const { name, username, minutes, date } = opts;
   const reason = opts.reason || LATE_CUT_REASON;
+  const user = await findUser({ name, username });
+  const userId = user ? String(user.id) : "";
 
   const baseSalary = await baseSalaryOf(name, username);
   const amount = opts.amount ?? lateCutFor(minutes, baseSalary).amount;
@@ -118,11 +124,14 @@ export async function applyLateCut(opts: {
   // mahina shuru hone par bhi wahi 0 dikhta rehta tha.
   const month = String(date).slice(0, 7);
   const mine = cuts.filter(
-    (c) => isSamePerson(c, name, username) && monthOf(c) === month,
+    (c) => isSamePerson(c, name, username, userId) && monthOf(c) === month,
   );
   const existingSum = mine.reduce((s, c) => s + (Number(c.amount) || 0), 0);
 
-  if (amount <= 0) {
+  // Sunday is not a working day, and a day already covered by an approved
+  // leave is already charged — no late / early cut on top.
+  const onLeave = amount > 0 && !isSunday(date) ? await approvedLeaveOn({ id: userId, name, username }, date) : null;
+  if (amount <= 0 || isSunday(date) || onLeave) {
     return {
       applied: false, reason: "no-cut-needed", amount: 0,
       totalCut: existingSum, netSalary: Math.max(0, baseSalary - existingSum), baseSalary,
@@ -144,6 +153,7 @@ export async function applyLateCut(opts: {
   const row = {
     id: genId("salary_cuts_"),
     emp: name,
+    userId,
     amount,
     reason,
     date,

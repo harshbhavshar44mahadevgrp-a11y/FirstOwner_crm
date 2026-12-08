@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readAll, writeAll, genId } from "@/lib/db";
-import { crmAuthed, withCors, crmOptions } from "@/lib/crmAuth";
+import { actorFromRequest, withCors, crmOptions } from "@/lib/crmAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -79,7 +79,7 @@ function shape(p: any, inquiries: any[]) {
 }
 
 export async function GET(req: NextRequest) {
-  if (!crmAuthed(req)) return withCors(req, NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 }));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, NextResponse.json({ ok: false, error: "Please log in again." }, { status: 401 }));
   const inquiries = readAll<any>("crm_customer_registrations");
   const packages = readAll<any>("cms_packages")
     .filter((p) => str(p?.name))
@@ -105,7 +105,7 @@ function cleanInput(data: any) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!crmAuthed(req)) return withCors(req, NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 }));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, NextResponse.json({ ok: false, error: "Please log in again." }, { status: 401 }));
   try {
     const body = await req.json();
     const data = cleanInput(body?.data ?? body);
@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!crmAuthed(req)) return withCors(req, NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 }));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, NextResponse.json({ ok: false, error: "Please log in again." }, { status: 401 }));
   try {
     const body = await req.json();
     const id = str(body?.id);
@@ -140,12 +140,12 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  if (!crmAuthed(req)) return withCors(req, NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 }));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, NextResponse.json({ ok: false, error: "Please log in again." }, { status: 401 }));
   const id = str(req.nextUrl.searchParams.get("id"));
   const rows = readAll<any>("cms_packages");
   const next = rows.filter((r) => String(r.id) !== id);
   if (next.length === rows.length) return withCors(req, NextResponse.json({ ok: false, error: "Service not found" }, { status: 404 }));
-  writeAll("cms_packages", next);
+  writeAll("cms_packages", next, rows);
   return withCors(req, NextResponse.json({ ok: true }));
 }
 

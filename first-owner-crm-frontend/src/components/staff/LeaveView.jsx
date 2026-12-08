@@ -10,8 +10,9 @@ import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 import { useOwnScope } from '../../lib/useOwnScope'
 import { useRequests } from '../../context/Requests'
-import { LEAVE_TYPES, NOTICE_HOURS, noticeOk, minLeaveDate, leaveDays } from '../../lib/employeeRules'
-import { samePerson, rowMonth, currentMonth } from '../../lib/payroll'
+import { LEAVE_TYPES, noticeOk, minLeaveDate, leaveDays } from '../../lib/employeeRules'
+import { rowMonth, currentMonth } from '../../lib/payroll'
+import { formatINR } from '../../lib/format'
 import { useAuth } from '../../context/Auth'
 
 const GRID = 'grid-cols-[1.5fr_1.1fr_1fr_1fr_0.6fr_1.7fr_1fr_1.5fr]'
@@ -22,8 +23,7 @@ const LEAVE_FIELDS = [
   { key: 'emp', label: 'Employee', type: 'select', options: [], icon: User },
   { key: 'type', label: 'Leave Type', type: 'select', options: LEAVE_TYPES },
   { key: 'from', label: 'From', type: 'date', icon: CalendarArrowDown },
-  { key: 'to', label: 'To', type: 'date', icon: CalendarArrowUp },
-  { key: 'days', label: 'Days', type: 'number' },
+  { key: 'to', label: 'To (ignored for Half Day)', type: 'date', icon: CalendarArrowUp },
   { key: 'reason', label: 'Reason', type: 'textarea', full: true },
 ]
 
@@ -50,8 +50,8 @@ export default function LeaveView() {
   // isliye admin ko dropdown me "Koi option nahi" dikhta tha.
   const { rows: staffRows = [] } = useCrmCollection('staff', [])
   const { rows: userRows = [] } = useCrmCollection('users', [])
-  const { add: addCut } = useCrmCollection('salary_cuts', [])
-  const { currentUser } = useAuth()
+  const { currentUser, inMyTeam } = useAuth()
+  const [busyId, setBusyId] = useState('')
   // Employee ko sirf apni leave applications dikhti hain
   const scope = useOwnScope()
   // Month-wise (picker in the toolbar, starts on the current month); pending
@@ -68,12 +68,14 @@ export default function LeaveView() {
       const name = String(n || '').trim()
       if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name)
     }
-    staffRows.forEach((r) => push(r?.name))
-    userRows.forEach((r) => push(r?.name || r?.username))
+    // Current people in my team only (no Inactive / ex-employees).
+    const ok = (r) => r && String(r.status || 'Active') !== 'Inactive' && !r.exEmployee && inMyTeam(r)
+    staffRows.filter(ok).forEach((r) => push(r?.name))
+    userRows.filter(ok).forEach((r) => push(r?.name || r?.username))
     // Khud ka naam bhi — admin apni leave bhi to daal sakta hai.
     push(currentUser?.name || currentUser?.username)
     return [...seen.values()].sort((a, b) => a.localeCompare(b))
-  }, [staffRows, userRows, currentUser])
+  }, [staffRows, userRows, currentUser, inMyTeam])
 
   const formFields = useMemo(() => (scope.isOwnOnly
     ? LEAVE_FIELDS.map((f) => {
@@ -82,7 +84,7 @@ export default function LeaveView() {
         return f
       })
     : LEAVE_FIELDS.map((f) => (f.key === 'emp' ? { ...f, options: empNames } : f))), [scope, empNames])
-  const formInitial = useMemo(() => ({ ...{ type: 'Half Day', days: 1 }, ...(scope.lockedEmp ? { emp: scope.lockedEmp } : {}) }), [scope])
+  const formInitial = useMemo(() => ({ ...{ type: 'Full Day' }, ...(scope.lockedEmp ? { emp: scope.lockedEmp } : {}) }), [scope])
   const [search, setSearch] = useState('')
   const [addOpen, setAddOpen] = useState(false)
 
@@ -108,43 +110,31 @@ export default function LeaveView() {
     setExporter(() => exportCSV('first-owner-leaves', rows, EXPORT_COLS))
   }, [rows, setExporter])
 
-  const setStatus = (r, status) => {
-    if (scope.isOwnOnly) return
-    setLeaveStatus(r.id, status)
-    if (status !== 'Approved') return toast(`${r.emp}'s leave ${status.toLowerCase()}`, 'warn')
-
-    // Approve = utne din ka pagar kato. Sandwich rule: Sat + Mon ki leave ho to
-    // beech ka Sunday bhi (alag application me liye hon tab bhi).
-    const others = allRows.filter((l) => l.id !== r.id && l.status === 'Approved' && samePerson(l, { name: r.emp }))
-    const { days, sandwich } = leaveDays(r, others)
-    const person = [...userRows, ...staffRows].find((p) => samePerson(p, { name: r.emp }))
-    const perDay = (Number(person?.salary) || 0) / 30
-    const amount = Math.round(perDay * days)
-    if (amount > 0) {
-      addCut({
-        emp: r.emp,
-        amount,
-        days,
-        cutType: r.type === 'Half Day' ? 'Half Day' : 'Full Day (Absent)',
-        reason: `Leave ${r.from}${r.to && r.to !== r.from ? ` → ${r.to}` : ''}${sandwich ? ' (Sandwich — Sunday included)' : ''}`,
-        date: r.from,
-        leaveId: r.id,
-        createdAt: new Date().toISOString(),
-      })
-    }
-    toast(amount > 0
-      ? `${r.emp}'s leave approved — ${days} day${days === 1 ? '' : 's'} ka ₹${amount} cut${sandwich ? ' (sandwich)' : ''}`
-      : `${r.emp}'s leave approved (salary set nahi hai, cut nahi laga)`, 'success')
+  // Approve / Reject: the SERVER counts the days (sandwich Sundays included),
+  // writes the salary cut per month and refuses a second click.
+  const setStatus = async (r, status) => {
+    if (scope.isOwnOnly || busyId) return
+    setBusyId(r.id)
+    try {
+      const saved = await setLeaveStatus(r.id, status)
+      if (status !== 'Approved') toast(`${r.emp}'s leave ${status.toLowerCase()}`, 'warn')
+      else if (saved?.cutAmount > 0) toast(`${r.emp}'s leave approved — ${saved.days} day${saved.days === 1 ? '' : 's'}, ₹${formatINR(saved.cutAmount)} cut${saved.sandwich ? ' (sandwich)' : ''}`, 'success')
+      else toast(`${r.emp}'s leave approved${saved?.salaryKnown === false ? ' (no salary set, so no cut)' : ''}`, 'success')
+    } catch (e) { toast(e.message, 'error') }
+    setBusyId('')
   }
 
-  const handleAdd = (v) => {
+  const handleAdd = async (v) => {
     if (scope.isOwnOnly && !noticeOk(v.from)) {
-      return toast(`Leave must be applied at least ${NOTICE_HOURS} hours in advance. Set the "From" date to ${minLeaveDate()} or later.`, 'error')
+      return toast(`Leave must be applied a day in advance — the earliest date is ${minLeaveDate()}.`, 'error')
     }
-    // Days employee nahi likhta — from/to se khud (sandwich Sunday ke saath)
-    addLeave(v)
-    setAddOpen(false)
-    toast('Leave application submitted', 'success')
+    if (v.to && v.from && v.to < v.from) return toast('The end date cannot be before the start date', 'error')
+    try {
+      // Days are counted by the server (sandwich Sunday included); Half Day = one date.
+      await addLeave({ ...v, to: v.type === 'Half Day' ? v.from : v.to })
+      setAddOpen(false)
+      toast('Leave application submitted', 'success')
+    } catch (e) { toast(e.message, 'error') }
   }
 
   const columns = [
@@ -153,7 +143,7 @@ export default function LeaveView() {
     { key: 'from', label: 'From', render: (r) => dateCell(CalendarArrowDown, r.from) },
     { key: 'to', label: 'To', render: (r) => dateCell(CalendarArrowUp, r.to) },
     { key: 'days', label: 'Days', align: 'center', render: (r) => (
-        <span className="tnum inline-flex min-w-7 justify-center rounded-full bg-brand-500/12 px-2 py-0.5 text-[12px] font-extrabold text-brand-700">{leaveDays(r).days || r.days}</span>
+        <span className="tnum inline-flex min-w-7 justify-center rounded-full bg-brand-500/12 px-2 py-0.5 text-[12px] font-extrabold text-brand-700">{Number(r.days) || leaveDays(r).days}</span>
       ) },
     { key: 'reason', label: 'Reason', render: (r) => <span className="truncate text-[12px] font-medium text-slate-600" title={r.reason}>{r.reason}</span> },
     { key: 'status', label: 'Status', render: (r) => <Pill tone={approvalTone(r.status)}>{r.status}</Pill> },
@@ -166,7 +156,7 @@ export default function LeaveView() {
           <div className="flex justify-end"><span className="text-[11.5px] font-semibold text-amber-600">Waiting for approval</span></div>
         ) : r.status === 'Pending' ? (
           <div className="flex items-center justify-end gap-1.5">
-            <ActionBtn icon={Check} label="Approve" tone="emerald" onClick={() => setStatus(r, 'Approved')} />
+            <ActionBtn icon={Check} label={busyId === r.id ? 'Saving…' : 'Approve'} tone="emerald" onClick={() => setStatus(r, 'Approved')} />
             <ActionBtn icon={X} label="Reject" tone="rose" onClick={() => setStatus(r, 'Rejected')} />
           </div>
         ) : (
@@ -185,7 +175,7 @@ export default function LeaveView() {
         placeholder="Search Leave Applications…"
         addLabel="+ Apply Leave"
         onAdd={() => setAddOpen(true)}
-        note={`⏰ Leave Rule: apply at least ${NOTICE_HOURS} hours (1 day) in advance — later requests are not accepted. Pending applications can be approved / rejected inline; processed ones stay locked for audit.`}
+        note="⏰ Leave Rule: apply at least a day in advance (earliest = tomorrow). Approving deducts the days from salary (Sundays free unless sandwiched between leave days); rejecting an approved leave removes that cut. Processed leaves stay locked for audit."
       >
         <MonthPicker value={month} onChange={setMonth} label="Leave month" />
       </Toolbar>
@@ -194,7 +184,7 @@ export default function LeaveView() {
       <FormModal
         open={addOpen}
         title="Apply for Leave"
-        subtitle={`Apply at least ${NOTICE_HOURS} hours in advance (earliest allowed date: ${minLeaveDate()}).`}
+        subtitle={`Apply a day in advance (earliest allowed date: ${minLeaveDate()}).`}
         fields={formFields}
         initial={formInitial}
         saveLabel="Submit Application"

@@ -3,7 +3,7 @@ import {
   submitProfile, getCrmProfiles, setProfileStatus, deleteProfile,
   type ProfileStatus,
 } from "@/lib/teamProfiles";
-import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
+import { actorFromRequest, withCors, crmOptions } from "@/lib/crmAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ export async function OPTIONS(req: NextRequest) {
 const bad = (error: string, status = 400) => NextResponse.json({ ok: false, error }, { status });
 
 export async function GET(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, bad("Please log in again.", 401));
   const sp = req.nextUrl.searchParams;
   const status = (sp.get("status") || "") as ProfileStatus | "";
   const authorId = sp.get("authorId") || "";
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, bad("Please log in again.", 401));
   try {
     const b = await req.json();
     const op = String(b?.op || "");

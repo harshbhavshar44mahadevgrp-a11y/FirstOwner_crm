@@ -271,6 +271,6 @@ export function deleteProfile(id: string): boolean {
   const rows = readRows();
   const next = rows.filter((p) => p.id !== id);
   if (next.length === rows.length) return false;
-  writeAll(COL, next);
+  writeAll(COL, next, rows);
   return true;
 }

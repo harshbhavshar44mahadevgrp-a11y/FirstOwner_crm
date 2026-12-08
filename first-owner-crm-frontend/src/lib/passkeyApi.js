@@ -12,7 +12,7 @@ import { startRegistration, startAuthentication, browserSupportsWebAuthn, platfo
 import { authHeaders, setToken } from './session'
 
 const BASE = typeof window !== 'undefined' ? window.location.origin : ''
-const KEY = import.meta.env.VITE_CRM_API_KEY || 'first-owner-crm-secret-key-2026'
+const KEY = import.meta.env.VITE_CRM_API_KEY || ''
 const URL_ = `${BASE}/api/crm/passkey`
 
 async function call(body) {

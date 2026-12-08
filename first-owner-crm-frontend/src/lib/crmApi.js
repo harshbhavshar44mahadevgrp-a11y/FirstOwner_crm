@@ -1,13 +1,16 @@
-import { authHeaders } from './session'
+import { authHeaders, clearToken } from './session'
 const BASE = typeof window !== 'undefined' ? window.location.origin : ''
-const KEY = import.meta.env.VITE_CRM_API_KEY || 'first-owner-crm-secret-key-2026'
-
-// Har call pe banta hai taaki session token (login ke baad mila) hamesha saath jaye.
-const headers = () => ({ 'Content-Type': 'application/json', 'x-crm-key': KEY, ...authHeaders() })
+// Every call carries the login session token — that is what the server checks.
+const headers = () => ({ 'Content-Type': 'application/json', ...authHeaders() })
 const url = (col, qs) => `${BASE}/api/crm/${col}${qs ? `?${qs}` : ''}`
 
 async function handle(res) {
   const data = await res.json().catch(() => ({}))
+  if (res.status === 401) {
+    // Session expired or missing: back to the login screen.
+    clearToken()
+    try { window.dispatchEvent(new Event('crm:unauthorized')) } catch { /* ignore */ }
+  }
   if (!res.ok || !data.ok) throw new Error(data.error || 'Could not reach the server.')
   return data
 }
@@ -22,7 +25,7 @@ export async function apiWork(op, data = {}) {
 const PORTAL_KEY = 'first-owner-portal-token'
 export const portalToken = () => { try { return localStorage.getItem(PORTAL_KEY) || '' } catch { return '' } }
 export const clearPortal = () => { try { localStorage.removeItem(PORTAL_KEY) } catch { /* ignore */ } }
-const portalHeaders = () => ({ 'Content-Type': 'application/json', 'x-crm-key': KEY, 'x-portal-token': portalToken() })
+const portalHeaders = () => ({ 'Content-Type': 'application/json', 'x-portal-token': portalToken() })
 
 export async function portalLogin(username, password) {
   const d = await handle(await fetch(`${BASE}/api/crm/punch`, { method: 'POST', headers: portalHeaders(), body: JSON.stringify({ op: 'login', username, password }) }))

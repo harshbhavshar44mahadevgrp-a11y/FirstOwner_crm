@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   UsersRound, UserPlus, Search, Pencil, Trash2, Power, ShieldCheck,
-  User, AtSign, Lock, Phone, Mail, X, Check, AlertTriangle, KeyRound, Eye, EyeOff,
+  User, AtSign, Lock, Phone, Mail, X, Check, AlertTriangle, KeyRound, Eye, EyeOff, Briefcase, Wallet,
 } from 'lucide-react'
 import { useAuth } from '../context/Auth'
 import { ROLES, ROLE_ORDER } from '../data/roles'
@@ -10,7 +10,9 @@ import CountUp from '../components/CountUp'
 import Select from '../components/ui/Select'
 import UserAvatar from '../components/ui/UserAvatar'
 import PhotoPicker from '../components/ui/PhotoPicker'
-import { apiCreate } from '../lib/crmApi'
+import { apiCreate, apiList, apiUpdate } from '../lib/crmApi'
+
+const DEPARTMENTS = ['BDE', 'Sales Executive', 'Telecaller', 'Developer', 'MetaAds', 'HR']
 
 const roleBadge = (roleId) => ROLES[roleId]?.badge || 'from-slate-500 to-slate-600'
 const roleLabel = (roleId) => ROLES[roleId]?.label || roleId
@@ -109,7 +111,7 @@ function UserFormModal({ open, mode, initial, onSave, onClose, usernameTaken }) 
                       type={showPass ? 'text' : 'password'}
                       value={form.password || ''}
                       onChange={(e) => set('password')(e.target.value)}
-                      placeholder={mode === 'edit' ? 'Khaali chhodo = same rahega' : 'Kam se kam 6 character'}
+                      placeholder={mode === 'edit' ? 'Leave blank = unchanged' : 'At least 8 characters'}
                       autoComplete="new-password"
                       name={pwdFieldName}
                       className={inputCls}
@@ -159,6 +161,22 @@ function UserFormModal({ open, mode, initial, onSave, onClose, usernameTaken }) 
                     </Select>
                   </div>
                 </Field>
+                {form.role === 'employee' && (
+                  <Field label="Department / Team" icon={Briefcase}>
+                    <div className="field flex items-center rounded-xl px-3 py-2.5">
+                      <Select value={form.department || ''} onChange={(e) => set('department')(e.target.value)} className={inputCls}>
+                        <option value="">— choose —</option>
+                        {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
+                      </Select>
+                    </div>
+                    <p className="mt-1 text-[11px] font-medium text-slate-400">Decides which team head (CTO / BDM) sees them and whether they get the Sales Portal.</p>
+                  </Field>
+                )}
+                {form.role === 'employee' && (
+                  <Field label="Base Salary (₹ / month)" icon={Wallet}>
+                    <div className="field flex items-center rounded-xl px-3 py-2.5"><input type="number" min="0" value={form.salary ?? ''} onChange={(e) => set('salary')(e.target.value)} placeholder="0" className={inputCls} /></div>
+                  </Field>
+                )}
               </div>
 
               {/* role access preview */}
@@ -211,7 +229,7 @@ function ConfirmDelete({ user, onCancel, onConfirm }) {
   )
 }
 
-const emptyUser = { name: '', username: '', password: '', role: 'employee', status: 'Active', mobile: '', email: '', personalEmail: '', alertEmailTo: 'company', photo: '' }
+const emptyUser = { name: '', username: '', password: '', role: 'employee', status: 'Active', mobile: '', email: '', personalEmail: '', alertEmailTo: 'company', photo: '', department: '', salary: '' }
 
 export default function UserManagement() {
   const { users, currentUser, addUser, updateUser, deleteUser } = useAuth()
@@ -243,18 +261,28 @@ export default function UserManagement() {
   // User management is server-backed now, so these are async.
   const onSave = async (data) => {
     try {
+      const { department, ...userData } = data
       if (modal.mode === 'edit') {
-        await updateUser(data.id, data)
+        await updateUser(data.id, userData)
+        // Department lives on the staff card.
+        if (department !== undefined) {
+          try {
+            const staff = await apiList('staff')
+            const card = staff.find((s) => String(s.id) === String(data.id) || (s.username && String(s.username).toLowerCase() === String(data.username).toLowerCase()))
+            if (card && department && card.role !== department) await apiUpdate('staff', card.id, { role: department })
+          } catch { /* card is optional */ }
+        }
         flash('User updated ✅')
       } else {
-        const created = await addUser(data)
-        if (data.role === 'employee' || data.role === 'staff') {
+        if (data.role === 'employee' && !department) throw new Error('Choose a department for the employee.')
+        const created = await addUser(userData)
+        if (data.role === 'employee') {
           try {
             await apiCreate('staff', {
               id: (created && created.id) || data.id || `staff_${Date.now()}`,
               name: data.name,
               username: data.username,
-              role: 'Employee',
+              role: department,
               mobile: data.mobile || '—',
               email: data.email || '—',
               salary: Number(data.salary) || 0,

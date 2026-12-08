@@ -114,7 +114,7 @@ export async function startOtp(
   };
 
   // Us user ke purane challenge hata kar naya — ek waqt me ek hi code chale.
-  await writeAllAsync(COL, [row, ...list.filter((r) => r.userId !== user.id)].slice(0, 200));
+  await writeAllAsync(COL, [row, ...list.filter((r) => r.userId !== user.id)].slice(0, 200), list);
 
   await sendSms(mobile, code);
   return { challengeId: id, masked: maskMobile(mobile) };

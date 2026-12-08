@@ -5,30 +5,25 @@ import { sessionFromRequest, type SessionRow } from "./sessions";
 
 /* ── Session-based auth ───────────────────────────────────────────────────────
  *
- * Login (password ya passkey) ab server par ek session token banata hai. Har API
- * call us token ke saath aati hai, aur `crmSession(req)` batata hai ki request
- * kis user ki hai — browser ke bheje hue role par bharosa kiye bina.
+ * Login (password or passkey) creates a server-side session token. Every API
+ * call carries that token; `crmSession(req)` tells us which user it is, without
+ * trusting anything the browser says about its own role.
  *
- * ⚠️ MIGRATION — abhi enforcement DEFAULT OFF hai.
+ * Enforcement is ON by default: a CRM route without a valid session gets 401.
+ * `CRM_REQUIRE_SESSION=false` is an emergency switch that opens the API again
+ * (never use it in production).
  *
- * Iski wajah: CRM ke dozens purane API call abhi tak session token bhejte nahi
- * the. Aaj hi hard enforcement chalu kar dete to poora CRM ek saath band ho
- * jaata. Isliye:
- *
- *   CRM_REQUIRE_SESSION unset / "false"  → sab allow (aaj jaisa), par jahan
- *                                          session hai wahan wo padh li jaati hai
- *   CRM_REQUIRE_SESSION = "true"         → bina valid session ke koi API nahi
- *
- * Sab clients token bhejne lage — ye `/api/crm/auth` ke login history me dikh
- * jaata hai — uske baad .env me CRM_REQUIRE_SESSION=true kar dena. Tab API
- * sach me band ho jaayegi. Tab tak session ek layer hai, deewar nahi.
- *
- * Jab tak ye OFF hai, API bina authentication ke khuli hai — ye jaan-boojh kar
- * liya gaya migration step hai, bhoola hua nahi.                              */
+ * Public routes (login ops, /api/feedback, /api/service-inquiry, /b/<id>, the
+ * attendance kiosk with its own token) do not go through this gate.           */
 const REQUIRE_SESSION =
-  String(process.env.CRM_REQUIRE_SESSION || "").toLowerCase() === "true";
+  String(process.env.CRM_REQUIRE_SESSION || "true").toLowerCase() !== "false";
 
-/** Request ki session (na ho to null). Route ise role check ke liye use kar sakta hai. */
+export type Role = "super-admin" | "admin" | "employee";
+export type Actor = { id: string; username: string; role: Role; name?: string };
+
+const asRole = (r: unknown): Role => (r === "super-admin" || r === "admin" ? r : "employee");
+
+/** The request's session (null when there is none). */
 export async function crmSession(req: NextRequest): Promise<SessionRow | null> {
   try {
     return await sessionFromRequest(req);
@@ -38,38 +33,62 @@ export async function crmSession(req: NextRequest): Promise<SessionRow | null> {
 }
 
 /**
- * Purana synchronous gate — har route `if (!authed(req))` isi ko call karta hai.
- * Enforcement OFF hai to hamesha true (aaj jaisa behaviour).
+ * Who is calling. Null = not logged in (or session expired). When enforcement
+ * is switched off, a request without a session is treated as a super admin so
+ * the CRM keeps working exactly as before the gate existed.
  */
+export async function actorFromRequest(req: NextRequest): Promise<Actor | null> {
+  const s = await crmSession(req);
+  if (s) return { id: String(s.userId), username: String(s.username || ""), role: asRole(s.role) };
+  if (!REQUIRE_SESSION) return { id: "", username: "", role: "super-admin" };
+  return null;
+}
+
+export const isAdmin = (a: Actor | null) => !!a && (a.role === "admin" || a.role === "super-admin");
+export const isSuper = (a: Actor | null) => !!a && a.role === "super-admin";
+
+/** Legacy synchronous gate. Only meaningful when enforcement is off. */
 export function crmAuthed(_req: NextRequest): boolean {
   return !REQUIRE_SESSION;
 }
 
-/**
- * Naya async gate — enforcement ON hone par valid session maangta hai.
- * Route ise aise use karta hai:
- *
- *   const gate = await crmGate(req);
- *   if (!gate.ok) return withCors(req, bad("unauthorized", 401));
- *   // gate.session?.role — server ka bataya hua role
- */
-export async function crmGate(req: NextRequest): Promise<{ ok: boolean; session: SessionRow | null }> {
+/** Async gate: ok=false when a session is required and missing. */
+export async function crmGate(req: NextRequest): Promise<{ ok: boolean; session: SessionRow | null; actor: Actor | null }> {
   const session = await crmSession(req);
-  if (!REQUIRE_SESSION) return { ok: true, session };
-  return { ok: !!session, session };
+  const actor = await actorFromRequest(req);
+  return { ok: !!actor, session, actor };
 }
 
-/** Enforcement chalu hai ya nahi — health/debug screen ke liye. */
+/** Is enforcement on — for the health / debug screen. */
 export const sessionEnforced = () => REQUIRE_SESSION;
 
+/* ── CORS ─────────────────────────────────────────────────────────────────────
+ * Only the CRM's own origin (and the dev server) may call the API from a
+ * browser. Any other site gets no CORS headers, so its requests are blocked.  */
+function allowedOrigins(req: NextRequest): Set<string> {
+  const set = new Set<string>();
+  for (const v of [process.env.CRM_ORIGIN, process.env.PUBLIC_BASE_URL]) {
+    try { if (v) set.add(new URL(v).origin); } catch { /* ignore bad env */ }
+  }
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
+  const proto = req.headers.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
+  if (host) set.add(`${proto}://${host}`);
+  if (process.env.NODE_ENV !== "production") {
+    set.add("http://localhost:5173"); set.add("http://127.0.0.1:5173"); set.add("http://localhost:4000");
+  }
+  return set;
+}
+
 export function corsHeaders(req: NextRequest): Record<string, string> {
-  const origin = req.headers.get("origin") || "*";
+  const origin = req.headers.get("origin") || "";
+  if (!origin || !allowedOrigins(req).has(origin)) return {};
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "*",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, x-crm-session, x-crm-key, x-crm-user, x-portal-token",
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
   };
 }
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
+import { actorFromRequest, withCors, crmOptions } from "@/lib/crmAuth";
 import { createBackup, listBackups, readBackupRaw, restoreBackup } from "@/lib/backup";
 
 export const runtime = "nodejs";
@@ -22,7 +22,7 @@ const bad = (error: string, status = 400) =>
   NextResponse.json({ ok: false, error }, { status });
 
 export async function GET(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
+  if (!((a) => a && a.role === "super-admin")(await actorFromRequest(req))) return withCors(req, bad("Only the super admin can do this.", 403));
 
   const name = req.nextUrl.searchParams.get("download");
   if (name) {
@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
+  if (!((a) => a && a.role === "super-admin")(await actorFromRequest(req))) return withCors(req, bad("Only the super admin can do this.", 403));
   try {
     const body = await req.json().catch(() => ({}));
     if (body?.op === "now") {

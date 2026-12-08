@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
+import { actorFromRequest, withCors, crmOptions } from "@/lib/crmAuth";
 import {
   listMedia, saveUpload, removeMedia, updateMedia, ALLOWED_EXT, type MediaKind,
 } from "@/lib/mediaStore";
@@ -30,7 +30,7 @@ export async function OPTIONS(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, bad("Please log in again.", 401));
 
   const sp = req.nextUrl.searchParams;
   const kindParam = sp.get("kind");
@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, bad("Please log in again.", 401));
 
   const ct = req.headers.get("content-type") || "";
   if (!ct.includes("multipart/form-data")) {
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, bad("Please log in again.", 401));
 
   const body = await req.json().catch(() => ({} as any));
   const id = String(body?.id || "");
@@ -97,7 +97,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
+  if (!((a) => !!a)(await actorFromRequest(req))) return withCors(req, bad("Please log in again.", 401));
 
   const id = req.nextUrl.searchParams.get("id") || "";
   if (!id) return withCors(req, bad("id is required"));

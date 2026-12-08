@@ -10,6 +10,7 @@ import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 import { useOwnScope } from '../../lib/useOwnScope'
 import { useRequests } from '../../context/Requests'
+import { useAuth } from '../../context/Auth'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { peopleFrom, rowMonth, currentMonth } from '../../lib/payroll'
 import { todayISO } from '../../lib/employeeRules'
@@ -47,9 +48,10 @@ export default function AdvanceView() {
   // khaali rehta tha aur advance ki entry ban hi nahi paati thi.
   const { rows: staffRows } = useCrmCollection('staff')
   const { rows: userRows } = useCrmCollection('users')
+  const { inMyTeam } = useAuth()
   const empNames = useMemo(
-    () => peopleFrom(staffRows, userRows).map((p) => p.name),
-    [staffRows, userRows],
+    () => peopleFrom(staffRows, userRows).filter((p) => inMyTeam(p)).map((p) => p.name),
+    [staffRows, userRows, inMyTeam],
   )
 
   // Employee apne hi naam par entry bana sakta hai — dropdown lock
@@ -97,6 +99,7 @@ export default function AdvanceView() {
   }
 
   const handleAdd = (v) => {
+    if (!(Number(v.amount) > 0)) return toast('Enter an amount greater than 0', 'error')
     addAdvance({ ...v, date: v.date || todayISO() })
     setAddOpen(false)
     toast('Advance request submitted', 'success')

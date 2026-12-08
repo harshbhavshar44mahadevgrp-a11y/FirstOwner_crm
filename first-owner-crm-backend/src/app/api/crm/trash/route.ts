@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
+import { actorFromRequest, withCors, crmOptions } from "@/lib/crmAuth";
 import { readAll, writeAll } from "@/lib/db";
 import { isCrmCollection, createRow } from "@/lib/crmStore";
 
@@ -34,17 +34,17 @@ function loadFresh() {
   const cutoff = Date.now() - KEEP_DAYS * 86400000;
   const all = readAll<any>(COL);
   const fresh = all.filter((t) => new Date(t.deletedAt).getTime() >= cutoff);
-  if (fresh.length !== all.length) writeAll(COL, fresh);
+  if (fresh.length !== all.length) writeAll(COL, fresh, all);
   return fresh;
 }
 
 export async function GET(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
+  if (!((a) => a && (a.role === "admin" || a.role === "super-admin"))(await actorFromRequest(req))) return withCors(req, bad("Admins only.", 403));
   return withCors(req, NextResponse.json({ ok: true, items: loadFresh() }));
 }
 
 export async function POST(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
+  if (!((a) => a && (a.role === "admin" || a.role === "super-admin"))(await actorFromRequest(req))) return withCors(req, bad("Admins only.", 403));
   try {
     const b = await req.json().catch(() => ({}));
     const op = String(b?.op || "");
@@ -58,8 +58,8 @@ export async function POST(req: NextRequest) {
       // Original row ko dobara create karte hain (naya id milta hai — purana
       // reference toot chuka hoga, par data poora wapas aa jata hai).
       const { id: _oldId, ...data } = entry.row || {};
-      const row = createRow(entry.collection, data);
-      writeAll(COL, items.filter((t) => String(t.id) !== id));
+      const row = await createRow(entry.collection, data);
+      writeAll(COL, items.filter((t) => String(t.id) !== id), items);
       return withCors(req, NextResponse.json({ ok: true, restoredTo: entry.collection, row }));
     }
 
@@ -67,12 +67,12 @@ export async function POST(req: NextRequest) {
       const id = String(b?.id || "");
       const next = items.filter((t) => String(t.id) !== id);
       if (next.length === items.length) return withCors(req, bad("not found", 404));
-      writeAll(COL, next);
+      writeAll(COL, next, items);
       return withCors(req, NextResponse.json({ ok: true }));
     }
 
     if (op === "empty") {
-      writeAll(COL, []);
+      writeAll(COL, [], items);
       return withCors(req, NextResponse.json({ ok: true }));
     }
 

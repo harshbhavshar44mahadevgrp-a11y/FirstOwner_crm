@@ -10,19 +10,15 @@ import { useCrmUI } from '../../context/CrmUI'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useAuth } from '../../context/Auth'
 import { samePerson, rowMonth, currentMonth, monthLabel } from '../../lib/payroll'
+import { leaveDays } from '../../lib/employeeRules'
 
 // Half/full day cut mahine ke 30 din par nikalta hai — jo Meta/HR me aam
 // tareeka hai. Salary pata na ho to amount haath se hi bharna padega.
 const CUT_TYPES = ['Custom Amount', 'Half Day', 'Full Day (Absent)']
 // From -> To ke beech kitne din (dono shaamil). Kai din ki chhutti ho to bhi
 // ek hi entry banti hai — amount = per-day cut x din.
-const dayCount = (from, to) => {
-  if (!to || to === from) return 1
-  const a = new Date(`${from}T00:00:00`)
-  const b = new Date(`${to}T00:00:00`)
-  if (isNaN(a) || isNaN(b) || b < a) return 1
-  return Math.round((b - a) / 86400000) + 1
-}
+// Same counting as leave approval: Sundays are free unless sandwiched.
+const dayCount = (from, to) => leaveDays({ from, to: to || from, type: 'Full Day' }).days || 1
 
 const dayCut = (salary, type) => {
   const perDay = (Number(salary) || 0) / 30
@@ -52,10 +48,11 @@ const monthCutTotal = (cuts, empName, month, skipId) =>
 
 export default function SalaryCutView() {
   const { toast, setExporter, confirm } = useCrmUI()
-  const { roleId, updateUser, currentUser } = useAuth()
+  const { roleId, currentUser, inMyTeam } = useAuth()
+  // Admins (incl. CTO / BDM) may apply cuts, but only inside their own team.
   const isSuperAdmin = roleId === 'super-admin' || roleId === 'admin'
 
-  const { rows: staffRows, update: updateStaff } = useCrmCollection('staff')
+  const { rows: staffRows } = useCrmCollection('staff')
   const { rows: userRows } = useCrmCollection('users')
   const { rows: cutsData, add: addCut, remove: removeCut } = useCrmCollection('salary_cuts')
 
@@ -70,7 +67,8 @@ export default function SalaryCutView() {
   // Clean employee names dropdown
   const empList = useMemo(() => {
     const all = [...(staffRows || []), ...(userRows || [])]
-      .filter((u) => u && u.role !== 'super-admin' && u.role !== 'Super Admin' && u.username !== 'Harsh')
+      .filter((u) => u && u.role !== 'super-admin' && u.role !== 'Super Admin' && u.username !== 'Harsh'
+        && String(u.status || 'Active') !== 'Inactive' && !u.exEmployee && inMyTeam(u))
     const unique = []
     const seen = new Set()
     all.forEach((e) => {
@@ -81,7 +79,7 @@ export default function SalaryCutView() {
       }
     })
     return unique
-  }, [staffRows, userRows])
+  }, [staffRows, userRows, inMyTeam])
 
   const formFields = useMemo(() => [
     { key: 'emp', label: 'Select Employee', type: 'select', options: empList, icon: User },
@@ -114,11 +112,12 @@ export default function SalaryCutView() {
       })
     }
 
+    if (isSuperAdmin) list = list.filter((c) => inMyTeam(String(c.emp || '')))
     list = list.filter((c) => rowMonth(c) === month)
     const q = search.trim().toLowerCase()
     if (!q) return list
     return list.filter((c) => `${c.emp || ''} ${c.reason || ''}`.toLowerCase().includes(q))
-  }, [cutsData, search, isSuperAdmin, currentUser, month])
+  }, [cutsData, search, isSuperAdmin, currentUser, month, inMyTeam])
 
   // Stat Cards
   const cards = useMemo(() => {
@@ -132,12 +131,13 @@ export default function SalaryCutView() {
         return emp === myName || emp === myUser
       })
     }
+    if (isSuperAdmin) list = list.filter((c) => inMyTeam(String(c.emp || '')))
     list = list.filter((c) => rowMonth(c) === month)
 
     const totalAmount = list.reduce((s, c) => s + (Number(c.amount) || 0), 0)
     const affectedEmps = new Set(list.map((c) => c.emp)).size
     const leaveDays = list.filter((c) => c.cutType && c.cutType !== CUT_TYPES[0])
-      .reduce((s, c) => s + (c.cutType === 'Half Day' ? 0.5 : 1) * (Number(c.days) || 1), 0)
+      .reduce((s, c) => s + (Number(c.days) || (c.cutType === 'Half Day' ? 0.5 : 1)), 0)
 
     return [
       { id: 'monthAmt',  label: `${monthLabel(month)} Cut`, value: totalAmount, prefix: '₹', icon: CalendarDays, grad: 'from-amber-500 to-orange-500', glow: 'rgba(245,158,11,0.32)' },
@@ -145,7 +145,7 @@ export default function SalaryCutView() {
       { id: 'leaveDays', label: 'Leave Days Cut',     value: leaveDays,    decimals: leaveDays % 1 ? 1 : 0, icon: Scissors, grad: 'from-sky-500 to-cyan-500', glow: 'rgba(14,165,233,0.32)' },
       { id: 'affected',  label: 'Employees Affected', value: affectedEmps, icon: User,     grad: 'from-indigo-500 to-violet-500', glow: 'rgba(99,102,241,0.32)' },
     ]
-  }, [cutsData, isSuperAdmin, currentUser, month])
+  }, [cutsData, isSuperAdmin, currentUser, month, inMyTeam])
 
   useEffect(() => {
     setExporter(() => exportCSV('first-owner-salary-cuts', filteredCuts, [
@@ -167,8 +167,7 @@ export default function SalaryCutView() {
 
     if (!empName) return toast('Please select an employee', 'error')
 
-    const targetUser = (userRows || []).find((u) => u?.name?.toLowerCase() === empName.toLowerCase() || u?.username?.toLowerCase() === empName.toLowerCase())
-    const targetStaff = (staffRows || []).find((s) => s?.name?.toLowerCase() === empName.toLowerCase() || s?.username?.toLowerCase() === empName.toLowerCase())
+    if (!inMyTeam(empName)) return toast('You can only apply cuts inside your own team', 'error')
     const baseSalary = salaryOf(empName)
 
     // Half/Full Day chuna hai to amount salary se khud nikal aata hai; haath se
@@ -191,37 +190,11 @@ export default function SalaryCutView() {
         reason,
         date,
         toDate,
-        days,
+        days: cutType === 'Half Day' ? days * 0.5 : days,
+        via: 'manual',
         createdAt: new Date().toISOString()
       })
-
-      // Employee row par jo salaryCut/netSalary dikhta hai wo ISI MAHINE ka
-      // hisaab hai. Agar koi purane mahine ki entry peeche se bhar raha hai to
-      // aaj ka payable chhedna galat hoga — us mahine ka record Monthly Payroll
-      // me apne aap sahi dikhta hai.
-      const cutMonth = rowMonth({ date })
-      const totalCut = monthCutTotal(cutsData, empName, cutMonth) + amount
-      const newNet = Math.max(0, baseSalary - totalCut)
-      const isThisMonth = cutMonth === currentMonth()
-
-      if (targetUser && updateUser && isThisMonth) {
-        await updateUser(targetUser.id, {
-          salaryCut: totalCut,
-          netSalary: newNet,
-          cutMonth,
-          cutReason: reason
-        })
-      }
-
-      if (targetStaff && isThisMonth) {
-        await updateStaff(targetStaff.id, {
-          salaryCut: totalCut,
-          netSalary: newNet,
-          cutMonth,
-          cutReason: reason
-        })
-      }
-
+      // Every screen adds up the month's cut rows itself — nothing is cached on the person's row.
       setAddOpen(false)
       toast(`${empName}: ${days > 1 ? `${days}-day ` : ''}${cutType === CUT_TYPES[0] ? '' : cutType + ' '}cut of ₹${formatINR(amount)} applied`, 'success')
     } catch (e) {
@@ -237,38 +210,10 @@ export default function SalaryCutView() {
     })
     if (!ok) return
 
+    if (!inMyTeam(String(c.emp || ''))) return toast('You can only remove cuts inside your own team', 'error')
     try {
       await removeCut(c.id)
-
-      const targetUser = (userRows || []).find((u) => u?.name?.toLowerCase() === c.emp?.toLowerCase() || u?.username?.toLowerCase() === c.emp?.toLowerCase())
-      const targetStaff = (staffRows || []).find((s) => s?.name?.toLowerCase() === c.emp?.toLowerCase() || s?.username?.toLowerCase() === c.emp?.toLowerCase())
-
-      const baseSalary = salaryOf(c.emp)
-      // Sirf usi mahine ka hisaab dobara banta hai jis mahine ka cut hataya —
-      // baaki mahine jaise the waise rehte hain.
-      const cutMonth = rowMonth(c)
-      const totalRemainingCut = monthCutTotal(cutsData, c.emp, cutMonth, c.id)
-      const newNet = Math.max(0, baseSalary - totalRemainingCut)
-      const isThisMonth = cutMonth === currentMonth()
-
-      if (targetUser && updateUser && isThisMonth) {
-        await updateUser(targetUser.id, {
-          salaryCut: totalRemainingCut,
-          netSalary: newNet,
-          cutReason: totalRemainingCut > 0 ? targetUser.cutReason : ''
-        })
-      }
-
-      if (targetStaff && isThisMonth) {
-        await updateStaff(targetStaff.id, {
-          salaryCut: totalRemainingCut,
-          netSalary: newNet,
-          cutMonth,
-          cutReason: totalRemainingCut > 0 ? targetStaff.cutReason : ''
-        })
-      }
-
-      toast(`${c.emp}'s salary cut removed`, 'success')
+      toast(c.leaveId ? `${c.emp}'s leave cut removed — the leave is back to Pending` : `${c.emp}'s salary cut removed`, 'success')
     } catch (e) {
       toast(e.message || 'Delete failed', 'error')
     }

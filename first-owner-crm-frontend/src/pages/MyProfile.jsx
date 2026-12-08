@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { LEAVE_TYPES, NOTICE_HOURS, noticeOk, minLeaveDate } from '../lib/employeeRules'
+import { LEAVE_TYPES, noticeOk, minLeaveDate } from '../lib/employeeRules'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   CircleUser, Share2, UserPen, BadgeCheck, ShieldCheck, X, Check,
@@ -22,11 +22,10 @@ const statusTone = {
   Approved: 'bg-emerald-500/12 text-emerald-600',
   Rejected: 'bg-rose-500/12 text-rose-600',
 }
-const LEAVE_FIELDS = [
+const leaveFields = () => [
   { key: 'type', label: 'Leave Type', type: 'select', options: LEAVE_TYPES },
   { key: 'from', label: 'From', type: 'date', min: minLeaveDate() },
-  { key: 'to', label: 'To', type: 'date', min: minLeaveDate() },
-  { key: 'days', label: 'Days', type: 'number' },
+  { key: 'to', label: 'To (ignored for Half Day)', type: 'date', min: minLeaveDate() },
   { key: 'reason', label: 'Reason', type: 'textarea', full: true },
 ]
 const ADV_FIELDS = [
@@ -106,7 +105,8 @@ export default function MyProfile() {
     )
   }, [staffList, me])
 
-  const baseSalary = Number(myStaff?.salary) || 0
+  // Salary may live on the login row or the staff card — use whichever is set.
+  const baseSalary = Math.max(Number(myStaff?.salary) || 0, Number(me?.salary) || 0)
   // Month-wise from the salary cut records (picker starts on the current month),
   // so a new month always starts again from the full base salary.
   const [salaryMonth, setSalaryMonth] = useState(currentMonth)
@@ -153,15 +153,19 @@ export default function MyProfile() {
     })),
   ], [leaves, advances, myName])
 
-  const submitLeave = (v) => {
-    // Staff → Leave wala hi 48 ghante ka rule — yahan se bypass na ho
-    if (!noticeOk(v.from)) {
-      flash(`Leave must be applied at least ${NOTICE_HOURS} hours in advance. Set From date to ${minLeaveDate()} or later.`)
-      return
-    }
-    addLeave({ emp: myName, ...v }); setLeaveOpen(false); flash('Leave request sent to Super Admin')
+  const submitLeave = async (v) => {
+    if (!noticeOk(v.from)) return flash(`Leave must be applied a day in advance — the earliest date is ${minLeaveDate()}.`)
+    if (v.to && v.from && v.to < v.from) return flash('The end date cannot be before the start date')
+    try {
+      await addLeave({ emp: myName, ...v, to: v.type === 'Half Day' ? v.from : v.to })
+      setLeaveOpen(false); flash('Leave request sent to Super Admin')
+    } catch (e) { flash(e.message || 'Could not send the request') }
   }
-  const submitAdvance = (v) => { addAdvance({ emp: myName, ...v }); setAdvOpen(false); flash('Advance request sent to Super Admin') }
+  const submitAdvance = async (v) => {
+    if (!(Number(v.amount) > 0)) return flash('Enter an amount greater than 0')
+    try { await addAdvance({ emp: myName, ...v }); setAdvOpen(false); flash('Advance request sent to Super Admin') }
+    catch (e) { flash(e.message || 'Could not send the request') }
+  }
 
   const openEdit = () => { setDraft(profile); setEditing(true) }
   const saveEdit = () => { setProfile(draft); setEditing(false); flash('Profile saved successfully') }
@@ -397,7 +401,7 @@ export default function MyProfile() {
       <SecuritySection />
 
       <FormModal open={leaveOpen} title="Apply for Leave" subtitle={`Applicant: ${myName}`}
-        fields={LEAVE_FIELDS} initial={{ type: 'Full Day', days: 1 }} saveLabel="Send for Approval"
+        fields={leaveFields()} initial={{ type: 'Full Day', days: 1 }} saveLabel="Send for Approval"
         onSave={submitLeave} onClose={() => setLeaveOpen(false)} />
       <FormModal open={advOpen} title="Request Advance Salary" subtitle={`Applicant: ${myName}`}
         fields={ADV_FIELDS} initial={{ date: '' }} saveLabel="Send for Approval"

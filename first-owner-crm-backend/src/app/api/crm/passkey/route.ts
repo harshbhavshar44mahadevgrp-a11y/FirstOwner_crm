@@ -21,7 +21,7 @@ import {
   generateAuthenticationOptions, verifyAuthenticationResponse,
 } from "@simplewebauthn/server";
 import { readAllAsync, writeAll, genId } from "@/lib/db";
-import { crmAuthed as authed, withCors, crmOptions } from "@/lib/crmAuth";
+import { actorFromRequest, withCors, crmOptions } from "@/lib/crmAuth";
 import { verifyPwd } from "@/lib/password";
 import { createSession, sessionFromRequest } from "@/lib/sessions";
 import { getClientIp } from "@/lib/clientIp";
@@ -60,11 +60,11 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!authed(req)) return withCors(req, bad("unauthorized", 401));
-
   try {
     const b = await req.json();
     const op = String(b?.op || "");
+    // Passkey LOGIN is public (it is how you log in); everything else needs a session.
+    if (!["loginStart", "loginFinish"].includes(op) && !(await actorFromRequest(req))) return withCors(req, bad("Please log in again.", 401));
     const { rpID, origin, rpName } = rpFromRequest(req);
     const ua = (req.headers.get("user-agent") || "").slice(0, 200);
 

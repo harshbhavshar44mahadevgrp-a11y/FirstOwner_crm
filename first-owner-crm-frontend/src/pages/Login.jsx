@@ -11,11 +11,11 @@ import { portalLogin } from '../lib/crmApi'
 import ForgotPassword from '../components/account/ForgotPassword'
 
 export default function Login({ onPortal }) {
-  const { login, verifyLoginOtp } = useAuth()
+  const { login, verifyLoginOtp, authError } = useAuth()
   const [selectedRole, setSelectedRole] = useState('')
   const [creds, setCreds] = useState({ user: '', pass: '' })
   const [showPass, setShowPass] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(authError || '')
   const [loading, setLoading] = useState(false)
   // Password sahi hone ke baad ka doosra step — mobile par aaya 6 digit code.
   // Jab tak ye null hai, CRM khula hi nahi hai.

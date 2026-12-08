@@ -190,17 +190,19 @@ export default function EmployeeView({ onNavigate }) {
   }, [effectiveData, search, roleFilter, inMyTeam])
 
   const cards = useMemo(() => {
-    const active = effectiveData.filter((e) => e.status === 'Active').length
-    const totalSalary = effectiveData.reduce((s, e) => s + (Number(e.salary) || 0), 0)
-    const totalCut = effectiveData.reduce((s, e) => s + cutOf(e).cut, 0)
+    // Team heads (CTO / BDM) see their team's numbers, not the whole company's.
+    const pool = effectiveData.filter((e) => inMyTeam(e))
+    const active = pool.filter((e) => e.status === 'Active').length
+    const totalSalary = pool.reduce((s, e) => s + (Number(e.salary) || 0), 0)
+    const totalCut = pool.reduce((s, e) => s + cutOf(e).cut, 0)
     return [
-      { id: 'total',  label: 'Total Employees', value: effectiveData.length, icon: Users,     grad: 'from-sky-500 to-blue-500',      glow: 'rgba(141,151,84,0.32)' },
+      { id: 'total',  label: 'Total Employees', value: pool.length, icon: Users,     grad: 'from-sky-500 to-blue-500',      glow: 'rgba(141,151,84,0.32)' },
       { id: 'active', label: 'Active',          value: active,               icon: UserCheck, grad: 'from-emerald-500 to-teal-500',  glow: 'rgba(53,148,99,0.32)' },
       { id: 'salary', label: 'Total Salary',    value: totalSalary, prefix: '₹', icon: Wallet, grad: 'from-indigo-500 to-violet-500', glow: 'rgba(61,128,85,0.32)' },
       { id: 'cut',    label: `Cuts · ${monthLabel(month)}`, value: totalCut, prefix: '₹', icon: Scissors, grad: 'from-rose-500 to-pink-500', glow: 'rgba(244,63,94,0.32)' },
     ]
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effectiveData, cutRows, month])
+  }, [effectiveData, cutRows, month, inMyTeam])
 
   useEffect(() => {
     setExporter(() => exportCSV('first-owner-employees', rows, EXPORT_COLS))
@@ -236,7 +238,7 @@ export default function EmployeeView({ onNavigate }) {
       const netSalary = Math.max(0, salary - salaryCut)
       const finalRole = v.mainRole === 'Admin' ? 'Admin' : (v.subRole || 'Employee')
       const username = (v.username || v.name || '').trim().toLowerCase().replace(/\s+/g, '')
-      const password = v.password || 'emp@123'
+      const password = v.password || Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 54]).join('')
       // Plain password kabhi staff row me nahi jaata — sirf auth API ko.
       const { password: _pw, ...staffValues } = v
       const payload = {
@@ -326,11 +328,11 @@ export default function EmployeeView({ onNavigate }) {
           email: v.email || matchingUser.email,
           mobile: v.mobile || matchingUser.mobile,
           status: v.status || matchingUser.status,
-          designation: v.role,
+          designation: finalRole,
+          // Employee ↔ Admin on the card changes the login's role too.
+          ...(v.mainRole === 'Admin' && matchingUser.role === 'employee' ? { role: 'admin' } : {}),
+          ...(v.mainRole === 'Employee' && matchingUser.role === 'admin' ? { role: 'employee' } : {}),
           salary,
-          salaryCut,
-          netSalary,
-          cutReason: v.cutReason || '',
         })
       }
 

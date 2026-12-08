@@ -50,11 +50,16 @@ export default function FormModal({ open, title, subtitle, fields = [], initial 
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
+  const [saving, setSaving] = useState(false)
   const submit = async () => {
+    if (saving) return
+    setSaving(true)
     try {
       await onSave?.(values)
     } catch (e) {
       console.error('FormModal submission error:', e)
+    } finally {
+      setSaving(false)
     }
   }
 

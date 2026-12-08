@@ -135,6 +135,8 @@ export function applyAttendanceRule(values, markedAt = nowHM()) {
  * nahi dikha sakta.
  */
 export function isUpdateLate(row) {
+  // The server stamps `late` when the update is saved — that is the truth.
+  if (typeof row?.late === 'boolean') return row.late
   const slot = slotById(row?.slot)
   if (!slot) return false
   const stamp = hmFromISO(row?.createdAt) || row?.submittedTime
@@ -156,19 +158,14 @@ export function slotState(slot, row, now = nowHM()) {
  * ek form me rule hota aur doosre se employee bypass kar leta. */
 export const LEAVE_TYPES = ['Full Day', 'Half Day', 'Sick Leave']
 
-// Leave kam se kam 48 ghante pehle apply karni hai.
+// Leave must be applied a day in advance: the earliest date is tomorrow (office
+// calendar). The server applies the same rule, so the form cannot be bypassed.
 export const NOTICE_HOURS = 24
-// "YYYY-MM-DD" ko us din ki subah 00:00 (local) maankar 48h ka gap check karte hain.
-export const noticeOk = (fromDate) => {
-  const d = new Date(`${fromDate}T00:00:00`)
-  if (Number.isNaN(d.getTime())) return false
-  return d.getTime() - Date.now() >= NOTICE_HOURS * 3600 * 1000
-}
-// Sabse pehli date jo apply ki ja sakti hai — date picker ka `min`.
 export const minLeaveDate = () => {
-  const d = new Date(Date.now() + NOTICE_HOURS * 3600 * 1000)
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+  const d = new Date(Date.now() + 86400000)
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d)
 }
+export const noticeOk = (fromDate) => /^\d{4}-\d{2}-\d{2}$/.test(String(fromDate || '')) && String(fromDate) >= minLeaveDate()
 
 
 /* ── sandwich leave ─────────────────────────────────────────────────────────
@@ -186,11 +183,12 @@ const datesBetween = (from, to) => {
   const out = []
   if (!from) return out
   const end = to && to >= from ? to : from
-  for (let d = from; d <= end && out.length < 62; d = isoAdd(d, 1)) out.push(d)
+  for (let d = from; d <= end && out.length < 366; d = isoAdd(d, 1)) out.push(d)
   return out
 }
 export function leaveDays({ from, to, type }, others = []) {
-  if (type === 'Half Day') return { days: 0.5, sandwich: 0 }
+  // Half Day is a single date, whatever "to" says.
+  if (type === 'Half Day') return { days: from ? 0.5 : 0, sandwich: 0 }
   const mine = new Set(datesBetween(from, to))
   const onLeave = new Set(mine)
   others.forEach((l) => datesBetween(l.from, l.to).forEach((d) => onLeave.add(d)))
