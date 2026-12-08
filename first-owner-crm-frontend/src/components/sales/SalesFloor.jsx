@@ -177,6 +177,7 @@ export function ShiftHero({ name, session, status, now, tasks = [], onOpenTasks,
             <StatusDot status={status} /> {STATUS_LINE[status]}{paused && ` · back by ${hhmm(paused.until)}`}
             {session && <span className="font-data text-[12.5px] text-chai/50">· checked in {session.inTime ? hm12(session.inTime) : hhmm(session.startAt)}</span>}
             {session?.late && <span className="rounded-full bg-coral/20 px-2 py-0.5 text-[11px] font-bold text-coral">LATE · half day</span>}
+            {session?.remote && <span className="rounded-full bg-sky-400/20 px-2 py-0.5 text-[11px] font-bold text-sky-300">WFH</span>}
           </p>
 
           <div className="mt-6">
@@ -219,7 +220,7 @@ export function ShiftHero({ name, session, status, now, tasks = [], onOpenTasks,
               </button>
             )}
             {session && !session.endAt && !paused && !pauseUsed && onPause && (
-              <button disabled={busy} onClick={onPause} title="One pause a day, up to 1 hour. Your admin is notified."
+              <button disabled={busy} onClick={onPause} title="One paid break a day, up to 1 hour — no salary deduction. Your admin is notified."
                 className="flex items-center gap-2.5 rounded-full border border-chai/20 px-5 py-2.5 text-[14px] font-bold text-chai/80 transition hover:border-sky-400 hover:text-sky-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-400/30 disabled:opacity-60">
                 <Coffee size={17} /> Pause 1 hour
               </button>
@@ -338,7 +339,7 @@ export function FloorBoard({ people, now, onRestart }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-display text-[17px] font-bold">{p.name || '—'}</p>
                 <p className="mt-0.5 flex items-center gap-1.5 text-[12.5px] font-semibold text-chai/70">
-                  <StatusDot status={p.status} /> {p.status}{p.status === 'Paused' && openPause(p) && <span className="font-data text-chai/50"> · back by {hhmm(openPause(p).until)}</span>}
+                  <StatusDot status={p.status} /> {p.status}{p.remote && <span className="rounded-full bg-sky-400/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-300">WFH</span>}{p.status === 'Paused' && openPause(p) && <span className="font-data text-chai/50"> · back by {hhmm(openPause(p).until)}</span>}
                 </p>
                 {p.missing ? (
                   <p className="mt-2 text-[12px] text-chai/50">Not on shift yet</p>

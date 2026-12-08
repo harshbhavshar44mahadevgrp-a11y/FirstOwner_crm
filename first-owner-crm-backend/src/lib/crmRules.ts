@@ -9,7 +9,7 @@
 import type { Actor } from "./crmAuth";
 import type { CrmCollection } from "./crmStore";
 import { readAllAsync, writeAllAsync, removeRowsAsync, genId } from "./db";
-import { leaveDays, LEAVE_TYPES, isIsoDate, officeDate, rowBelongsTo, norm, renamePerson, findUser } from "./people";
+import { leaveDays, LEAVE_TYPES, WFH, isIsoDate, officeDate, rowBelongsTo, norm, renamePerson, findUser } from "./people";
 import { baseSalaryOf } from "./salaryCut";
 import { applyDailyTaskRules } from "./dailyTaskRules";
 
@@ -177,6 +177,8 @@ async function approveLeave(a: Actor, l: any) {
   const leaves = await readAllAsync<any>("crm_staff_leaves");
   const others = leaves.filter((x) => String(x.id) !== String(l.id) && norm(x.status) === "approved" && rowBelongsTo(x, who, ["emp"]));
   const calc = leaveDays(l, others);
+  // Work From Home is a working day: approved, recorded, never deducted.
+  if (l.type === WFH) return { approvedBy: a.name, approvedAt: new Date().toISOString(), days: calc.days, sandwich: 0, cutAmount: 0, wfh: true };
   const user = await findUser(who);
   const base = await baseSalaryOf(l.emp, user?.username);
   const perDay = base / 30;

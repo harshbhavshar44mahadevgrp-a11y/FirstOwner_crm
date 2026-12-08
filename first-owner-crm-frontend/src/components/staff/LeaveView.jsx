@@ -17,7 +17,7 @@ import { useAuth } from '../../context/Auth'
 
 const GRID = 'grid-cols-[1.5fr_1.1fr_1fr_1fr_0.6fr_1.7fr_1fr_1.5fr]'
 
-const leaveTypeTone = { 'Full Day': 'violet', 'Half Day': 'amber', 'Sick Leave': 'rose' }
+const leaveTypeTone = { 'Full Day': 'violet', 'Half Day': 'amber', 'Sick Leave': 'rose', 'Work From Home': 'sky' }
 
 const LEAVE_FIELDS = [
   { key: 'emp', label: 'Employee', type: 'select', options: [], icon: User },
@@ -117,7 +117,8 @@ export default function LeaveView() {
     setBusyId(r.id)
     try {
       const saved = await setLeaveStatus(r.id, status)
-      if (status !== 'Approved') toast(`${r.emp}'s leave ${status.toLowerCase()}`, 'warn')
+      if (status !== 'Approved') toast(`${r.emp}'s ${r.type === 'Work From Home' ? 'work-from-home request' : 'leave'} ${status.toLowerCase()}`, 'warn')
+      else if (r.type === 'Work From Home') toast(`${r.emp} may work from home on ${r.from}${r.to && r.to !== r.from ? ` → ${r.to}` : ''} — no salary cut`, 'success')
       else if (saved?.cutAmount > 0) toast(`${r.emp}'s leave approved — ${saved.days} day${saved.days === 1 ? '' : 's'}, ₹${formatINR(saved.cutAmount)} cut${saved.sandwich ? ' (sandwich)' : ''}`, 'success')
       else toast(`${r.emp}'s leave approved${saved?.salaryKnown === false ? ' (no salary set, so no cut)' : ''}`, 'success')
     } catch (e) { toast(e.message, 'error') }
@@ -175,7 +176,7 @@ export default function LeaveView() {
         placeholder="Search Leave Applications…"
         addLabel="+ Apply Leave"
         onAdd={() => setAddOpen(true)}
-        note="⏰ Leave Rule: apply at least a day in advance (earliest = tomorrow). Approving deducts the days from salary (Sundays free unless sandwiched between leave days); rejecting an approved leave removes that cut. Processed leaves stay locked for audit."
+        note="⏰ Apply at least a day in advance (earliest = tomorrow). Approving a leave deducts the days from salary (Sundays free unless sandwiched); rejecting an approved leave removes that cut. 'Work From Home' is a request to work from home for those dates — approved = no cut, and the person can start their day from the CRM. Processed requests stay locked for audit."
       >
         <MonthPicker value={month} onChange={setMonth} label="Leave month" />
       </Toolbar>

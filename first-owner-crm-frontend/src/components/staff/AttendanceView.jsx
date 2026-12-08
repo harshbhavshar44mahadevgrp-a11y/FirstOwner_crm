@@ -203,7 +203,9 @@ export default function AttendanceView() {
           </span>
         )
       } },
-    { key: 'status', label: 'Status', render: (r) => <Pill tone={attendTone(r.status)}>{r.status}</Pill> },
+    { key: 'status', label: 'Status', render: (r) => (
+        <span className="flex flex-wrap items-center gap-1"><Pill tone={attendTone(r.status)}>{r.status}</Pill>{r.workMode === 'WFH' && <Pill tone="sky">WFH</Pill>}</span>
+      ) },
     ...(readOnly ? [] : [{ key: 'action', label: 'Action', align: 'right', render: (r) => (
         <div className="flex items-center justify-end gap-1.5">
           <ActionBtn icon={Pencil} label="Edit" tone="amber" onClick={() => setEditing(r)} />

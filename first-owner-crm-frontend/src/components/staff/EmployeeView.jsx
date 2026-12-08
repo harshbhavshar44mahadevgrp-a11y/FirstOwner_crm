@@ -16,6 +16,7 @@ import { useFollowUpPending } from '../../lib/useFollowUpPending'
 import { takeOnce, FOLLOWUP_ALERT } from '../../lib/oncePerLogin'
 import { useAuth } from '../../context/Auth'
 import { formatINR } from '../../lib/format'
+import { WORK_MODES } from '../../lib/employeeRules'
 import { samePerson, rowMonth, currentMonth, monthLabel } from '../../lib/payroll'
 import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
@@ -31,7 +32,8 @@ const getEmpFields = (values = {}) => {
     { key: 'name', label: 'Full Name', icon: User },
     { key: 'mainRole', label: 'Role', type: 'select', options: ['Employee', 'Admin'] },
     ...(mainRole === 'Employee' ? [
-      { key: 'subRole', label: 'Department / Sub-Role', type: 'select', options: SUB_ROLE_OPTIONS }
+      { key: 'subRole', label: 'Department / Sub-Role', type: 'select', options: SUB_ROLE_OPTIONS },
+      { key: 'workMode', label: 'Work mode (Office days use the kiosk; WFH / Hybrid may start the day from the CRM)', type: 'select', options: WORK_MODES },
     ] : [
       // CTO = tech team ka head, BDM = sales team ka head
       { key: 'adminType', label: 'Admin Type', type: 'select', options: ['CTO', 'BDM'] }
@@ -40,8 +42,8 @@ const getEmpFields = (values = {}) => {
     { key: 'email', label: 'Email', type: 'email', icon: Mail, full: true },
     { key: 'salary', label: 'Base Salary (₹)', type: 'number', icon: Wallet },
     { key: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS },
-    { key: 'username', label: 'Login Username', icon: IdCard },
-    { key: 'password', label: 'Login Password', type: 'password', icon: KeyRound },
+    { key: 'username', label: 'Login Username (lower-case, no spaces)', icon: IdCard },
+    { key: 'password', label: 'Login Password (at least 8 characters)', type: 'password', icon: KeyRound },
   ]
 }
 
@@ -239,6 +241,9 @@ export default function EmployeeView({ onNavigate }) {
       const finalRole = v.mainRole === 'Admin' ? 'Admin' : (v.subRole || 'Employee')
       const username = (v.username || v.name || '').trim().toLowerCase().replace(/\s+/g, '')
       const password = v.password || Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 54]).join('')
+      if (!v.name?.trim()) return toast('Enter the employee name', 'error')
+      if (!username) return toast('Enter a login username', 'error')
+      if (password.length < 8) return toast('Login password must be at least 8 characters', 'error')
       // Plain password kabhi staff row me nahi jaata — sirf auth API ko.
       const { password: _pw, ...staffValues } = v
       const payload = {
@@ -254,33 +259,27 @@ export default function EmployeeView({ onNavigate }) {
         incentivePct: Number(v.incentivePct) || 5,
         status: v.status || 'Active',
       }
-      await add(payload)
-
-      if (v.name) {
-        try {
-          await addUser({
-            name: v.name,
-            username,
-            password,
-            role: v.mainRole === 'Admin' ? 'admin' : 'employee',
-            mobile: v.mobile || '',
-            email: v.email || '',
-            status: v.status || 'Active',
-            salary,
-            salaryCut,
-            netSalary,
-            cutReason: v.cutReason || '',
-          })
-        } catch (e) {
-          // Staff row ban gaya par login nahi — chupana nahi, batana hai.
-          toast(`Employee added, but login not created: ${e.message}`, 'error')
-          setAddOpen(false)
-          return
-        }
-      }
+      // The LOGIN is created first: if the server refuses it (short password,
+      // username taken) nothing is created and the error is shown here.
+      const created = await addUser({
+        name: v.name,
+        username,
+        password,
+        role: v.mainRole === 'Admin' ? 'admin' : 'employee',
+        mobile: v.mobile || '',
+        email: v.email || '',
+        status: v.status || 'Active',
+        salary,
+      })
+      await add({ ...payload, id: created?.id || undefined })
 
       setAddOpen(false)
-      toast(`Employee added ✅ Login: ${username} / ${password}`, 'success')
+      // Shown once, in a dialog that stays until closed (the password is never shown again).
+      await confirm({
+        title: `${v.name} added`,
+        message: `Login username: ${username}   ·   Password: ${password}   —   Tell them to log in with exactly this username (lower-case, no spaces). Passwords are case-sensitive.`,
+        confirmLabel: 'Done', cancelLabel: 'Close', tone: 'emerald',
+      })
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -320,6 +319,16 @@ export default function EmployeeView({ onNavigate }) {
                (u.username && editRow.username && String(u.username).toLowerCase() === String(editRow.username).toLowerCase()) ||
                (u.name && editRow.name && String(u.name).toLowerCase() === String(editRow.name).toLowerCase())
       )
+      if (!matchingUser && newPassword) {
+        // Card exists but no login (e.g. an earlier refused password): create it now.
+        if (newPassword.length < 8) return toast('Login password must be at least 8 characters', 'error')
+        const uname = String(v.username || editRow.username || v.name || '').trim().toLowerCase().replace(/s+/g, '')
+        await addUser({ name: v.name || editRow.name, username: uname, password: newPassword, role: v.mainRole === 'Admin' ? 'admin' : 'employee', mobile: v.mobile || '', email: v.email || '', status: v.status || 'Active', salary })
+        if (existingStaffRow && uname !== existingStaffRow.username) await update(existingStaffRow.id, { username: uname })
+        setEditRow(null)
+        return await confirm({ title: `Login created for ${v.name || editRow.name}`, message: `Login username: ${uname}   ·   Password: ${newPassword}`, confirmLabel: 'Done', cancelLabel: 'Close', tone: 'emerald' })
+      }
+      if (matchingUser && newPassword && newPassword.length < 8) return toast('Login password must be at least 8 characters', 'error')
       if (matchingUser && updateUser) {
         await updateUser(matchingUser.id, {
           name: v.name || matchingUser.name,

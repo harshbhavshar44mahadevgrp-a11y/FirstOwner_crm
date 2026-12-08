@@ -156,7 +156,8 @@ export function slotState(slot, row, now = nowHM()) {
 /* ── leave rule ───────────────────────────────────────────────────────────
  * Staff → Leave aur My Profile → Leave, DONO form isi se chalte hain — warna
  * ek form me rule hota aur doosre se employee bypass kar leta. */
-export const LEAVE_TYPES = ['Full Day', 'Half Day', 'Sick Leave']
+export const LEAVE_TYPES = ['Full Day', 'Half Day', 'Sick Leave', 'Work From Home']
+export const WORK_MODES = ['Office', 'Work from home', 'Hybrid']
 
 // Leave must be applied a day in advance: the earliest date is tomorrow (office
 // calendar). The server applies the same rule, so the form cannot be bypassed.

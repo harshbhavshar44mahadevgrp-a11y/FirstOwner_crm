@@ -68,7 +68,9 @@ export async function renamePerson(oldName: string, newName: string): Promise<nu
 }
 
 /* ── leave rules ─────────────────────────────────────────────────────────── */
-export const LEAVE_TYPES = ["Full Day", "Half Day", "Sick Leave"];
+export const LEAVE_TYPES = ["Full Day", "Half Day", "Sick Leave", "Work From Home"];
+export const WFH = "Work From Home";
+export const WORK_MODES = ["Office", "Work from home", "Hybrid"];
 
 const isoAdd = (iso: string, n: number) => {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -124,10 +126,21 @@ export function leaveDays(l: { from?: string; to?: string; type?: string }, othe
   return { days, sandwich, dates: mine, charged: charged.sort() };
 }
 
-/** Approved leave (if any) covering a date for this person. */
+/** Approved leave (if any) covering a date for this person. WFH is work, not leave, so it is excluded. */
 export async function approvedLeaveOn(p: Person, date: string): Promise<any | null> {
   const leaves = await readAllAsync<any>("crm_staff_leaves");
-  return leaves.find((l) => norm(l.status) === "approved" && rowBelongsTo(l, p, ["emp"]) && leaveDates(l).includes(date)) || null;
+  return leaves.find((l) => norm(l.status) === "approved" && l.type !== WFH && rowBelongsTo(l, p, ["emp"]) && leaveDates(l).includes(date)) || null;
+}
+/** Approved Work-From-Home request covering a date. */
+export async function approvedWfhOn(p: Person, date: string): Promise<any | null> {
+  const leaves = await readAllAsync<any>("crm_staff_leaves");
+  return leaves.find((l) => norm(l.status) === "approved" && l.type === WFH && rowBelongsTo(l, p, ["emp"]) && leaveDates(l).includes(date)) || null;
+}
+/** The person's staff card (work mode, sub-role). */
+export async function staffCardOf(p: Person): Promise<any | null> {
+  const rows = await readAllAsync<any>("crm_staff");
+  const id = String(p.id || "");
+  return rows.find((s) => (id && String(s.id) === id) || (p.username && norm(s.username) === norm(p.username)) || (p.name && norm(s.name) === norm(p.name))) || null;
 }
 
 /** Office "today" in the CRM timezone, as YYYY-MM-DD. */

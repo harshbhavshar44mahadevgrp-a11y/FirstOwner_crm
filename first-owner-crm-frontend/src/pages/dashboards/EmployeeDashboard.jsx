@@ -7,6 +7,8 @@ import QuickActions from '../../components/dashboard/QuickActions'
 import TargetProgress from '../../components/dashboard/TargetProgress'
 import MyPendingWork from '../../components/dashboard/MyPendingWork'
 import TodayTasksPanel from '../../components/dashboard/TodayTasksPanel'
+import ShiftPanel from '../../components/sales/ShiftPanel'
+import { isSalesRole } from '../../data/roles'
 import {
   UserPlus, PhoneCall, BookMarked, Users, CalendarCheck, FileBarChart, Route, UserRound,
 } from 'lucide-react'
@@ -25,7 +27,7 @@ const ACTIONS = [
 ]
 
 export default function EmployeeDashboard({ onNavigate }) {
-  const { currentUser, canAccess } = useAuth()
+  const { currentUser, canAccess, subRole } = useAuth()
   const d = useMyDashboardData(currentUser)
   const e = d.employee
 
@@ -48,6 +50,9 @@ export default function EmployeeDashboard({ onNavigate }) {
           {d.error}
         </p>
       )}
+
+      {/* Start / pause / end the day (sales staff have this inside the Sales Portal) */}
+      {!isSalesRole(subRole) && <ShiftPanel onNavigate={onNavigate} />}
 
       {/* Aaj ka assign kiya hua kaam — sabse upar, taaki miss na ho */}
       <TodayTasksPanel onNavigate={onNavigate} />

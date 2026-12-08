@@ -54,7 +54,7 @@ function UserFormModal({ open, mode, initial, onSave, onClose, usernameTaken }) 
     // New user must have a password. While EDITING, a blank box means
     // "keep the existing password" — so it is optional there.
     if (mode !== 'edit' && !form.password?.trim()) return setErr('Enter a password')
-    if (form.password?.trim() && form.password.trim().length < 6) return setErr('Password kam se kam 6 character ka rakho')
+    if (form.password?.trim() && form.password.trim().length < 8) return setErr('Password must be at least 8 characters')
     if (usernameTaken(form.username.trim(), form.id)) return setErr('This username is already taken')
 
     const payload = { ...form, name: form.name.trim(), username: form.username.trim() }

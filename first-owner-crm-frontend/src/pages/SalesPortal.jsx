@@ -479,7 +479,8 @@ function buildPeople(sessions, staff, rows, t, now) {
 /* ── History (shift = attendance + wrap-up, per person per day) ───────── */
 const dayOf = (iso) => (iso && Number.isFinite(Date.parse(iso)) ? localDay(new Date(iso)) : '')
 const pauseMinOf = (s, now) => { const end = s.endAt ? Date.parse(s.endAt) : now; return (s.pauses || []).reduce((m, p) => m + Math.max(0, (Math.min(Date.parse(p.to || p.until), end) - Date.parse(p.from)) / 60000), 0) }
-const hoursOf = (s, now) => (s.startAt ? Math.max(0, ((s.endAt ? Date.parse(s.endAt) : now) - Date.parse(s.startAt)) / 3600000 - pauseMinOf(s, now) / 60) : 0)
+// The 1-hour pause is a paid break: it is shown, but not taken off the hours.
+const hoursOf = (s, now) => (s.startAt ? Math.max(0, ((s.endAt ? Date.parse(s.endAt) : now) - Date.parse(s.startAt)) / 3600000) : 0)
 const HISTORY_COLS = [
   ['date', 'Date'], ['name', 'Salesperson'], ['in', 'Check-in'], ['out', 'Check-out'], ['hours', 'Hours'], ['pauseTxt', 'Pause'], ['lateTxt', 'Late'],
   ['leadsAdded', 'Leads added'], ['meetings', 'Meetings'], ['won', 'Converted'], ['did', 'What I did'], ['plan', "Tomorrow's plan"], ['blockers', 'Blockers'],
@@ -591,7 +592,7 @@ function FragmentRow({ r, isBoss, open, onToggle }) {
         {isBoss && <td className="px-4 py-3 font-semibold">{r.name}</td>}
         <td className="px-4 py-3 tabular-nums">{r.in}{r.late && <span className="ml-1.5 rounded-full bg-rose-100 px-1.5 py-0.5 text-[10.5px] font-bold text-rose-700">LATE</span>}</td>
         <td className="px-4 py-3 tabular-nums">{r.out}</td>
-        <td className="px-4 py-3 tabular-nums">{r.hours}{r.pauseTxt && <span className="block text-[11px] font-semibold text-sky-700" title="Pause (not counted in hours)">pause {r.pauseTxt}</span>}</td>
+        <td className="px-4 py-3 tabular-nums">{r.hours}{r.pauseTxt && <span className="block text-[11px] font-semibold text-sky-700" title="Paid break (included in hours)">break {r.pauseTxt}</span>}</td>
         <td className="px-4 py-3 tabular-nums">{r.leadsAdded}</td>
         <td className="px-4 py-3 tabular-nums">{r.meetings}</td>
         <td className="px-4 py-3 tabular-nums text-emerald-700">{r.won}</td>
@@ -869,7 +870,7 @@ export default function SalesPortal({ onExit, onNavigate }) {
   const pauseShift = async () => {
     const ok = await confirm({
       title: 'Pause your shift for 1 hour?',
-      message: 'You get one pause a day. The super admin is notified now and when you come back. The shift resumes by itself after an hour, or press Resume now.',
+      message: 'One paid break a day, up to an hour — no salary deduction. The super admin is notified now and when you come back. The shift resumes by itself after an hour, or press Resume now.',
       confirmLabel: 'Pause 1 hour', tone: 'amber',
     })
     if (ok) await shift(work.pause, 'Shift paused · back within the hour')

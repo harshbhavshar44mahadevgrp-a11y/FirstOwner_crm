@@ -24,6 +24,7 @@ import { readAllAsync, writeAllAsync, genId } from "./db";
 import { applyLateCut, baseSalaryOf, earlyCutFor, HALFDAY_AFTER, OFFICE_END, LATE_CUT_REASON, EARLY_CUT_REASON } from "./salaryCut";
 import { sendMail } from "./mail";
 import { withLock } from "./lock";
+import { approvedWfhOn, staffCardOf } from "./people";
 
 const SESS = "crm_work_sessions";
 const ATT = "crm_attendance";
@@ -197,6 +198,19 @@ async function startShiftInner(u: any) {
   if (existing) return existing;
   if (office.minutes >= OFFICE_END) throw new Error("Office hours are over (6:00 PM). Start your shift tomorrow.");
 
+  // Who may start a day from the CRM (instead of the office kiosk):
+  //   - sales roles (the Sales Portal is their tool, in the office or remote)
+  //   - staff whose work mode is Work from home / Hybrid
+  //   - anyone with an approved Work From Home request for today
+  const card = await staffCardOf({ id: u.id, name: u.name, username: u.username });
+  const mode = norm(card?.workMode || "Office");
+  const sales = SALES.includes(norm(card?.role));
+  const wfhToday = mode === "office" ? await approvedWfhOn({ id: u.id, name: u.name, username: u.username }, office.date) : null;
+  if (!sales && mode === "office" && !wfhToday) {
+    throw new Error("Office days are marked at the office Attendance Portal. For a day at home, request Work From Home under My Work → Leave Applications.");
+  }
+  const remote = mode !== "office" || !!wfhToday;
+
   // Attendance: reuse a kiosk punch from today, otherwise check in now.
   const att = await readAllAsync<any>(ATT);
   let row = att.find((r) => attOf(u)(r) && r.date === office.date);
@@ -215,6 +229,7 @@ async function startShiftInner(u: any) {
       date: office.date, inTime: office.hm, outTime: "", hours: 0,
       status: halfDay ? "Half Day" : "Present", lateIn: halfDay, autoHalfDay: halfDay,
       salaryCut: cut, cutReason: cut ? LATE_CUT_REASON : "", earlyCut: 0, via: "sales-portal",
+      workMode: remote ? "WFH" : "Office",
       markedAt: now, createdAt: now, updatedAt: now,
     };
     await writeAllAsync(ATT, [row, ...(await readAllAsync<any>(ATT))]);
@@ -224,7 +239,7 @@ async function startShiftInner(u: any) {
   const s = {
     id: genId("work_sessions_"), sourceId: `work:${u.id}:${office.date}`,
     userId: String(u.id), name: u.name || u.username, date: office.date,
-    startAt: now, lastSeenAt: now, lastActiveAt: now,
+    startAt: now, lastSeenAt: now, lastActiveAt: now, remote,
     inTime: row.inTime, late: !!row.lateIn, attendanceId: row.id,
     createdAt: now, updatedAt: now,
   };
@@ -438,7 +453,7 @@ export async function sweepShifts(force = false) {
       // Last time the CRM was open. Closed more than 30 min before 6 PM = left
       // early without ending the shift: checked out at that time, with the
       // usual early-checkout cut. Otherwise closed at 18:00 with no cut.
-      const seenAt = Date.parse(s.lastSeenAt || s.startAt);
+      const seenAt = Math.max(Date.parse(s.lastSeenAt || s.startAt) || 0, lastPauseEnd(s));
       const abandoned = Number.isFinite(seenAt) && seenAt < Date.parse(at18) - OFFLINE_ALERT_MIN * 60000;
       const endAt = abandoned ? new Date(seenAt).toISOString() : (Date.parse(s.startAt) < Date.parse(at18) ? at18 : (s.lastSeenAt || s.startAt));
       const outMin = abandoned ? officeNow(new Date(seenAt)).minutes : OFFICE_END;
