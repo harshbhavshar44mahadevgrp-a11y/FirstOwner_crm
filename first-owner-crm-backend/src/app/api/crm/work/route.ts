@@ -10,7 +10,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readAllAsync } from "@/lib/db";
 import { withCors, crmOptions, crmSession, sessionEnforced } from "@/lib/crmAuth";
-import { startShift, heartbeat, endShift, saveWrap, sweepShifts, officeNow } from "@/lib/workShift";
+import { startShift, heartbeat, endShift, saveWrap, reopenShift, pauseShift, resumeShift, sweepShifts, officeNow } from "@/lib/workShift";
 
 const bad = (error: string, status = 400) => NextResponse.json({ ok: false, error }, { status });
 
@@ -41,7 +41,11 @@ export async function POST(req: NextRequest) {
     else if (op === "beat") row = await heartbeat(user, !!body?.active);
     else if (op === "end") row = await endShift(user, body?.wrap);
     else if (op === "wrap") row = await saveWrap(user, String(body?.id || ""), body?.wrap);
-    else return withCors(req, bad("op must be start, beat, end or wrap"));
+    // Super admin only (checked inside): re-open a shift that was ended by mistake.
+    else if (op === "reopen") row = await reopenShift(user, String(body?.id || ""));
+    else if (op === "pause") row = await pauseShift(user);
+    else if (op === "resume") row = await resumeShift(user);
+    else return withCors(req, bad("op must be start, beat, end, wrap, reopen, pause or resume"));
     if (op === "beat") await sweepShifts().catch((e) => console.error("work: sweep fail", e));
     return withCors(req, NextResponse.json({ ok: true, row, office: officeNow() }));
   } catch (e: any) {

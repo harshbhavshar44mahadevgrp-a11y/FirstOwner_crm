@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { PlayCircle, StopCircle } from 'lucide-react'
+import { PlayCircle, StopCircle, RotateCcw, Coffee, Play } from 'lucide-react'
+import { openPause } from '../../context/WorkSession'
 
 /*
  * Sales Portal "sales floor" pieces.
@@ -132,10 +133,10 @@ export function Confetti({ fire }) {
 }
 
 const STATUS_DOT = {
-  Online: 'bg-mint', Inactive: 'bg-marigold', Offline: 'bg-coral', Ended: 'bg-chai/40', 'Not started': 'bg-chai/20',
+  Online: 'bg-mint', Paused: 'bg-[#6f9dff]', Inactive: 'bg-marigold', Offline: 'bg-coral', Ended: 'bg-chai/40', 'Not started': 'bg-chai/20',
 }
 const STATUS_LINE = {
-  Online: 'On shift', Inactive: 'No CRM activity for 2.5 hours', Offline: 'CRM closed', Ended: 'Shift ended', 'Not started': 'Not on shift yet',
+  Online: 'On shift', Paused: 'On a pause', Inactive: 'No CRM activity for 2.5 hours', Offline: 'CRM closed', Ended: 'Shift ended', 'Not started': 'Not on shift yet',
 }
 
 export function StatusDot({ status }) {
@@ -150,7 +151,9 @@ export function StatusDot({ status }) {
 const greeting = (now) => { const h = new Date(now).getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 
 /* Salesperson hero: ring + shift controls + today's assigned tasks. */
-export function ShiftHero({ name, session, status, now, tasks = [], onOpenTasks, meetings, ticks, onStart, onEnd, busy }) {
+export function ShiftHero({ name, session, status, now, tasks = [], onOpenTasks, meetings, ticks, onStart, onEnd, onPause, onResume, busy }) {
+  const paused = openPause(session)
+  const pauseUsed = (session?.pauses || []).length > 0
   const done = tasks.filter((x) => ['Submitted', 'Approved'].includes(x.status)).length
   const first = String(name || '').split(' ')[0]
   const date = new Date(now).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })
@@ -171,7 +174,7 @@ export function ShiftHero({ name, session, status, now, tasks = [], onOpenTasks,
             {greeting(now)}, {first || 'there'}
           </h2>
           <p className="mt-2 flex items-center gap-2 text-[14px] font-semibold text-chai/80">
-            <StatusDot status={status} /> {STATUS_LINE[status]}
+            <StatusDot status={status} /> {STATUS_LINE[status]}{paused && ` · back by ${hhmm(paused.until)}`}
             {session && <span className="font-data text-[12.5px] text-chai/50">· checked in {session.inTime ? hm12(session.inTime) : hhmm(session.startAt)}</span>}
             {session?.late && <span className="rounded-full bg-coral/20 px-2 py-0.5 text-[11px] font-bold text-coral">LATE · half day</span>}
           </p>
@@ -207,6 +210,18 @@ export function ShiftHero({ name, session, status, now, tasks = [], onOpenTasks,
               <button disabled={busy} onClick={onStart}
                 className="group flex items-center gap-2.5 rounded-full bg-marigold px-6 py-3 font-display text-[16px] font-bold text-floor shadow-[0_10px_30px_-8px_rgb(255_107_26/0.7)] transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-marigold/40 disabled:opacity-60">
                 <PlayCircle size={20} /> Start shift
+              </button>
+            )}
+            {session && !session.endAt && paused && onResume && (
+              <button disabled={busy} onClick={onResume}
+                className="flex items-center gap-2.5 rounded-full bg-mint px-5 py-2.5 text-[14px] font-bold text-floor transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mint/40 disabled:opacity-60">
+                <Play size={17} /> Resume now
+              </button>
+            )}
+            {session && !session.endAt && !paused && !pauseUsed && onPause && (
+              <button disabled={busy} onClick={onPause} title="One pause a day, up to 1 hour. Your admin is notified."
+                className="flex items-center gap-2.5 rounded-full border border-chai/20 px-5 py-2.5 text-[14px] font-bold text-chai/80 transition hover:border-sky-400 hover:text-sky-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-400/30 disabled:opacity-60">
+                <Coffee size={17} /> Pause 1 hour
               </button>
             )}
             {session && !session.endAt && (
@@ -283,9 +298,9 @@ export function PipelineRail({ stages, rows, active, onPick }) {
 }
 
 /* Boss view: the live sales floor — one pod per salesperson. */
-export function FloorBoard({ people, now }) {
+export function FloorBoard({ people, now, onRestart }) {
   const on = people.filter((p) => p.status === 'Online' || p.status === 'Inactive').length
-  const order = ['Online', 'Inactive', 'Offline', 'Ended', 'Not started']
+  const order = ['Online', 'Paused', 'Inactive', 'Offline', 'Ended', 'Not started']
   const sorted = [...people].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))
   const count = (s) => people.filter((p) => p.status === s).length
   return (
@@ -320,18 +335,24 @@ export function FloorBoard({ people, now }) {
                   <span className="font-display text-[22px] font-extrabold">{String(p.name || '?').charAt(0).toUpperCase()}</span>
                 </DayRing>
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate font-display text-[17px] font-bold">{p.name || '—'}</p>
                 <p className="mt-0.5 flex items-center gap-1.5 text-[12.5px] font-semibold text-chai/70">
-                  <StatusDot status={p.status} /> {p.status}
+                  <StatusDot status={p.status} /> {p.status}{p.status === 'Paused' && openPause(p) && <span className="font-data text-chai/50"> · back by {hhmm(openPause(p).until)}</span>}
                 </p>
                 {p.missing ? (
                   <p className="mt-2 text-[12px] text-chai/50">Not on shift yet</p>
                 ) : (
                   <p className="mt-2 font-data text-[12px] leading-relaxed text-chai/60">
                     <span className="whitespace-nowrap">{hhmm(p.startAt)} → {p.endAt ? hhmm(p.endAt) : 'now'}</span> · <span className="whitespace-nowrap">{shiftLength(p, now)}</span><br />
-                    <span className="whitespace-nowrap text-marigold">{p.leads} {p.leads === 1 ? 'lead' : 'leads'}</span> · <span className="whitespace-nowrap text-mint">{p.meetings} {p.meetings === 1 ? 'meeting' : 'meetings'}</span>{p.late && <> · <span className="whitespace-nowrap text-coral">late</span></>}
+                    <span className="whitespace-nowrap text-marigold">{p.leads} {p.leads === 1 ? 'lead' : 'leads'}</span> · <span className="whitespace-nowrap text-mint">{p.meetings} {p.meetings === 1 ? 'meeting' : 'meetings'}</span>{p.late && <> · <span className="whitespace-nowrap text-coral">late</span></>}{(p.pauses || []).some((x) => x.to) && <> · <span className="whitespace-nowrap text-sky-300">paused {(p.pauses || []).filter((x) => x.to).reduce((m, x) => m + Math.round((Date.parse(x.to) - Date.parse(x.from)) / 60000), 0)}m</span></>}
                   </p>
+                )}
+                {onRestart && p.status === 'Ended' && !p.missing && (
+                  <button type="button" onClick={() => onRestart(p)}
+                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-chai/10 px-3 py-1.5 text-[12px] font-semibold text-chai transition hover:bg-chai/20">
+                    <RotateCcw size={13} /> Restart shift
+                  </button>
                 )}
               </div>
             </motion.div>

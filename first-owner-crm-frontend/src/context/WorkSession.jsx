@@ -24,10 +24,12 @@ export const officeMinutes = (d = new Date()) => {
   return h * 60 + m
 }
 
-/* Online / Inactive / Offline / Ended / Not started: same rule for the person and the board. */
+/* Online / Paused / Inactive / Offline / Ended / Not started: same rule for the person and the board. */
+export const openPause = (s) => { const p = (s?.pauses || []).at(-1); return p && !p.to && Date.now() < Date.parse(p.until) ? p : null }
 export function sessionStatus(s, now = Date.now()) {
   if (!s) return 'Not started'
   if (s.endAt) return 'Ended'
+  if (openPause(s)) return 'Paused'
   if (now - Date.parse(s.lastSeenAt || s.startAt || 0) > HEARTBEAT_MS * 2 + 60000) return 'Offline'
   return now - Date.parse(s.lastActiveAt || s.startAt || 0) > INACTIVE_MS ? 'Inactive' : 'Online'
 }
@@ -88,7 +90,7 @@ export function WorkSessionProvider({ children }) {
       const seen = new Set(JSON.parse(localStorage.getItem(seenKey) || '[]'))
       const first = !localStorage.getItem(seenKey)
       const mineNew = list.filter((n) => String(n.kind || '').startsWith('shift-') && !n.read && !seen.has(n.id)
-        && (names.includes(String(n.forUser || '').trim().toLowerCase()) || (isAdmin && String(n.forRole || '').toLowerCase() === 'admin')))
+        && (names.includes(String(n.forUser || '').trim().toLowerCase()) || (isAdmin && ['admin', role].includes(String(n.forRole || '').toLowerCase()))))
       if (!first) mineNew.slice(0, 3).forEach((n) => desktopNotify(n.title, n.desc || ''))
       mineNew.forEach((n) => seen.add(n.id))
       localStorage.setItem(seenKey, JSON.stringify([...seen].slice(-200)))
@@ -96,7 +98,7 @@ export function WorkSessionProvider({ children }) {
     poll()
     const t = setInterval(poll, 60000)
     return () => { clearInterval(t); window.removeEventListener('click', askDesktopNotify) }
-  }, [me, isAdmin, open, currentUser])
+  }, [me, isAdmin, role, open, currentUser])
 
   // Heartbeat: "CRM open" + "used the CRM since the last beat".
   useEffect(() => {
@@ -139,10 +141,15 @@ export function WorkSessionProvider({ children }) {
 
   const end = useCallback(async (wrap) => upsert((await apiWork('end', { userId: me, wrap })).row), [me, upsert])
   const saveWrap = useCallback(async (id, wrap) => upsert((await apiWork('wrap', { userId: me, id, wrap })).row), [me, upsert])
+  // Super admin: re-open someone's shift that was ended by mistake (server checks the role).
+  const reopen = useCallback(async (id) => upsert((await apiWork('reopen', { userId: me, id })).row), [me, upsert])
+  // One 1-hour pause per day; the super admin is told on pause and on resume.
+  const pause = useCallback(async () => upsert((await apiWork('pause', { userId: me })).row), [me, upsert])
+  const resume = useCallback(async () => upsert((await apiWork('resume', { userId: me })).row), [me, upsert])
 
   const value = useMemo(
-    () => ({ session, sessions: rows, pendingWrap, remind, start, end, saveWrap, reload }),
-    [session, rows, pendingWrap, remind, start, end, saveWrap, reload],
+    () => ({ session, sessions: rows, pendingWrap, remind, start, end, saveWrap, reopen, pause, resume, reload }),
+    [session, rows, pendingWrap, remind, start, end, saveWrap, reopen, pause, resume, reload],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

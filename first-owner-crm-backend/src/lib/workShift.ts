@@ -32,6 +32,7 @@ const LEADS = "crm_bde_leads";
 const TASKS = "crm_daily_tasks";
 const UPDATES = "crm_daily_updates";
 const NOTIF = "crm_notifications";
+const CUTS = "crm_salary_cuts";
 const TZ = process.env.CRM_TIMEZONE || "Asia/Kolkata";
 
 // 2.5 h without CRM activity → email. SHIFT_INACTIVE_MIN shortens it for local testing only.
@@ -77,6 +78,8 @@ export function officeInstant(date: string, minutes: number) {
 }
 const isSunday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay() === 0;
 const hmOf = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+/** "13:05" → "1:05 PM" */
+const hm12 = (hm: string) => { const [h, m] = String(hm).split(":").map(Number); return `${h % 12 || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
 /* ── shared bits ──────────────────────────────────────────────────────────── */
 const attOf = (u: any) => (r: any) => (r.userId ? String(r.userId) === String(u.id) : norm(r.emp) === norm(u.name));
@@ -157,7 +160,16 @@ async function afterWrap(u: any, s: any) {
   const counts = `Leads added ${w.leadsAdded}, updated ${w.leadsUpdated}, meetings ${w.meetings}, converted ${w.won}, tasks ${w.tasksDone}/${w.tasksTotal}.`;
   try {
     const ups = await readAllAsync<any>(UPDATES);
-    const has = ups.some((r) => (String(r.empId) === String(u.id) || norm(r.emp) === norm(u.name)) && r.date === s.date && r.slot === "evening");
+    const mineEve = (r: any) => (String(r.empId) === String(u.id) || norm(r.emp) === norm(u.name)) && r.date === s.date && r.slot === "evening";
+    const has = ups.some(mineEve);
+    const work = `${w.did}
+
+${counts}${w.plan ? `
+Tomorrow: ${w.plan}` : ""}`;
+    if (has && s.reopenedAt) {
+      // Shift was restarted by the super admin: the new wrap-up replaces the portal's earlier one.
+      await writeAllAsync(UPDATES, ups.map((r) => (mineEve(r) && r.via === "sales-portal" ? { ...r, work, hours, blockers: w.blockers, updatedAt: nowIso() } : r)));
+    }
     if (!has) {
       const now = nowIso();
       await writeAllAsync(UPDATES, [{
@@ -249,6 +261,119 @@ export async function endShift(u: any, input: any) {
   return next;
 }
 
+/**
+ * Super admin re-opens today's shift that was closed by mistake. The shift
+ * continues as if it never ended: attendance check-out and the early check-out
+ * cut are undone, and inactivity / offline alerts start fresh. If attendance was
+ * never recorded (shift started on an old app version), it is created from the
+ * original start time with the usual 10:10 rule.
+ */
+export async function reopenShift(actor: any, id: string) {
+  if (norm(actor?.role) !== "super-admin") throw new Error("Only the super admin can restart a shift.");
+  const office = officeNow();
+  const rows = await readAllAsync<any>(SESS);
+  const s = rows.find((r) => r.id === id);
+  if (!s) throw new Error("Shift not found.");
+  if (!s.endAt) return s;
+  if (s.date !== office.date) throw new Error("Only today's shift can be restarted.");
+  if (office.minutes >= OFFICE_END) throw new Error("Office hours are over (6:00 PM).");
+  const u = (await readAllAsync<any>(USERS)).find((x) => String(x.id) === String(s.userId)) || { id: s.userId, name: s.name };
+
+  const att = await readAllAsync<any>(ATT);
+  const row = att.find((r) => attOf(u)(r) && r.date === s.date);
+  const now = nowIso();
+  let attendanceId = row?.id;
+  if (row && row.outTime) {
+    await writeAllAsync(ATT, att.map((r) => (r.id === row.id
+      ? { ...r, outTime: "", hours: 0, earlyCut: 0, checkOutMarkedAt: "", outVia: "", updatedAt: now } : r)));
+    const cuts = await readAllAsync<any>(CUTS);
+    const keep = cuts.filter((c) => !(norm(c.emp) === norm(u.name) && c.date === s.date && c.reason === EARLY_CUT_REASON));
+    if (keep.length !== cuts.length) await writeAllAsync(CUTS, keep);
+  } else if (!row) {
+    const at = officeNow(new Date(s.startAt));
+    const halfDay = at.minutes > HALFDAY_AFTER;
+    let cut = 0;
+    if (halfDay) {
+      try {
+        const r = await applyLateCut({ name: u.name, username: u.username, minutes: at.minutes, date: s.date, via: "sales-portal" });
+        cut = r.applied ? r.amount : 0;
+      } catch (e) { console.error("work: late cut fail", e); }
+    }
+    attendanceId = genId("attendance_");
+    await writeAllAsync(ATT, [{
+      id: attendanceId, emp: u.name, userId: String(u.id), assignedToId: String(u.id),
+      date: s.date, inTime: at.hm, outTime: "", hours: 0,
+      status: halfDay ? "Half Day" : "Present", lateIn: halfDay, autoHalfDay: halfDay,
+      salaryCut: cut, cutReason: cut ? LATE_CUT_REASON : "", earlyCut: 0, via: "sales-portal",
+      markedAt: now, createdAt: now, updatedAt: now,
+    }, ...att]);
+  }
+
+  return patchSession(s.id, {
+    endAt: "", endedBy: "", wrap: null, earlierWrap: s.wrap || s.earlierWrap || null,
+    lastSeenAt: now, lastActiveAt: now, inactiveMailAt: "", offlineAlertAt: "",
+    attendanceId, reopenedBy: actor.name || actor.username, reopenedAt: now,
+  });
+}
+
+/* ── pause (one per day, up to 1 hour) ─────────────────────────────────────
+ * session.pauses = [{ from, until, to?, endedBy? }]. While a pause is open the
+ * person shows as "Paused" and gets no inactive / offline alerts. It ends when
+ * they press Resume, or by itself at `until`. The super admin is told both times. */
+export const PAUSE_MIN = 60;
+const openPause = (s: any) => { const p = (s.pauses || []).at(-1); return p && !p.to ? p : null; };
+const lastPauseEnd = (s: any) => Math.max(0, ...(s.pauses || []).map((p: any) => Date.parse(p.to || "") || 0));
+const hmAt = (iso: string) => officeNow(new Date(iso)).hm;
+const pausedMinutes = (p: any) => Math.max(0, Math.round((Date.parse(p.to) - Date.parse(p.from)) / 60000));
+
+export async function pauseShift(u: any) {
+  const office = officeNow();
+  const rows = await readAllAsync<any>(SESS);
+  const s = rows.find((r) => String(r.userId) === String(u.id) && r.date === office.date && !r.endAt);
+  if (!s) throw new Error("Start your shift first.");
+  if (openPause(s)) return s;
+  if ((s.pauses || []).length) throw new Error("You have already used today's 1-hour pause.");
+  if (office.minutes >= OFFICE_END) throw new Error("Office hours are over (6:00 PM).");
+  const from = nowIso();
+  const until = new Date(Math.min(Date.now() + PAUSE_MIN * 60000, Date.parse(officeInstant(office.date, OFFICE_END)))).toISOString();
+  const next = await patchSession(s.id, { pauses: [{ from, until }] });
+  await notifyOnce([{
+    kind: "shift-pause", dateKey: `${s.date}:${u.id}`, forRole: "super-admin",
+    title: `${u.name} paused their shift`, desc: `Paused at ${hm12(office.hm)} · back by ${hm12(hmAt(until))}.`,
+  }]);
+  return next;
+}
+
+async function closePause(u: any, s: any, to: string, by: "self" | "auto") {
+  const p = openPause(s);
+  if (!p) return s;
+  const done = { ...p, to, endedBy: by };
+  const mins = pausedMinutes(done);
+  const next = await patchSession(s.id, {
+    pauses: [...(s.pauses || []).slice(0, -1), done],
+    pausedMin: (Number(s.pausedMin) || 0) + mins,
+    lastActiveAt: new Date(Math.max(Date.parse(s.lastActiveAt || s.startAt) || 0, Date.parse(to))).toISOString(),
+  });
+  await notifyOnce([{
+    kind: "shift-resume", dateKey: `${s.date}:${u.id}`, forRole: "super-admin",
+    title: by === "self" ? `${u.name} is back from their pause` : `${u.name}'s 1-hour pause ended`,
+    desc: `Paused ${mins} min (${hm12(hmAt(p.from))} – ${hm12(hmAt(to))})${by === "auto" ? ". The shift resumed automatically." : "."}`,
+  }]);
+  return next;
+}
+
+export async function resumeShift(u: any) {
+  const office = officeNow();
+  const rows = await readAllAsync<any>(SESS);
+  const s = rows.find((r) => String(r.userId) === String(u.id) && r.date === office.date && !r.endAt);
+  if (!s) throw new Error("No open shift today.");
+  const p = openPause(s);
+  if (!p) return s;
+  // Pressed late: the pause still only counts up to its hour.
+  const to = new Date(Math.min(Date.now(), Date.parse(p.until))).toISOString();
+  return closePause(u, s, to, Date.now() > Date.parse(p.until) ? "auto" : "self");
+}
+
 /** Wrap-up for a shift that closed itself at 6:00 PM. */
 export async function saveWrap(u: any, id: string, input: any) {
   const rows = await readAllAsync<any>(SESS);
@@ -286,16 +411,22 @@ export async function sweepShifts(force = false) {
       const at18 = officeInstant(s.date, OFFICE_END);
       const endAt = Date.parse(s.startAt) < Date.parse(at18) ? at18 : (s.lastSeenAt || s.startAt);
       try { await checkOut(u, s.date, OFFICE_END, false); } catch (e) { console.error("work: auto checkout fail", e); }
-      patches.set(s.id, { endAt, endedBy: "auto-18:00" });
+      const op = openPause(s);
+      patches.set(s.id, { endAt, endedBy: "auto-18:00",
+        ...(op ? { pauses: [...s.pauses.slice(0, -1), { ...op, to: new Date(Math.min(Date.parse(op.until), Date.parse(endAt))).toISOString(), endedBy: "auto" }] } : {}) });
       notes.push({ kind: "shift-autoend", dateKey: `${s.date}:${s.userId}`, forUser: u.name, title: "Your shift closed at 6:00 PM", desc: "Open the Sales Portal and fill today's wrap-up." });
       mails.push([await emailOf(u), "Your shift closed at 6:00 PM",
         `Hi ${u.name},\n\nYour Sales Portal shift for ${s.date} was closed automatically at 6:00 PM and you were checked out.\n\nPlease open the Sales Portal and fill today's wrap-up (what you did, tomorrow's plan, blockers):\n${CRM_URL}\n\nFirst Owner CRM`]);
       continue;
     }
+    // Paused: no alerts until the hour is up; then the pause closes itself.
+    const p = openPause(s);
+    if (p && now < Date.parse(p.until)) continue;
+    if (p) { try { await closePause(u, s, p.until, "auto"); } catch (e) { console.error("work: auto resume fail", e); } continue; }
     if (!workday) continue;
 
     // 2) No CRM activity for 2.5 h → tell the employee (once a day) and the admins.
-    const idleMin = (now - Date.parse(s.lastActiveAt || s.startAt)) / 60000;
+    const idleMin = (now - Math.max(Date.parse(s.lastActiveAt || s.startAt), lastPauseEnd(s))) / 60000;
     if (idleMin >= INACTIVE_MIN && !s.inactiveMailAt) {
       patches.set(s.id, { ...(patches.get(s.id) || {}), inactiveMailAt: nowIso() });
       mails.push([await emailOf(u), "No activity on your shift for 2.5 hours",
@@ -305,7 +436,7 @@ export async function sweepShifts(force = false) {
     }
 
     // 3) CRM closed for 30+ min during office hours → admins (once a day per person).
-    const offMin = (now - Date.parse(s.lastSeenAt || s.startAt)) / 60000;
+    const offMin = (now - Math.max(Date.parse(s.lastSeenAt || s.startAt), lastPauseEnd(s))) / 60000;
     if (offMin >= OFFLINE_ALERT_MIN && !s.offlineAlertAt) {
       patches.set(s.id, { ...(patches.get(s.id) || {}), offlineAlertAt: nowIso() });
       notes.push({ kind: "shift-offline", dateKey: `${s.date}:${s.userId}`, forRole: "admin", title: `${u.name} is offline`, desc: `CRM closed for ${Math.round(offMin)} min during the shift.` });

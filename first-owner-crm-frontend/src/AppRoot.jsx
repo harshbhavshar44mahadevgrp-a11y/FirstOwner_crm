@@ -5,6 +5,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { useState } from 'react'
 import AttendancePortal from './pages/AttendancePortal'
 import { portalToken } from './lib/crmApi'
+import UpdateBanner from './components/UpdateBanner'
 
 function Gate() {
   const { isAuthed, ready, authError } = useAuth()
@@ -41,6 +42,7 @@ export default function AppRoot() {
   return (
     <AuthProvider>
       <Gate />
+      <UpdateBanner />
     </AuthProvider>
   )
 }

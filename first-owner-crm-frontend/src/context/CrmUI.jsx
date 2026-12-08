@@ -109,7 +109,7 @@ export function CrmUIProvider({ children }) {
               <div className={`mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br ${toneBtn[confirmState.tone] || toneBtn.rose} text-white shadow-lg`}>
                 <AlertTriangle size={22} />
               </div>
-              <h3 className="text-[17px] font-extrabold tracking-tight text-slate-800">{confirmState.title}</h3>
+              <h3 className="text-[17px] font-extrabold tracking-tight text-[#1a0b12]">{confirmState.title}</h3>
               {confirmState.message && <p className="mt-1.5 text-[13px] font-medium text-slate-500">{confirmState.message}</p>}
               <div className="mt-6 flex justify-end gap-3">
                 <button

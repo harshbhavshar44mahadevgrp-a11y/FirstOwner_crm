@@ -462,9 +462,10 @@ function buildPeople(sessions, staff, rows, t, now) {
 
 /* ── History (shift = attendance + wrap-up, per person per day) ───────── */
 const dayOf = (iso) => (iso && Number.isFinite(Date.parse(iso)) ? localDay(new Date(iso)) : '')
-const hoursOf = (s, now) => (s.startAt ? Math.max(0, ((s.endAt ? Date.parse(s.endAt) : now) - Date.parse(s.startAt)) / 3600000) : 0)
+const pauseMinOf = (s, now) => (s.pauses || []).reduce((m, p) => m + Math.max(0, (Math.min(Date.parse(p.to || p.until), now) - Date.parse(p.from)) / 60000), 0)
+const hoursOf = (s, now) => (s.startAt ? Math.max(0, ((s.endAt ? Date.parse(s.endAt) : now) - Date.parse(s.startAt)) / 3600000 - pauseMinOf(s, now) / 60) : 0)
 const HISTORY_COLS = [
-  ['date', 'Date'], ['name', 'Salesperson'], ['in', 'Check-in'], ['out', 'Check-out'], ['hours', 'Hours'], ['lateTxt', 'Late'],
+  ['date', 'Date'], ['name', 'Salesperson'], ['in', 'Check-in'], ['out', 'Check-out'], ['hours', 'Hours'], ['pauseTxt', 'Pause'], ['lateTxt', 'Late'],
   ['leadsAdded', 'Leads added'], ['meetings', 'Meetings'], ['won', 'Converted'], ['did', 'What I did'], ['plan', "Tomorrow's plan"], ['blockers', 'Blockers'],
 ].map(([key, label]) => ({ key, label }))
 
@@ -487,6 +488,7 @@ function HistoryView({ sessions, rows, isBoss, me, now }) {
         out: s.endAt ? `${hhmm(s.endAt)}${s.endedBy === 'auto-18:00' ? ' (auto)' : ''}` : 'open',
         hours: Math.round(hoursOf(s, now) * 10) / 10,
         lateTxt: s.late ? 'Yes' : '',
+        pauseTxt: (s.pauses || []).map((p) => `${hhmm(p.from)}–${p.to ? hhmm(p.to) : 'now'} (${Math.round(pauseMinOf({ pauses: [p] }, now))}m)`).join(', '),
         leadsAdded: w.leadsAdded ?? mine.filter((r) => dayOf(r.createdAt) === s.date).length,
         meetings: w.meetings ?? mine.filter((r) => meetingDay(r) === s.date).length,
         won: w.won ?? 0,
@@ -573,7 +575,7 @@ function FragmentRow({ r, isBoss, open, onToggle }) {
         {isBoss && <td className="px-4 py-3 font-semibold">{r.name}</td>}
         <td className="px-4 py-3 tabular-nums">{r.in}{r.late && <span className="ml-1.5 rounded-full bg-rose-100 px-1.5 py-0.5 text-[10.5px] font-bold text-rose-700">LATE</span>}</td>
         <td className="px-4 py-3 tabular-nums">{r.out}</td>
-        <td className="px-4 py-3 tabular-nums">{r.hours}</td>
+        <td className="px-4 py-3 tabular-nums">{r.hours}{r.pauseTxt && <span className="block text-[11px] font-semibold text-sky-700" title="Pause (not counted in hours)">pause {r.pauseTxt}</span>}</td>
         <td className="px-4 py-3 tabular-nums">{r.leadsAdded}</td>
         <td className="px-4 py-3 tabular-nums">{r.meetings}</td>
         <td className="px-4 py-3 tabular-nums text-emerald-700">{r.won}</td>
@@ -731,7 +733,7 @@ function TargetsView({ people, leads, targets, canEdit, t, onSave }) {
 
 /* ══════════════════════════════════════════════════════════════════════ */
 export default function SalesPortal({ onExit, onNavigate }) {
-  const { toast } = useCrmUI()
+  const { toast, confirm } = useCrmUI()
   const { currentUser, subRole, logout, users, teamOf } = useAuth()
   const work = useWorkSession() || {}
   const { rows: staff } = useCrmCollection('staff')
@@ -847,6 +849,23 @@ export default function SalesPortal({ onExit, onNavigate }) {
     setBusy(true)
     try { await fn(); toast(msg, 'success') } catch (e) { toast(e.message, 'error') }
     setBusy(false)
+  }
+  const pauseShift = async () => {
+    const ok = await confirm({
+      title: 'Pause your shift for 1 hour?',
+      message: 'You get one pause a day. The super admin is notified now and when you come back. The shift resumes by itself after an hour, or press Resume now.',
+      confirmLabel: 'Pause 1 hour', tone: 'amber',
+    })
+    if (ok) await shift(work.pause, 'Shift paused · back within the hour')
+  }
+  // Super admin: restart a shift that was ended by mistake (today, before 6 PM).
+  const restartShift = async (p) => {
+    const ok = await confirm({
+      title: `Restart ${p.name}'s shift?`,
+      message: 'The shift continues from now as if it never ended. Their check-out and any early check-out salary cut for today are undone. They will need to end the shift again with a wrap-up.',
+      confirmLabel: 'Restart shift',
+    })
+    if (ok) await shift(() => work.reopen(p.id), `${p.name}'s shift restarted`)
   }
   const handleWrap = async (v) => {
     if (!String(v.did || '').trim()) return toast('Write what you did today', 'error')
@@ -1045,7 +1064,7 @@ export default function SalesPortal({ onExit, onNavigate }) {
                     action="Fill wrap-up" onClick={() => setWrapFor({ mode: 'wrap', id: work.pendingWrap.id, date: work.pendingWrap.date })} />
                 )}
                 {isBoss ? (
-                  <FloorBoard people={people} now={now} />
+                  <FloorBoard people={people} now={now} onRestart={isSuper ? restartShift : undefined} />
                 ) : (
                   <ShiftHero
                     name={who} session={work.session} status={status} now={now}
@@ -1053,6 +1072,7 @@ export default function SalesPortal({ onExit, onNavigate }) {
                     meetings={mine.filter((r) => meetingDay(r) === t && live(r)).map((r) => r.meetingAt)}
                     ticks={mine.filter((r) => entryDay(r) === t).map((r) => Date.parse(r.lastUpdateAt || r.createdAt)).filter(Number.isFinite)}
                     busy={busy} onStart={() => shift(work.start, 'Shift started · checked in')} onEnd={() => setWrapFor({ mode: 'end' })}
+                    onPause={pauseShift} onResume={() => shift(work.resume, 'Welcome back · shift resumed')}
                   />
                 )}
                 {!isBoss && <TargetCard target={myTarget} achieved={myAchieved} month={month} t={t} />}
@@ -1113,7 +1133,7 @@ export default function SalesPortal({ onExit, onNavigate }) {
                 <Headline a="The team," b="today." sub="Who is on shift, and what each salesperson has done. Click a row to see their leads.">
                   <InkBtn icon={ClipboardList} onClick={() => onNavigate?.('daily-tasks')}>Assign task</InkBtn>
                 </Headline>
-                <FloorBoard people={people} now={now} />
+                <FloorBoard people={people} now={now} onRestart={isSuper ? restartShift : undefined} />
                 <TeamTable rows={rows} people={people} onPick={(s) => { setPerson(s.key); setSection('leads') }} />
               </>
             )}
