@@ -1,7 +1,7 @@
 /* Download an array of rows as a real .csv file.
    columns: [{ key, label, value?(row) }]  — value() overrides row[key] */
-export function exportCSV(filename, rows, columns) {
-  if (!rows || rows.length === 0) return false
+export function exportCSV(filename, rows, columns, { allowEmpty = false } = {}) {
+  if (!rows || (rows.length === 0 && !(allowEmpty && columns))) return false
 
   const cols =
     columns ||

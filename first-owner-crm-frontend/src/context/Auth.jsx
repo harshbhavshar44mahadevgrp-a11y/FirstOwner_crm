@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useCallback, useMemo, useEffect } 
 import { isEx } from '../lib/useCrmCollection'
 import { ROLES, ADMIN_TEAMS, roleCanAccess, roleCanAccessTab, filterTabsForRole } from '../data/roles'
 import { clearOnceFlags } from '../lib/oncePerLogin'
-import { apiList } from '../lib/crmApi'
+import { apiList, setApiRole } from '../lib/crmApi'
 import {
   apiLogin, apiVerifyOtp, apiLogout, apiListUsers, apiCreateUser, apiUpdateUser, apiDeleteUser,
 } from '../lib/authApi'
@@ -151,6 +151,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   const roleId = currentUser?.role || null
+  setApiRole(roleId)
 
   /* Sub-role (Telecaller / BDE / Developer …) staff row me rehta hai, login
    * account me nahi. Kuch section sirf ek sub-role ke liye khulte hain

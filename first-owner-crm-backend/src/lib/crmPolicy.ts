@@ -36,20 +36,20 @@ const SELF_ONLY = new Set<CrmCollection>(["users", "staff"]);
 const OWN_READ = new Set<CrmCollection>([
   "attendance", "salary_cuts", "staff_leaves", "staff_advances", "incentives", "daily_updates",
   "daily_tasks", "staff_reports", "work_sessions", "targets", "bde_leads", "leads", "chat_messages", "notifications",
-  "invoices", "quotations", "brochures",
+  "invoices", "quotations", "brochures", "lead_imports",
 ]);
 /* Employee may CREATE rows here (forced to be their own). */
 const OWN_CREATE = new Set<CrmCollection>([
   "bde_leads", "leads", "daily_updates", "staff_reports", "staff_leaves", "staff_advances",
-  "brochures", "link_events", "special_submissions", "invoices", "quotations", "chat_messages", "activity_log", "feedback", "waitlist",
+  "brochures", "link_events", "special_submissions", "invoices", "quotations", "chat_messages", "activity_log", "feedback", "waitlist", "lead_imports",
 ]);
 /* Employee may UPDATE their own rows here. */
 const OWN_UPDATE = new Set<CrmCollection>([
   "bde_leads", "leads", "daily_updates", "daily_tasks", "staff_leaves", "staff_advances",
-  "brochures", "invoices", "quotations", "notifications", "chat_messages", "staff_reports",
+  "brochures", "invoices", "quotations", "notifications", "chat_messages", "staff_reports", "lead_imports",
 ]);
 /* Employee may DELETE their own rows here. */
-const OWN_DELETE = new Set<CrmCollection>(["bde_leads", "leads", "brochures", "staff_leaves", "staff_advances"]);
+const OWN_DELETE = new Set<CrmCollection>(["bde_leads", "leads", "brochures", "staff_leaves", "staff_advances", "lead_imports"]);
 
 /* Fields an employee can never set on their own rows. */
 const LOCKED: Partial<Record<CrmCollection, string[]>> = {
@@ -58,6 +58,7 @@ const LOCKED: Partial<Record<CrmCollection, string[]>> = {
   staff_advances: ["status", "emp", "approvedBy", "approvedAt", "month"],
   daily_updates: ["emp", "empId", "review", "reviewNote", "reviewedBy", "late", "submittedAt", "submittedTime", "date"],
   bde_leads: ["bdeId", "bdeName"],
+  lead_imports: ["bdeId", "bdeName", "expiresAt"],
   leads: ["leadBy", "assignedTo", "assignedAt"],
   notifications: ["forUser", "forRole", "title", "desc", "kind", "dateKey"],
 };
@@ -134,7 +135,7 @@ export function canCreate(a: Actor, col: CrmCollection, data: any): Verdict {
   if (!OWN_CREATE.has(col)) return deny();
   const d = stripLocked(col, data);
   // Force ownership onto the row.
-  if (col === "bde_leads") { d.bdeId = a.id; d.bdeName = a.name; }
+  if (col === "bde_leads" || col === "lead_imports") { d.bdeId = a.id; d.bdeName = a.name; }
   if (col === "leads") { d.leadBy = a.name; d.assignedTo = a.name; }
   if (["daily_updates", "staff_reports", "staff_leaves", "staff_advances"].includes(col)) { d.emp = a.name; if (col === "daily_updates") d.empId = a.id; }
   if (col === "staff_leaves" || col === "staff_advances") d.status = "Pending";

@@ -21,6 +21,9 @@ export const CRM_COLLECTIONS = {
   bde_leads: "crm_bde_leads",
   // Sales Portal — work-from-home start/end of day + heartbeat (idle tracking)
   work_sessions: "crm_work_sessions",
+  // Sales Portal import: rows from a BDE's Excel/CSV waiting to be added as leads.
+  // One row per BDE; deleted automatically 7 days after the import (crmRules.ts).
+  lead_imports: "crm_lead_imports",
   // Staff Management ke baaki tabs — pehle ye CRM ke file-seed se aate the,
   // ab server-backed taaki purana data live dikhe.
   staff_reports: "crm_staff_reports",
@@ -196,7 +199,7 @@ export async function updateRow(c: CrmCollection, id: string, patch: Record<stri
 // koi matlab nahi). Baaki sabki deleted rows Recycle Bin me 30 din rehti hain.
 const NO_TRASH: Partial<Record<CrmCollection, true>> = {
   activity_log: true, link_events: true, chat_messages: true,
-  notifications: true, system_health: true, sms_logs: true,
+  notifications: true, system_health: true, sms_logs: true, lead_imports: true,
 };
 
 export async function deleteRow(c: CrmCollection, id: string, deletedBy?: string): Promise<boolean> {

@@ -14,6 +14,7 @@ import { exportCSV } from '../lib/exportCSV'
 import { useCrmUI } from '../context/CrmUI'
 import { useWorkSession, sessionStatus, localDay, officeMinutes } from '../context/WorkSession'
 import { isSalesRole } from '../data/roles'
+import { LeadImportPanel, useImportQueue, readLeadFile } from '../components/sales/LeadImport'
 import { ShiftHero, NextUp, FloorBoard, Confetti, useCrossing, StatusDot, hhmm, hm12 } from '../components/sales/SalesFloor'
 
 /*
@@ -29,9 +30,9 @@ const SOURCES = ['Cold Call', 'WhatsApp', 'Reference', 'LinkedIn', 'Instagram', 
 const DONE = ['Converted', 'Not Interested']
 const TASK_DONE = ['Submitted', 'Approved']
 const WRAP_FIELDS = [
-  { key: 'did', label: 'What I did today', type: 'textarea', full: true, rows: 5, icon: ClipboardList, placeholder: 'Calls, meetings, proposals, who is close to closing…' },
-  { key: 'plan', label: "Tomorrow's plan", type: 'textarea', full: true, icon: CalendarDays },
-  { key: 'blockers', label: 'Blockers / help needed (optional)', type: 'textarea', full: true, icon: StickyNote },
+  { key: 'did', label: 'What I did today', type: 'textarea', full: true, rows: 5, icon: ClipboardList, placeholder: 'Calls, meetings, proposals, who is close to closing…', dictate: true },
+  { key: 'plan', label: "Tomorrow's plan", type: 'textarea', full: true, icon: CalendarDays, dictate: true },
+  { key: 'blockers', label: 'Blockers / help needed (optional)', type: 'textarea', full: true, icon: StickyNote, dictate: true },
 ]
 
 /* The board groups the 9 statuses into 5 lanes, in the order a deal moves.
@@ -77,10 +78,10 @@ const FIELDS = [
   { key: 'talkedOn', label: 'Contacted on', type: 'date', icon: CalendarClock },
   { key: 'nextFollowUp', label: 'Next follow-up', type: 'date', icon: CalendarClock },
   { key: 'meetingAt', label: 'Meeting date & time', type: 'datetime-local', icon: CalendarDays },
-  { key: 'notes', label: 'Response / Conversation summary', type: 'textarea', full: true, icon: StickyNote },
+  { key: 'notes', label: 'Response / Conversation summary', type: 'textarea', full: true, icon: StickyNote, dictate: true },
 ]
 const LOG_FIELDS = [
-  { key: 'newUpdate', label: "New update — today's conversation with the client", type: 'textarea', full: true, icon: MessageSquare,
+  { key: 'newUpdate', label: "New update — today's conversation with the client", type: 'textarea', full: true, icon: MessageSquare, dictate: true,
     placeholder: 'e.g. accepted connection, asked for pricing…' },
   { key: 'talkLog', label: 'Conversation history', type: 'textarea', full: true, rows: 6, readOnly: true, icon: History },
 ]
@@ -98,6 +99,9 @@ const EXPORT_COLS = [
   ['requirement', 'Requirement'], ['dealValue', 'Project value (₹)'], ['status', 'Status'], ['convertedAt', 'Converted on'], ['talkedOn', 'Talked On'], ['nextFollowUp', 'Next Follow-up'],
   ['meetingAt', 'Meeting'], ['notes', 'Response'], ['talkLog', 'Conversation history'],
 ].map(([key, label]) => ({ key, label }))
+
+// The import template = the export columns a BDE can fill in.
+const TEMPLATE_COLS = EXPORT_COLS.filter((c) => !['bdeName', 'convertedAt', 'talkLog'].includes(c.key))
 
 const today = () => localDay()
 const addDays = (n) => localDay(new Date(Date.now() + n * 86400000))
@@ -772,6 +776,8 @@ export default function SalesPortal({ onExit, onNavigate }) {
   })
   useEffect(() => { sessionStorage.removeItem('fo-portal-section') }, [])
   const [addOpen, setAddOpen] = useState(false)
+  const [draft, setDraft] = useState(null) // an imported row being added
+  const importQ = useImportQueue(currentUser?.id)
   const [meetOpen, setMeetOpen] = useState(false)
   const [detail, setDetail] = useState(null)
   const [search, setSearch] = useState('')
@@ -902,27 +908,106 @@ export default function SalesPortal({ onExit, onNavigate }) {
     }
   }, [mine, wrapFor, t])
   const early = wrapFor?.mode === 'end' && officeMinutes() < 18 * 60
+  // Form values → the lead row that is saved (Add lead and Save all use the same rules).
+  const newLead = (v) => {
+    const status = v.meetingAt && (!v.status || v.status === 'Interested') ? 'Meeting Fixed' : (v.status || 'Interested')
+    return {
+      ...v,
+      status,
+      ...conversionPatch(null, status),
+      dealValue: Number(v.dealValue) || 0,
+      talkedOn: v.talkedOn || t,
+      bdeId: currentUser?.id,
+      bdeName: who,
+      talkLog: v.notes ? `[${stampNow()} • ${who}] ${v.notes}` : '',
+      adminSeen: false,
+    }
+  }
   const handleAdd = async (v) => {
     if (!String(v.clientName || '').trim()) return toast('Enter the lead name', 'error')
     const dup = digits(v.mobile) && rows.find((r) => digits(r.mobile) === digits(v.mobile))
     if (dup) return toast(isBoss ? `This number is already with ${dup.bdeName || 'another BDE'} (${dup.clientName})` : 'This number already exists with another salesperson', 'error')
     try {
-      const status = v.meetingAt && (!v.status || v.status === 'Interested') ? 'Meeting Fixed' : (v.status || 'Interested')
-      await add({
-        ...v,
-        status,
-        ...conversionPatch(null, status),
-        dealValue: Number(v.dealValue) || 0,
-        talkedOn: v.talkedOn || t,
-        bdeId: currentUser?.id,
-        bdeName: who,
-        talkLog: v.notes ? `[${stampNow()} • ${who}] ${v.notes}` : '',
-        adminSeen: false,
-      })
+      const row = await add(newLead(v))
       setAddOpen(false)
+      if (draft) {
+        setDraft(null)
+        importQ.markSaved([{ ...draft, leadId: row?.id, savedAt: new Date().toISOString() }])
+          .catch(() => toast('Lead added, but the imported row could not be cleared. Remove it from the panel.', 'error'))
+      }
       toast('Lead added', 'success')
     } catch (e) { toast(e.message, 'error') }
   }
+  // Import: rows wait in the side panel (stored on the server for 7 days); nothing
+  // reaches the board until the BDE opens and saves each one.
+  const importFile = async (file) => {
+    try {
+      const res = await readLeadFile(file, { existing: rows, STATUS, INDUSTRIES, SOURCES })
+      const skipped = [
+        res.skippedBoard && `${res.skippedBoard} already on the board`,
+        res.skippedRepeat && `${res.skippedRepeat} repeated in the file`,
+        res.skippedEmpty && `${res.skippedEmpty} without name or mobile`,
+        res.cut && `${res.cut} over the 500-row limit`,
+      ].filter(Boolean).join(', ')
+      if (!res.rows.length) return toast(`Nothing new to import${skipped ? ` (${skipped})` : ''}`, 'error')
+      if (importQ.queue.length) {
+        const ok = await confirm({
+          title: 'Replace the rows waiting in the panel?',
+          message: `${importQ.queue.length} imported rows are still waiting. Importing this file replaces them (leads you already saved stay on the board).`,
+          confirmLabel: 'Replace', tone: 'amber',
+        })
+        if (!ok) return
+      }
+      await importQ.replace(file.name, res.rows)
+      toast(`${res.rows.length} rows ready, 15 shown at a time${skipped ? ` · skipped: ${skipped}` : ''}`, 'success')
+    } catch (e) { toast(e.message || 'Could not read the file', 'error') }
+  }
+  const openDraft = (q) => { setDraft(q); setAddOpen(true) }
+  // Save the whole visible batch as-is. Rows without a name or with a number already
+  // on the board stay in the panel so the BDE can fix them by hand.
+  const saveAllDrafts = async (items) => {
+    const ok = await confirm({
+      title: `Save all ${items.length} rows to the board?`,
+      message: 'Each row is saved with the details and stage from the sheet. Rows without a name, or with a mobile number already on the board, stay in the panel for you to fix.',
+      confirmLabel: 'Save all', tone: 'emerald',
+    })
+    if (!ok) return
+    const taken = new Set(rows.map((r) => digits(r.mobile)).filter(Boolean))
+    const saved = []
+    let noName = 0, dupes = 0, failed = 0
+    for (const q of items) {
+      const v = q.values
+      const d = digits(v.mobile)
+      if (!String(v.clientName || '').trim()) { noName++; continue }
+      if (d && taken.has(d)) { dupes++; continue }
+      try {
+        const row = await add(newLead(v))
+        saved.push({ ...q, leadId: row?.id, savedAt: new Date().toISOString() })
+        if (d) taken.add(d)
+      } catch { failed++ }
+    }
+    if (saved.length) await importQ.markSaved(saved).catch(() => toast('Leads saved, but the panel could not be updated. Refresh the page.', 'error'))
+    const left = [noName && `${noName} without a name`, dupes && `${dupes} already on the board`, failed && `${failed} failed`].filter(Boolean).join(', ')
+    toast(`${saved.length} lead${saved.length === 1 ? '' : 's'} added to the board${left ? ` · left in the panel: ${left}` : ''}`, saved.length ? 'success' : 'error')
+  }
+  // Undo: delete the lead(s) that came from the import and put the rows back in the panel.
+  const undoSaved = async (items) => {
+    const ok = await confirm({
+      title: items.length === 1 ? `Undo "${items[0].values.clientName}"?` : `Undo ${items.length} leads?`,
+      message: 'The lead is removed from the board and the row goes back to the import panel, where you can fix it or remove it.',
+      confirmLabel: 'Undo', tone: 'rose',
+    })
+    if (!ok) return
+    const done = []
+    let failed = 0
+    for (const x of items) {
+      try { await remove(x.leadId); done.push(x) } catch { failed++ }
+    }
+    if (done.length) await importQ.restore(done).catch(() => toast('Leads removed, but the rows could not be put back. Refresh the page.', 'error'))
+    toast(`${done.length} lead${done.length === 1 ? '' : 's'} removed from the board and back in the panel${failed ? ` · ${failed} could not be removed` : ''}`, done.length ? 'success' : 'error')
+  }
+  const dropDraft = (q) => importQ.drop(q.key).catch((e) => toast(e.message, 'error'))
+  const exportLeads = () => exportCSV(isBoss ? 'sales-leads' : 'my-leads', filtered, EXPORT_COLS, { allowEmpty: true })
   const sellerPatch = () => ({ lastUpdateAt: new Date().toISOString(), lastUpdateBy: who, adminSeen: false })
   const handleSave = async (v) => {
     try {
@@ -1117,11 +1202,32 @@ export default function SalesPortal({ onExit, onNavigate }) {
             {section === 'leads' && (
               <>
                 <Headline a="Every lead." b="One board." sub="Drag a card to another column to change its stage. Click a card to open it.">
-                  {isBoss && <PillBtn icon={Download} onClick={() => exportCSV('sales-leads', filtered, EXPORT_COLS)}>Export</PillBtn>}
+                  {isBoss && <PillBtn icon={Download} onClick={exportLeads}>Export</PillBtn>}
                   {isSeller && !isBoss && <InkBtn onClick={() => setAddOpen(true)}>Add lead</InkBtn>}
                 </Headline>
                 {Filters}
                 {loading ? <p className="text-[14px] text-ink-400">Loading leads…</p> : <LeadsBoard rows={filtered} showBde={isBoss} onOpen={openDetail} onMove={handleMove} />}
+                {isSeller && !isBoss && (
+                  <LeadImportPanel
+                    queue={importQ.queue}
+                    saved={importQ.saved}
+                    fileName={importQ.fileName}
+                    expiresAt={importQ.expiresAt}
+                    existing={rows}
+                    onImportFile={importFile}
+                    onOpen={openDraft}
+                    onDrop={dropDraft}
+                    onSaveAll={saveAllDrafts}
+                    onUndo={undoSaved}
+                    onClear={async () => {
+                      if (await confirm({ title: 'Clear all imported rows?', message: 'Rows not yet saved are removed. Leads already on the board are not touched.', confirmLabel: 'Clear all', tone: 'rose' })) {
+                        importQ.clear().catch((e) => toast(e.message, 'error'))
+                      }
+                    }}
+                    onExport={exportLeads}
+                    onTemplate={() => exportCSV('leads-import-template', [], TEMPLATE_COLS, { allowEmpty: true })}
+                  />
+                )}
               </>
             )}
 
@@ -1194,13 +1300,14 @@ export default function SalesPortal({ onExit, onNavigate }) {
       />
       <FormModal
         open={addOpen}
-        title="Add lead"
-        subtitle="Who you spoke with and what they need"
+        title={draft ? `Add lead · imported row ${draft.n}` : 'Add lead'}
+        subtitle={draft ? 'Check the details, pick the stage, then save to put it on the board' : 'Who you spoke with and what they need'}
         fields={FIELDS}
-        initial={{ status: 'Interested', source: 'Cold Call', talkedOn: t }}
+        initial={{ status: 'Interested', source: 'Cold Call', talkedOn: t,
+          ...(draft ? Object.fromEntries(Object.entries(draft.values).filter(([, v]) => v !== '' && v != null)) : {}) }}
         saveLabel="Add lead"
         onSave={handleAdd}
-        onClose={() => setAddOpen(false)}
+        onClose={() => { setAddOpen(false); setDraft(null) }}
       />
       <FormModal
         open={!!wrapFor}

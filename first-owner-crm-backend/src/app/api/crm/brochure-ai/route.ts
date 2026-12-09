@@ -20,7 +20,7 @@ export const maxDuration = 120;
  * Reply: { ok: true, form: {...} }
  */
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash";
 
 const bad = (error: string, status = 400) =>
   NextResponse.json({ ok: false, error }, { status });

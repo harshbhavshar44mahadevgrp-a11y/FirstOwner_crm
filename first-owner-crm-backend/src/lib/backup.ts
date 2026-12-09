@@ -31,7 +31,8 @@ function snapshotData() {
   let files: string[] = [];
   try { files = fs.readdirSync(DATA_DIR); } catch { return { collections, rowCount }; }
   for (const f of files) {
-    if (!f.endsWith(".json") || f.endsWith(".bak.json")) continue;
+    // Imported lead rows are temporary (deleted after 7 days), so they are not backed up.
+    if (!f.endsWith(".json") || f.endsWith(".bak.json") || f === "crm_lead_imports.json") continue;
     try {
       const rows = JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), "utf8"));
       if (Array.isArray(rows)) {

@@ -36,9 +36,31 @@ const money = (v: unknown, what: string, allowZero = false) => {
 const SLOT_DUE: Record<string, string> = { afternoon: "12:40", evening: "18:40" };
 const hmToMin = (hm: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(hm || ""); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 
+/* Sales Portal import rows: kept 7 days from the import, then deleted. */
+const IMPORT_DAYS = 7;
+const IMPORT_MAX_ROWS = 500;
+const importRows = (rows: unknown) => {
+  if (!Array.isArray(rows)) fail("Imported rows are missing.");
+  if ((rows as any[]).length > IMPORT_MAX_ROWS) fail(`At most ${IMPORT_MAX_ROWS} rows per import.`);
+  return rows as any[];
+};
+/** Delete imports older than 7 days. Without force, runs at most every 10 minutes per server. */
+let lastImportSweep = 0;
+export async function sweepLeadImports(force = false): Promise<number> {
+  const now = Date.now();
+  if (!force && now - lastImportSweep < 10 * 60000) return 0;
+  lastImportSweep = now;
+  return removeRowsAsync("crm_lead_imports", (r) => !r?.expiresAt || Date.parse(r.expiresAt) <= now);
+}
+
 /* ── create ──────────────────────────────────────────────────────────────── */
 export async function beforeCreate(a: Actor, col: CrmCollection, data: any): Promise<{ data: any; existing?: any }> {
   const d = { ...data };
+  if (col === "lead_imports") {
+    d.rows = importRows(d.rows);
+    d.saved = d.saved === undefined ? [] : importRows(d.saved);
+    d.expiresAt = new Date(Date.now() + IMPORT_DAYS * 86400000).toISOString();
+  }
   if (col === "salary_cuts") {
     d.amount = money(d.amount, "Cut amount");
     if (!isIsoDate(d.date)) d.date = officeDate();
@@ -81,6 +103,11 @@ export async function beforeCreate(a: Actor, col: CrmCollection, data: any): Pro
 /* ── update ──────────────────────────────────────────────────────────────── */
 export async function beforeUpdate(a: Actor, col: CrmCollection, existing: any, patch: any): Promise<any> {
   const p = { ...patch };
+  if (col === "lead_imports") {
+    if (p.rows !== undefined) p.rows = importRows(p.rows);
+    if (p.saved !== undefined) p.saved = importRows(p.saved);
+    delete p.expiresAt; // the 7 days always count from the import
+  }
   if (col === "salary_cuts" && p.amount !== undefined) p.amount = money(p.amount, "Cut amount");
   if (col === "targets" && p.amount !== undefined) p.amount = money(p.amount, "Target", true);
   if (col === "staff" && p.salary !== undefined && p.salary !== "") p.salary = money(p.salary, "Salary", true);

@@ -4,11 +4,13 @@ import { ArrowLeft, Check } from 'lucide-react'
 // Native <select> ki jagah custom dropdown — isse CRM ke SAARE add/edit modal
 // ke dropdown ek jaise dikhte hain (tone="dark" kyunki modal dark hai).
 import Select from './Select'
+import DictateButton from './DictateButton'
 
 /**
  * Generic schema-driven Add/Edit modal.
  * fields: [{ key, label, type, options?, full?, placeholder?, icon? }]
  *   type: text | number | tel | email | date | time | select | textarea
+ *   dictate: true on a textarea adds a "Dictate" (speech-to-text) button
  * initial: object of starting values (Edit) or {} (Add)
  * onSave(values) — called with collected values
  */
@@ -102,6 +104,9 @@ export default function FormModal({ open, title, subtitle, fields = [], initial 
                       <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-300">
                         {Icon && <Icon size={13} className="text-brand-400" />}
                         {f.label}
+                        {f.dictate && f.type === 'textarea' && !f.readOnly && (
+                          <DictateButton value={values[f.key] ?? ''} onChange={(v) => setValues((s) => ({ ...s, [f.key]: v }))} />
+                        )}
                       </label>
                       {f.type === 'select' ? (
                         <Select

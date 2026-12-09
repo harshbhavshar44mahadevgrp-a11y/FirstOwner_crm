@@ -1,5 +1,5 @@
 // Server-backed CRM auth with management fallback.
-import { authHeaders, setToken, clearToken } from './session'
+import { authHeaders, setToken, clearToken, getToken } from './session'
 
 const BASE = typeof window !== 'undefined' ? window.location.origin : ''
 // Every call carries the login session token — that is what the server checks.
@@ -72,6 +72,7 @@ export async function apiLogout() {
 }
 
 export async function apiListUsers() {
+  if (!getToken()) return []   // not logged in yet — the server would say 401
   try {
     const res = await fetch(URL_, { headers: headers(), cache: 'no-store' })
     const data = await res.json().catch(() => ({}))

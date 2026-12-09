@@ -534,6 +534,9 @@ html.dark .text-slate-600 {
   background: rgba(123, 63, 242, 0.72);
   background-clip: padding-box;
 }
+/* Scrolls, but with no visible bar (must stay after the rules above). */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(10px); }

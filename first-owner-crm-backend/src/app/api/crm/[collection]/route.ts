@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
  */
 import { actorFromRequest, withCors, crmOptions, type Actor } from "@/lib/crmAuth";
 import { readFilter, sanitize, canRead, canCreate, canUpdate, canDelete } from "@/lib/crmPolicy";
-import { beforeCreate, beforeUpdate, afterUpdate, afterDelete, RuleError } from "@/lib/crmRules";
+import { beforeCreate, beforeUpdate, afterUpdate, afterDelete, RuleError, sweepLeadImports } from "@/lib/crmRules";
 import { readAllAsync } from "@/lib/db";
 import { ensureDailyBackup } from "@/lib/backup";
 import { notifyOnCreate, notifyOnUpdate, ensureFollowupDigest, ensureOwnerDigest } from "@/lib/notify";
@@ -67,6 +67,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ collection:
   if (col === "notifications") {
     try { ensureFollowupDigest(); } catch {}
     try { ensureOwnerDigest(); } catch {}
+  }
+  // Expired lead imports go on the first read after 7 days (notifications are polled by everyone).
+  if (col === "lead_imports" || col === "notifications") {
+    await sweepLeadImports(col === "lead_imports").catch((e) => console.error("lead imports: sweep fail", e));
   }
   if (col === "notifications" || col === "work_sessions") {
     await sweepShifts().catch((e) => console.error("work: sweep fail", e));

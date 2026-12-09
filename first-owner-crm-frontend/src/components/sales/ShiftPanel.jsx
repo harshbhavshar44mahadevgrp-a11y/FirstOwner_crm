@@ -20,9 +20,9 @@ import { useRequests } from '../../context/Requests'
  */
 const TASK_DONE = ['Submitted', 'Approved']
 const WRAP_FIELDS = [
-  { key: 'did', label: 'What I did today', type: 'textarea', full: true, rows: 5, icon: ClipboardList, placeholder: 'Tasks finished, what moved forward, what is pending…' },
-  { key: 'plan', label: "Tomorrow's plan", type: 'textarea', full: true, icon: CalendarDays },
-  { key: 'blockers', label: 'Blockers / help needed (optional)', type: 'textarea', full: true, icon: StickyNote },
+  { key: 'did', label: 'What I did today', type: 'textarea', full: true, rows: 5, icon: ClipboardList, placeholder: 'Tasks finished, what moved forward, what is pending…', dictate: true },
+  { key: 'plan', label: "Tomorrow's plan", type: 'textarea', full: true, icon: CalendarDays, dictate: true },
+  { key: 'blockers', label: 'Blockers / help needed (optional)', type: 'textarea', full: true, icon: StickyNote, dictate: true },
 ]
 const REMOTE_MODES = ['work from home', 'hybrid']
 
