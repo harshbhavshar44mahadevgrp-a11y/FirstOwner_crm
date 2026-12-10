@@ -11,7 +11,9 @@
 //     forUser?: <sirf is user ko (name/username)>, forRole?: 'admin' | <role>,
 //     read: false, kind?, dateKey? (daily dedup ke liye) }
 // ─────────────────────────────────────────────────────────────────────────────
-import { readAll, writeAll, genId } from "./db";
+import { readAllAsync, writeAllAsync, genId } from "./db";
+import { withLock } from "./lock";
+import { after } from "next/server";
 
 const COL = "crm_notifications";
 const MAX_KEEP = 300; // itni purani ke baad auto-prune
@@ -25,30 +27,75 @@ export type NotifInput = {
   forRole?: string;
   kind?: string;    // dedup group (e.g. 'followup-user')
   dateKey?: string; // kind + dateKey + forUser same ho to dobara nahi banti
+  action?: boolean; // true = someone must act on it (counts on the bell badge)
 };
 
+// Repeating events become ONE row per day that updates ("New leads today · 6"),
+// instead of a new bell line each time. Only for role-wide (admin) alerts.
+const GROUPS: Record<string, { kind: string; title: (n: number) => string }> = {
+  "lead-new": { kind: "leads-today", title: (n) => `New leads today · ${n}` },
+  "shift-inactive-admin": { kind: "shift-alerts", title: (n) => `Shift alerts today · ${n}` },
+  "shift-offline": { kind: "shift-alerts", title: (n) => `Shift alerts today · ${n}` },
+  "shift-abandoned": { kind: "shift-alerts", title: (n) => `Shift alerts today · ${n}` },
+  "shift-notstarted": { kind: "shift-alerts", title: (n) => `Shift alerts today · ${n}` },
+  "shift-pause": { kind: "shift-alerts", title: (n) => `Shift alerts today · ${n}` },
+  "shift-resume": { kind: "shift-alerts", title: (n) => `Shift alerts today · ${n}` },
+  "shift-wrap": { kind: "shift-wrap", title: (n) => `Wrap-ups sent today · ${n}` },
+};
+
+const lc = (v: any) => String(v ?? "").trim().toLowerCase();
+const dupKey = (n: any) => `${n.kind}|${n.dateKey}|${lc(n.forUser)}`;
+
+/**
+ * Add notifications. Reads the store fresh (not the cached sync copy, which is
+ * stale on a cold Vercel lambda and let daily items repeat), dedups by
+ * kind + dateKey + forUser, and folds GROUPS kinds into one updating row.
+ */
+export async function notifyOnce(list: NotifInput[]) {
+  if (!list.length) return;
+  await withLock(COL, async () => {
+    const rows = await readAllAsync<any>(COL);
+    const have = new Set(rows.filter((r) => r.kind && r.dateKey).map(dupKey));
+    // grouped rows also remember every item key they already hold
+    rows.forEach((r) => (r.items || []).forEach((i: any) => have.add(i.key)));
+    const now = new Date().toISOString();
+    let next = rows;
+    const added: any[] = [];
+    for (const n of list) {
+      const key = n.kind && n.dateKey ? dupKey(n) : `${n.kind || "n"}|${genId()}`;
+      if (n.kind && n.dateKey && have.has(key)) continue;
+      const g = n.kind && !n.forUser ? GROUPS[n.kind] : undefined;
+      if (!g) {
+        added.push({ id: genId("notif_"), createdAt: now, updatedAt: now, read: false, type: "system", ...n });
+        if (key) have.add(key);
+        continue;
+      }
+      const day = String(n.dateKey || localDay()).slice(0, 10);
+      const item = { key, title: n.title, desc: n.desc || "", at: now };
+      const same = (r: any) => r.kind === g.kind && r.dateKey === day && lc(r.forRole) === lc(n.forRole) && !r.forUser;
+      const old = [...added, ...next].find(same);
+      const items = [item, ...(old?.items || [])].slice(0, 40);
+      const row = {
+        ...(old || { id: genId("notif_"), createdAt: now, type: n.type || "system", page: n.page, forRole: n.forRole, kind: g.kind, dateKey: day }),
+        title: g.title(items.length),
+        desc: items.slice(0, 3).map((i) => i.title).join(" · "),
+        items, count: items.length, read: false, updatedAt: now,
+      };
+      next = next.filter((r) => r !== old);
+      const at = added.indexOf(old);
+      if (at >= 0) added.splice(at, 1);
+      added.push(row);
+      have.add(key);
+    }
+    if (!added.length) return;
+    await writeAllAsync(COL, [...added.reverse(), ...next].slice(0, MAX_KEEP), rows);
+  });
+}
+
+/** Fire-and-forget form for sync callers (create/update hooks, public forms). */
 export function pushNotification(n: NotifInput) {
-  const rows = readAll<any>(COL);
-  if (n.kind && n.dateKey) {
-    const dup = rows.find(
-      (r) =>
-        r.kind === n.kind &&
-        r.dateKey === n.dateKey &&
-        String(r.forUser || "") === String(n.forUser || "")
-    );
-    if (dup) return dup;
-  }
-  const now = new Date().toISOString();
-  const row = {
-    id: genId("notif_"),
-    createdAt: now,
-    updatedAt: now,
-    read: false,
-    type: "system",
-    ...n,
-  };
-  writeAll(COL, [row, ...rows].slice(0, MAX_KEEP), rows);
-  return row;
+  const done = notifyOnce([n]).catch((e) => console.error("notify: push fail", e));
+  try { after(done); } catch { /* outside a request — fine */ }
 }
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -75,9 +122,9 @@ export function notifyOnCreate(col: string, row: any) {
       const who = s(row.name) || s(row.customer) || s(row.mobile) || "Unknown";
       const service = s(row.service) || s(row.requirement);
       pushNotification({
-        title: `Nayi lead: ${who}`,
+        title: who, // grouped into "New leads today · N" — the name is the line item
         desc: [service, s(row.source)].filter(Boolean).join(" · ") || "Leads & Inquiries me dekho",
-        type: "lead", page: "leads", forRole: "admin",
+        type: "lead", page: "leads", forRole: "admin", kind: "lead-new",
       });
       const owner = s(row.leadBy) || s(row.assignedTo);
       if (owner) {
@@ -102,7 +149,7 @@ export function notifyOnCreate(col: string, row: any) {
         title: "New receive voucher — approval needed",
         desc: [s(row.party) || s(row.customer) || s(row.name), money(row.amount ?? row.total)]
           .filter(Boolean).join(" · "),
-        type: "payment", page: "receive-master", forRole: "admin",
+        type: "payment", page: "receive-master", forRole: "admin", action: true,
       });
       break;
     }
@@ -111,7 +158,7 @@ export function notifyOnCreate(col: string, row: any) {
         title: "New payment voucher — approval needed",
         desc: [s(row.party) || s(row.vendor) || s(row.name), money(row.amount ?? row.total)]
           .filter(Boolean).join(" · "),
-        type: "payment", page: "payment-master", forRole: "admin",
+        type: "payment", page: "payment-master", forRole: "admin", action: true,
       });
       break;
     }
@@ -120,7 +167,7 @@ export function notifyOnCreate(col: string, row: any) {
         title: "New approval request",
         desc: [s(row.type) || s(row.title) || s(row.category), s(row.name) || s(row.requestedBy), money(row.amount)]
           .filter(Boolean).join(" · "),
-        type: "approval", page: "approval", forRole: "admin",
+        type: "approval", page: "approval", forRole: "admin", action: true,
       });
       break;
     }
@@ -129,7 +176,7 @@ export function notifyOnCreate(col: string, row: any) {
         title: `Leave request: ${ownerOf(row) || "Staff"}`,
         desc: [s(row.type), [s(row.from), s(row.to)].filter(Boolean).join(" → "), s(row.reason)]
           .filter(Boolean).join(" · "),
-        type: "approval", page: "staff", forRole: "admin",
+        type: "approval", page: "staff", forRole: "admin", action: true,
       });
       break;
     }
@@ -137,7 +184,7 @@ export function notifyOnCreate(col: string, row: any) {
       pushNotification({
         title: `Advance request: ${ownerOf(row) || "Staff"}`,
         desc: money(row.amount) || "See Staff Management",
-        type: "payment", page: "staff", forRole: "admin",
+        type: "payment", page: "staff", forRole: "admin", action: true,
       });
       break;
     }
@@ -145,7 +192,7 @@ export function notifyOnCreate(col: string, row: any) {
       pushNotification({
         title: `New claim:${ownerOf(row) || "Staff"}`,
         desc: [s(row.type) || s(row.category), money(row.amount ?? row.total)].filter(Boolean).join(" · "),
-        type: "payment", page: "reports", forRole: "admin",
+        type: "payment", page: "reports", forRole: "admin", action: true,
       });
       break;
     }
@@ -164,7 +211,7 @@ export function notifyOnCreate(col: string, row: any) {
           title: "Refund request — approval needed",
           desc: [s(row.customer), s(row.service), money(row.paid ?? row.received)]
             .filter(Boolean).join(" · "),
-          type: "payment", page: "reports", forRole: "admin",
+          type: "payment", page: "reports", forRole: "admin", action: true,
         });
       }
       break;
@@ -180,7 +227,7 @@ export function notifyOnCreate(col: string, row: any) {
           s(row.priority) ? `${s(row.priority)} priority` : "",
           s(row.dueTime) ? `Due by ${s(row.dueTime)}` : "",
         ].filter(Boolean).join(" · ") || "See the Daily Work page",
-        type: "approval", page: "daily-tasks", forUser: who,
+        type: "approval", page: "daily-tasks", forUser: who, action: true,
       });
       break;
     }
@@ -220,7 +267,7 @@ function notifyDailyTask(row: any, patch: any) {
         row.late ? "Late" : "On Time",
         done.length > 90 ? `${done.slice(0, 90)}…` : done,
       ].filter(Boolean).join(" · "),
-      type: "approval", page: "daily-tasks", forRole: "admin",
+      type: "approval", page: "daily-tasks", forRole: "admin", action: true,
     });
     return;
   }
@@ -234,7 +281,7 @@ function notifyDailyTask(row: any, patch: any) {
         : `Task needs rework 🔁: ${title}`,
       desc: s(row.reviewNote) || s(row.date) || "See the Daily Work page",
       type: review === "Approved" ? "approval" : "system",
-      page: "daily-tasks", forUser: emp,
+      page: "daily-tasks", forUser: emp, action: review === "Rework",
     });
   }
 }
@@ -274,9 +321,9 @@ export function notifyOnUpdate(col: string, row: any, patch: any) {
 }
 
 // ── daily follow-up digest ───────────────────────────────────────────────────
-// Din me ek baar (jab bhi koi notifications kholta/poll karta hai) leads scan
-// hoti hain: har staff ko uske due follow-ups ki ek notification + admins ko
-// total summary. kind+dateKey dedup se din me ek hi baar banti hai.
+// Once a day each staff member gets ONE "Today's follow-ups" line for their own
+// leads. The admin-wide follow-up summary and yesterday's summary used to land
+// in the bell every day; they now live on the dashboard ("Today at a glance").
 const CLOSED = /won|lost|closed|converted|cancel/i;
 const isOpenLead = (l: any) => !CLOSED.test(`${s(l?.status)} ${s(l?.stage)}`);
 const toDay = (v: any) => {
@@ -288,126 +335,44 @@ const toDay = (v: any) => {
   return dayInTz(d);
 };
 
-let digestDoneFor = ""; // module-level guard — har request pe file na padhni pade
+let digestDoneFor = ""; // per-lambda guard — the fresh read below is the real check
 
-export function ensureFollowupDigest() {
+export async function ensureFollowupDigest() {
   const today = localDay();
   if (digestDoneFor === today) return;
 
-  // File-level dedup (server restart ke baad bhi din me ek hi baar)
-  const existing = readAll<any>(COL);
-  if (existing.some((r) => r.kind === "followup-admin" && r.dateKey === today)) {
+  const existing = await readAllAsync<any>(COL);
+  if (existing.some((r) => r.kind === "followup-user" && r.dateKey === today)) {
     digestDoneFor = today;
     return;
   }
 
-  const leads = readAll<any>("crm_leads").filter(isOpenLead);
-  let overdue = 0, dueToday = 0, noDate = 0, stale = 0;
   const perOwner = new Map<string, { overdue: number; dueToday: number; noDate: number }>();
-  const weekAgo = Date.now() - 7 * 86400000;
-
-  for (const l of leads) {
+  for (const l of (await readAllAsync<any>("crm_leads")).filter(isOpenLead)) {
     const f = toDay(l.followUp);
     const bucket = !f ? "noDate" : f < today ? "overdue" : f === today ? "dueToday" : "";
-    const upd = new Date(s(l.updatedAt) || s(l.createdAt)).getTime();
-    if (Number.isFinite(upd) && upd < weekAgo) stale++;
-    if (!bucket) continue;
-    if (bucket === "overdue") overdue++;
-    else if (bucket === "dueToday") dueToday++;
-    else noDate++;
     const owner = s(l.leadBy) || s(l.assignedTo) || s(l.employee);
-    if (owner) {
-      const rec = perOwner.get(owner) || { overdue: 0, dueToday: 0, noDate: 0 };
-      rec[bucket as "overdue" | "dueToday" | "noDate"]++;
-      perOwner.set(owner, rec);
-    }
+    if (!bucket || !owner) continue;
+    const rec = perOwner.get(owner) || { overdue: 0, dueToday: 0, noDate: 0 };
+    rec[bucket as "overdue" | "dueToday" | "noDate"]++;
+    perOwner.set(owner, rec);
   }
 
-  // Har staff member ko apni list
+  const list: NotifInput[] = [];
   for (const [owner, c] of perOwner) {
     const due = c.overdue + c.dueToday + c.noDate;
     if (!due) continue;
-    pushNotification({
+    list.push({
       title: `Today's follow-ups: ${due} pending`,
       desc: [
         c.overdue ? `${c.overdue} overdue` : "",
         c.dueToday ? `${c.dueToday} due today` : "",
         c.noDate ? `${c.noDate} without date` : "",
       ].filter(Boolean).join(" · "),
-      type: "lead", page: "leads", forUser: owner,
+      type: "lead", page: "leads", forUser: owner, action: true,
       kind: "followup-user", dateKey: today,
     });
   }
-
-  // Admins ko total picture
-  const totalDue = overdue + dueToday + noDate;
-  pushNotification({
-    title: totalDue
-      ? `Follow-up summary: ${totalDue} pending`
-      : "Follow-up summary: all clear ✅",
-    desc: totalDue
-      ? [
-          overdue ? `${overdue} overdue` : "",
-          dueToday ? `${dueToday} due today` : "",
-          noDate ? `${noDate} without date` : "",
-          stale ? `${stale} leads untouched for 7+ days` : "",
-        ].filter(Boolean).join(" · ")
-      : stale ? `${stale} leads untouched for 7+ days` : "No follow-ups due",
-    type: "lead", page: "leads", forRole: "admin",
-    kind: "followup-admin", dateKey: today,
-  });
-
+  await notifyOnce(list);
   digestDoneFor = today;
-}
-
-// ── owner daily digest ───────────────────────────────────────────────────────
-// Din ki pehli notification-poll pe admins/owner ko KAL ka business summary:
-// kitni leads aayi, kitna collection, aur aaj kya
-// pending hai. WhatsApp API aane ke baad yahi message WhatsApp pe bhi jayega.
-const yesterdayDay = () => dayInTz(new Date(Date.now() - 86400000));
-
-let ownerDigestDoneFor = "";
-
-export function ensureOwnerDigest() {
-  const today = localDay();
-  if (ownerDigestDoneFor === today) return;
-
-  const existing = readAll<any>(COL);
-  if (existing.some((r) => r.kind === "owner-digest" && r.dateKey === today)) {
-    ownerDigestDoneFor = today;
-    return;
-  }
-
-  const kal = yesterdayDay();
-  const on = (v: any) => toDay(v) === kal;
-
-  // Kal ki nayi leads
-  const leads = readAll<any>("crm_leads");
-  const leadsKal = leads.filter((l) => on(l.leadDate) || on(l.createdAt)).length;
-
-  // Kal ka collection (receive vouchers)
-  const receipts = readAll<any>("crm_receipts");
-  const collection = receipts
-    .filter((r) => on(r.date) || on(r.createdAt))
-    .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
-
-  // Aaj kya pending hai
-  const pendingApprovals = receipts.filter((r) => s(r.status).toLowerCase() === "pending").length;
-
-  const parts = [
-    `${leadsKal} new leads`,
-    collection ? `${money(collection)} collection` : "no collection",
-  ];
-  const pendParts = [
-    pendingApprovals ? `${pendingApprovals} approvals pending` : "",
-  ].filter(Boolean);
-
-  pushNotification({
-    title: `Yesterday's summary (${kal.slice(8, 10)}/${kal.slice(5, 7)}): ${parts[0]}`,
-    desc: [parts[1], ...pendParts].join(" · "),
-    type: "system", page: "dashboard", forRole: "admin",
-    kind: "owner-digest", dateKey: today,
-  });
-
-  ownerDigestDoneFor = today;
 }

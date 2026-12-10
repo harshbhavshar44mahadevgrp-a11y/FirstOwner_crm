@@ -86,14 +86,16 @@ export function WorkSessionProvider({ children }) {
     if (!me || (!isAdmin && !open)) return
     window.addEventListener('click', askDesktopNotify, { once: true })
     const names = [currentUser?.name, currentUser?.username].map((v) => String(v || '').trim().toLowerCase()).filter(Boolean)
+    const seenId = (n) => (n.count ? `${n.id}:${n.count}` : n.id)
     const poll = () => apiList('notifications').then((list) => {
       const seenKey = `fo-shift-seen-${me}`
       const seen = new Set(JSON.parse(localStorage.getItem(seenKey) || '[]'))
       const first = !localStorage.getItem(seenKey)
-      const mineNew = list.filter((n) => String(n.kind || '').startsWith('shift-') && !n.read && !seen.has(n.id)
+      const mineNew = list.filter((n) => String(n.kind || '').startsWith('shift-') && !n.read && !seen.has(seenId(n))
         && (names.includes(String(n.forUser || '').trim().toLowerCase()) || (isAdmin && ['admin', role].includes(String(n.forRole || '').toLowerCase()))))
-      if (!first) mineNew.slice(0, 3).forEach((n) => desktopNotify(n.title, n.desc || ''))
-      mineNew.forEach((n) => seen.add(n.id))
+      // grouped rows ("Shift alerts today · 3") keep one id, so pop up the newest item
+      if (!first) mineNew.slice(0, 3).forEach((n) => desktopNotify(n.items?.[0]?.title || n.title, n.items?.[0]?.desc || n.desc || ''))
+      mineNew.forEach((n) => seen.add(seenId(n)))
       localStorage.setItem(seenKey, JSON.stringify([...seen].slice(-200)))
     }).catch(() => {})
     poll()

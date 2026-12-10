@@ -8,6 +8,7 @@ import PendingApprovalSummary from '../../components/PendingApprovalSummary'
 import CustomerDuesPanel from '../../components/dashboard/CustomerDuesPanel'
 import CustomerDuesModal from '../../components/dashboard/CustomerDuesModal'
 import UpcomingDues from '../../components/dashboard/UpcomingDues'
+import TodayGlance from '../../components/dashboard/TodayGlance'
 import ApprovalMaster from '../../components/ApprovalMaster'
 import TeamPerformance from '../../components/dashboard/TeamPerformance'
 import BirthdayPanel from '../../components/dashboard/BirthdayPanel'
@@ -81,6 +82,8 @@ export default function SuperAdminDashboard({ audience, setAudience, period, set
       />
 
       {/* Kis date ko client payment karega — teen sabse paas wale waade */}
+      <TodayGlance onNavigate={onNavigate} />
+
       <UpcomingDues rows={d.upcomingDues} onOpen={() => setDuesOpen(true)} />
 
       <CommandCenter

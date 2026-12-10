@@ -9,6 +9,11 @@ import { useAuth } from '../context/Auth'
 import { useCrmCollection } from '../lib/useCrmCollection'
 import { searchAll } from '../lib/globalSearch'
 
+// Needs action: the server marks it (action: true). Older rows have no flag,
+// so their titles decide.
+const ACTION_TITLE = /approval needed|request|task submitted|new claim|new task assigned|needs rework|today's follow-ups/i
+const isAction = (n) => (n.action !== undefined ? !!n.action : ACTION_TITLE.test(String(n.title || '')))
+
 // "2 ghante pehle" jaisa relative time — server notifications me createdAt hota hai
 const timeAgo = (iso) => {
   if (!iso) return ''
@@ -72,6 +77,7 @@ export default function Topbar({ onRefresh, refreshing, onNavigate, onPlayIntro,
   const { currentUser } = useAuth()
   const { rows: allNotifs, update: updateNotif, reload: reloadNotifs } = useCrmCollection('notifications')
   const [notifOpen, setNotifOpen] = useState(false)
+  const [notifTab, setNotifTab] = useState('action')
 
   // Har ~45s me nayi notifications check hoti hain (create hote hi server pe
   // ban jaati hain — ye sirf unhe screen tak laata hai).
@@ -95,10 +101,18 @@ export default function Topbar({ onRefresh, refreshing, onNavigate, onPlayIntro,
         if (r) return r === meRole
         return true
       })
+      // the daily admin summaries now live on the dashboard ("Today at a glance")
+      .filter((n) => n.kind !== 'followup-admin' && n.kind !== 'owner-digest')
+      .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')))
       .slice(0, 60)
   }, [allNotifs, currentUser])
 
-  const unread = notifs.filter((n) => !n.read).length
+  // Bell badge = only things someone must act on. Everything else is an update.
+  const actions = notifs.filter(isAction)
+  const updates = notifs.filter((n) => !isAction(n))
+  const unread = actions.filter((n) => !n.read).length
+  const unreadUpdates = updates.filter((n) => !n.read).length
+  const shown = notifTab === 'action' ? actions : updates
 
   const openNotif = (n) => {
     if (!n.read) updateNotif(n.id, { read: true }).catch(() => {})
@@ -108,8 +122,8 @@ export default function Topbar({ onRefresh, refreshing, onNavigate, onPlayIntro,
     toast(`Opened: ${n.title}`, 'info')
   }
   const markAllRead = () => {
-    notifs.filter((n) => !n.read).forEach((n) => updateNotif(n.id, { read: true }).catch(() => {}))
-    toast('Saari notifications read mark ho gayi', 'success')
+    shown.filter((n) => !n.read).forEach((n) => updateNotif(n.id, { read: true }).catch(() => {}))
+    toast('Marked as read', 'success')
   }
 
   useEffect(() => { setIdx(0) }, [q])
@@ -288,21 +302,31 @@ export default function Topbar({ onRefresh, refreshing, onNavigate, onPlayIntro,
                 className="glass-strong depth-3 absolute right-0 top-[calc(100%+8px)] z-50 w-[340px] overflow-hidden rounded-2xl"
               >
                 <div className="flex items-center justify-between border-b border-white/50 px-4 py-3">
-                  <p className="text-[13.5px] font-extrabold text-slate-800">Notifications {unread > 0 && <span className="text-brand-600">({unread} new)</span>}</p>
-                  {unread > 0 && (
+                  <div className="flex gap-1 rounded-xl bg-slate-500/10 p-0.5">
+                    {[['action', 'Needs action', unread], ['updates', 'Updates', unreadUpdates]].map(([id, label, c]) => (
+                      <button
+                        key={id}
+                        onClick={() => setNotifTab(id)}
+                        className={`rounded-lg px-2.5 py-1 text-[12px] font-bold transition ${notifTab === id ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                      >
+                        {label}{c > 0 && <span className={`ml-1 ${id === 'action' ? 'text-rose-500' : 'text-slate-400'}`}>{c}</span>}
+                      </button>
+                    ))}
+                  </div>
+                  {shown.some((n) => !n.read) && (
                     <button onClick={markAllRead} className="flex items-center gap-1 text-[11.5px] font-bold text-brand-600 hover:underline">
                       <CheckCheck size={13} /> Mark all read
                     </button>
                   )}
                 </div>
                 <div className="scroll-area max-h-[60vh] overflow-y-auto p-1.5">
-                  {notifs.length === 0 && (
+                  {shown.length === 0 && (
                     <div className="px-4 py-8 text-center">
-                      <p className="text-[13px] font-bold text-slate-600">No notifications</p>
-                      <p className="mt-0.5 text-[11.5px] text-slate-400">New leads and approvals will appear here.</p>
+                      <p className="text-[13px] font-bold text-slate-600">{notifTab === 'action' ? 'Nothing needs you right now' : 'No updates'}</p>
+                      <p className="mt-0.5 text-[11.5px] text-slate-400">{notifTab === 'action' ? 'Requests and approvals will appear here.' : 'New leads, shift alerts and wrap-ups collect here.'}</p>
                     </div>
                   )}
-                  {notifs.map((n) => {
+                  {shown.map((n) => {
                     const m = NOTIF_META[n.type] || NOTIF_META.system
                     const Icon = m.icon
                     return (
@@ -318,7 +342,7 @@ export default function Topbar({ onRefresh, refreshing, onNavigate, onPlayIntro,
                             {!n.read && <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />}
                           </p>
                           <p className="truncate text-[11.5px] font-medium text-slate-500">{n.desc}</p>
-                          <p className="mt-0.5 text-[10.5px] font-semibold text-slate-400">{n.time || timeAgo(n.createdAt)}</p>
+                          <p className="mt-0.5 text-[10.5px] font-semibold text-slate-400">{n.time || timeAgo(n.updatedAt || n.createdAt)}</p>
                         </div>
                       </button>
                     )

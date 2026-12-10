@@ -24,6 +24,9 @@ import { readAllAsync, writeAllAsync, genId } from "./db";
 import { applyLateCut, baseSalaryOf, earlyCutFor, HALFDAY_AFTER, OFFICE_END, LATE_CUT_REASON, EARLY_CUT_REASON } from "./salaryCut";
 import { sendMail } from "./mail";
 import { withLock } from "./lock";
+import { notifyOnce, type NotifInput } from "./notify";
+// Shift alerts open the BDE desk unless they say otherwise.
+const notifyShift = (list: NotifInput[]) => notifyOnce(list.map((n) => ({ page: "bde-desk", ...n })));
 import { approvedWfhOn, staffCardOf } from "./people";
 
 const SESS = "crm_work_sessions";
@@ -33,7 +36,6 @@ const STAFF = "crm_staff";
 const LEADS = "crm_bde_leads";
 const TASKS = "crm_daily_tasks";
 const UPDATES = "crm_daily_updates";
-const NOTIF = "crm_notifications";
 const CUTS = "crm_salary_cuts";
 const TZ = process.env.CRM_TIMEZONE || "Asia/Kolkata";
 
@@ -96,20 +98,6 @@ async function emailOf(u: any) {
   const staff = await readAllAsync<any>(STAFF);
   const s = staff.find((r) => norm(r.name) === norm(u?.name) || (u?.username && norm(r.username) === norm(u.username)));
   return String(s?.email || "");
-}
-
-type Notif = { title: string; desc?: string; page?: string; forUser?: string; forRole?: string; kind: string; dateKey: string };
-/** Adds notifications once per kind + dateKey + forUser. */
-async function notifyOnce(list: Notif[]) {
-  if (!list.length) return;
-  const rows = await readAllAsync<any>(NOTIF);
-  const key = (n: any) => `${n.kind}|${n.dateKey}|${norm(n.forUser)}`;
-  const have = new Set(rows.filter((r) => r.kind && r.dateKey).map(key));
-  const now = nowIso();
-  const fresh = list.filter((n) => !have.has(key(n))).map((n) => ({
-    id: genId("notif_"), createdAt: now, updatedAt: now, read: false, type: "system", page: "bde-desk", ...n,
-  }));
-  if (fresh.length) await writeAllAsync(NOTIF, [...fresh, ...rows].slice(0, 300), rows);
 }
 
 /** Attendance check-out for that day (skipped if already checked out). */
@@ -182,7 +170,7 @@ Tomorrow: ${w.plan}` : ""}`;
       }, ...ups]);
     }
   } catch (e) { console.error("work: daily update fail", e); }
-  await notifyOnce([{
+  await notifyShift([{
     kind: "shift-wrap", dateKey: `${s.date}:${u.id}${s.reopenCount ? `:${s.reopenCount}` : ""}`, forRole: "admin",
     title: `${u.name} sent the day's wrap-up`,
     desc: `${w.did.slice(0, 140)}${w.blockers ? ` · Blocker: ${w.blockers.slice(0, 80)}` : ""} · ${counts}`,
@@ -348,7 +336,7 @@ export async function reopenShift(actor: any, id: string) {
     lastSeenAt: now, lastActiveAt: now, inactiveMailAt: "", offlineAlertAt: "",
     attendanceId, reopenedBy: actor.name || actor.username, reopenedAt: now, reopenCount: (Number(s.reopenCount) || 0) + 1,
   });
-  await notifyOnce([{
+  await notifyShift([{
     kind: "shift-reopened", dateKey: `${s.date}:${s.userId}:${next.reopenCount}`, forUser: u.name,
     title: "Your shift was restarted", desc: `${actor.name || "The super admin"} restarted your shift. Keep working and end it again with a wrap-up.`,
   }]);
@@ -377,7 +365,7 @@ async function pauseShiftInner(u: any) {
   const from = nowIso();
   const until = new Date(Math.min(Date.now() + PAUSE_MIN * 60000, Date.parse(officeInstant(office.date, OFFICE_END)))).toISOString();
   const next = await patchSession(s.id, { pauses: [{ from, until }] });
-  await notifyOnce([{
+  await notifyShift([{
     kind: "shift-pause", dateKey: `${s.date}:${u.id}`, forRole: "super-admin",
     title: `${u.name} paused their shift`, desc: `Paused at ${hm12(office.hm)} · back by ${hm12(hmAt(until))}.`,
   }]);
@@ -394,7 +382,7 @@ async function closePause(u: any, s: any, to: string, by: "self" | "auto") {
     pausedMin: (Number(s.pausedMin) || 0) + mins,
     lastActiveAt: new Date(Math.max(Date.parse(s.lastActiveAt || s.startAt) || 0, Date.parse(to))).toISOString(),
   });
-  await notifyOnce([{
+  await notifyShift([{
     kind: "shift-resume", dateKey: `${s.date}:${u.id}`, forRole: "super-admin",
     title: by === "self" ? `${u.name} is back from their pause` : `${u.name}'s 1-hour pause ended`,
     desc: `Paused ${mins} min (${hm12(hmAt(p.from))} – ${hm12(hmAt(to))})${by === "auto" ? ". The shift resumed automatically." : "."}`,
@@ -438,7 +426,7 @@ export async function sweepShifts(force = false) {
   const [sessions, users, staff] = await Promise.all([readAllAsync<any>(SESS), readAllAsync<any>(USERS), readAllAsync<any>(STAFF)]);
   const userOf = (s: any) => users.find((u) => String(u.id) === String(s.userId)) || { id: s.userId, name: s.name };
   const patches = new Map<string, any>();
-  const notes: Notif[] = [];
+  const notes: NotifInput[] = [];
   const mails: [string, string, string][] = [];
   const workday = !isSunday(office.date);
 
@@ -461,7 +449,7 @@ export async function sweepShifts(force = false) {
       const op = openPause(s);
       patches.set(s.id, { endAt, endedBy: abandoned ? "auto-abandoned" : "auto-18:00",
         ...(op ? { pauses: [...s.pauses.slice(0, -1), { ...op, to: new Date(Math.min(Date.parse(op.until), Date.parse(endAt))).toISOString(), endedBy: "auto" }] } : {}) });
-      notes.push({ kind: "shift-autoend", dateKey: `${s.date}:${s.userId}`, forUser: u.name, title: abandoned ? `Your shift was closed at ${officeNow(new Date(seenAt)).hm}` : "Your shift closed at 6:00 PM", desc: abandoned ? "The CRM was closed long before 6 PM, so you were checked out at the last time it was open. Please fill the wrap-up." : "Open the Sales Portal and fill today's wrap-up." });
+      notes.push({ kind: "shift-autoend", action: true, dateKey: `${s.date}:${s.userId}`, forUser: u.name, title: abandoned ? `Your shift was closed at ${officeNow(new Date(seenAt)).hm}` : "Your shift closed at 6:00 PM", desc: abandoned ? "The CRM was closed long before 6 PM, so you were checked out at the last time it was open. Please fill the wrap-up." : "Open the Sales Portal and fill today's wrap-up." });
       if (abandoned) notes.push({ kind: "shift-abandoned", dateKey: `${s.date}:${s.userId}`, forRole: "admin", title: `${u.name} left without ending the shift`, desc: `CRM last open at ${officeNow(new Date(seenAt)).hm}; checked out then with the early check-out cut.` });
       mails.push([await emailOf(u), "Your shift closed at 6:00 PM",
         `Hi ${u.name},\n\nYour Sales Portal shift for ${s.date} was closed automatically at 6:00 PM and you were checked out.\n\nPlease open the Sales Portal and fill today's wrap-up (what you did, tomorrow's plan, blockers):\n${CRM_URL}\n\nFirst Owner CRM`]);
@@ -479,7 +467,7 @@ export async function sweepShifts(force = false) {
       patches.set(s.id, { ...(patches.get(s.id) || {}), inactiveMailAt: nowIso() });
       mails.push([await emailOf(u), "No activity on your shift for 2.5 hours",
         `Hi ${u.name},\n\nYour shift is open, but there has been no activity in the CRM for about ${Math.floor(idleMin / 60)}h ${Math.round(idleMin % 60)}m.\n\nIf you are working, update your leads or tasks in the Sales Portal.\nIf today's work is done, open the Sales Portal and press End shift (it asks for a short wrap-up):\n${CRM_URL}\n\nFirst Owner CRM`]);
-      notes.push({ kind: "shift-inactive", dateKey: `${s.date}:${s.userId}`, forUser: u.name, title: "No activity for 2.5 hours", desc: "If today's work is done, end your shift with a wrap-up." });
+      notes.push({ kind: "shift-inactive", action: true, dateKey: `${s.date}:${s.userId}`, forUser: u.name, title: "No activity for 2.5 hours", desc: "If today's work is done, end your shift with a wrap-up." });
       notes.push({ kind: "shift-inactive-admin", dateKey: `${s.date}:${s.userId}`, forRole: "admin", title: `${u.name}: no CRM activity for 2.5 h`, desc: `Shift open since ${s.inTime || officeNow(new Date(s.startAt)).hm}. An email was sent to them.` });
     }
 
@@ -521,7 +509,7 @@ export async function sweepShifts(force = false) {
     const t = nowIso();
     await writeAllAsync(SESS, fresh.map((r) => (patches.has(r.id) ? { ...r, ...patches.get(r.id), updatedAt: t } : r)));
   }
-  await notifyOnce(notes);
+  await notifyShift(notes);
   await Promise.all(mails.map(([to, sub, text]) => sendMail(to, sub, text)));
   return true;
 }

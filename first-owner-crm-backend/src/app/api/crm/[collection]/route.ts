@@ -27,7 +27,7 @@ import { readFilter, sanitize, canRead, canCreate, canUpdate, canDelete } from "
 import { beforeCreate, beforeUpdate, afterUpdate, afterDelete, RuleError, sweepLeadImports } from "@/lib/crmRules";
 import { readAllAsync } from "@/lib/db";
 import { ensureDailyBackup } from "@/lib/backup";
-import { notifyOnCreate, notifyOnUpdate, ensureFollowupDigest, ensureOwnerDigest } from "@/lib/notify";
+import { notifyOnCreate, notifyOnUpdate, ensureFollowupDigest } from "@/lib/notify";
 import { sweepShifts } from "@/lib/workShift";
 
 export async function OPTIONS(req: NextRequest) {
@@ -65,8 +65,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ collection:
 
   try { ensureDailyBackup(); } catch {}
   if (col === "notifications") {
-    try { ensureFollowupDigest(); } catch {}
-    try { ensureOwnerDigest(); } catch {}
+    await ensureFollowupDigest().catch((e) => console.error("notify: digest fail", e));
   }
   // Expired lead imports go on the first read after 7 days (notifications are polled by everyone).
   if (col === "lead_imports" || col === "notifications") {

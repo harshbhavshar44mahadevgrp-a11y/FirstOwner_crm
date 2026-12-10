@@ -10,6 +10,7 @@ import PendingApprovalSummary from '../../components/PendingApprovalSummary'
 import CustomerDuesPanel from '../../components/dashboard/CustomerDuesPanel'
 import CustomerDuesModal from '../../components/dashboard/CustomerDuesModal'
 import UpcomingDues from '../../components/dashboard/UpcomingDues'
+import TodayGlance from '../../components/dashboard/TodayGlance'
 import TeamPerformance from '../../components/dashboard/TeamPerformance'
 import QuickActions from '../../components/dashboard/QuickActions'
 import BirthdayPanel from '../../components/dashboard/BirthdayPanel'
@@ -89,6 +90,8 @@ export default function AdminDashboard({ audience, setAudience, period, setPerio
         title="Admin Quick Actions"
         subtitle="Approvals and the team's daily work."
       />
+
+      <TodayGlance onNavigate={onNavigate} />
 
       <UpcomingDues rows={d.upcomingDues} onOpen={() => setDuesOpen(true)} />
 
