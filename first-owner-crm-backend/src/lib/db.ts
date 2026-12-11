@@ -109,7 +109,11 @@ async function cloudRead(col: string): Promise<any[] | null> {
     }
     const body = await res.text().catch(() => "");
     // Object not created yet (new collection) → truly empty. Anything else is an error.
-    if (res.status === 404 && /object|not_?found|resource/i.test(body || "not found")) {
+    // Supabase Storage answers a missing object with HTTP 400 + {"statusCode":"404","error":"not_found"}.
+    const missing = res.status === 404
+      ? /object|not_?found|resource/i.test(body || "not found")
+      : res.status === 400 && /not_?found|"statusCode"\s*:\s*"?404/i.test(body);
+    if (missing) {
       lastCloudMissing = true;
       return [];
     }
