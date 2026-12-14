@@ -5,6 +5,7 @@ import {
   ChevronRight, ChevronDown, UserCheck, PhoneCall, Sparkles, Filter, RefreshCw
 } from 'lucide-react'
 import { useCrmCollection } from '../../lib/useCrmCollection'
+import { useSalesLeads } from '../../lib/salesLeads'
 import { useAuth } from '../../context/Auth'
 import { Pill } from '../staff/ui'
 
@@ -25,7 +26,7 @@ export default function DailyEmployeeWorkSummary({ onNavigate }) {
   const { rows: userList = [] } = useCrmCollection('users', [])
   const { rows: taskList = [] } = useCrmCollection('daily_tasks', [])
   const { rows: updateList = [] } = useCrmCollection('daily_updates', [])
-  const { rows: leadList = [] } = useCrmCollection('leads', [])
+  const { rows: leadList = [] } = useSalesLeads()
   const { rows: attendanceList = [] } = useCrmCollection('attendance', [])
 
   // Consolidate employees (excluding pure Admin / Super-Admin from work logs unless they have tasks)

@@ -9,6 +9,7 @@ import { Toolbar, Avatar, Pill, ActionBtn, MonthPicker, DayPicker, todayLocal, r
 import { rowMonth, currentMonth } from '../../lib/payroll'
 import { dailyReports as seedReports } from '../../data/staff'
 import { useCrmCollection } from '../../lib/useCrmCollection'
+import { useSalesLeads } from '../../lib/salesLeads'
 import { formatINR } from '../../lib/format'
 import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
@@ -37,7 +38,7 @@ const REPORT_FIELDS = [
   { key: 'interested', label: 'Interested Calls', type: 'number' },
   { key: 'notInterested', label: 'Not Interested Calls', type: 'number' },
   { key: 'wrong', label: 'Wrong Number Calls', type: 'number' },
-  { key: 'leads', label: 'Leads Generated', type: 'number' },
+  // "Leads Generated" is not typed any more: it is counted from the Sales Portal.
   { key: 'orders', label: 'Orders Closed', type: 'number' },
   { key: 'business', label: 'Business (₹)', type: 'number' },
   { key: 'status', label: 'Status', type: 'select', options: ['Submitted', 'Pending'] },
@@ -68,7 +69,19 @@ export default function ReportingView() {
   const [day, setDay] = useState(todayLocal)
   const pickDay = (d) => { setDay(d); if (d) setMonth(d.slice(0, 7)) }
   const scoped = useMemo(() => scope(allRows), [scope, allRows])
-  const data = useMemo(() => scoped.filter((r) => rowMonth(r) === month && (!day || String(r.date || '') === day)), [scoped, month, day])
+  // Leads a person added in the Sales Portal on a day (old reports keep their typed number).
+  const { rows: salesRows } = useSalesLeads()
+  const leadsOn = useMemo(() => {
+    const n = new Map()
+    for (const l of salesRows) {
+      const k = `${String(l.bdeName || '').trim().toLowerCase()}|${l.leadDate}`
+      n.set(k, (n.get(k) || 0) + 1)
+    }
+    return (emp, date) => n.get(`${String(emp || '').trim().toLowerCase()}|${date}`) || 0
+  }, [salesRows])
+  const data = useMemo(() => scoped
+    .filter((r) => rowMonth(r) === month && (!day || String(r.date || '') === day))
+    .map((r) => ({ ...r, leads: leadsOn(r.emp, r.date) || Number(r.leads) || 0 })), [scoped, month, day, leadsOn])
   // Employee apne hi naam par entry bana sakta hai — dropdown lock
   const formFields = useMemo(() => REPORT_FIELDS.map((f) => (f.key === 'emp'
     ? { ...f, options: scope.isOwnOnly ? [scope.name] : empNames }
@@ -123,7 +136,7 @@ export default function ReportingView() {
         date: v.date || todayISO(),
         calls: Number(v.calls) || 0,
         newLeadCalls: Number(v.newLeadCalls) || 0,
-        leads: Number(v.leads) || 0,
+        leads: leadsOn(v.emp, v.date || todayISO()),
         followups: Number(v.followups) || 0,
         interested: Number(v.interested) || 0,
         notInterested: Number(v.notInterested) || 0,

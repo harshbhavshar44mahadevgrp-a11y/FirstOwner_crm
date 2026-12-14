@@ -7,7 +7,7 @@ import { scopeAccountSummary, scopePendingWork } from '../lib/scope'
 
 /* Which page each pending-work queue drills into */
 const WORK_PAGE = {
-  'Follow-up Calls Due': 'leads',
+  'Follow-up Calls Due': 'bde-desk',
   'Approval Requests': 'approval',
   'Document Verification': 'special-group',
   'Refund Processing': 'reports',

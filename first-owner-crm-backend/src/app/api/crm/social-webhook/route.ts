@@ -126,7 +126,7 @@ export async function POST(req: NextRequest) {
       // Naam/number dono khaali (sirf leadgen_id/DM id) ho to bridge skip kar
       // dega; wo lead purane CRM se delta-sync me aa jaayegi.
       if (l.name || l.mobile) {
-        bridgeLead({ sourceId: l.sourceId, source: l.source, name: l.name, mobile: l.mobile, notes: l.notes });
+        await bridgeLead({ sourceId: l.sourceId, source: l.source, name: l.name, mobile: l.mobile, notes: l.notes });
       }
     }
   } catch {

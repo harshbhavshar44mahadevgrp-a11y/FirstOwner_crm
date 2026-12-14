@@ -27,6 +27,7 @@ import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useCrmUI } from '../../context/CrmUI'
 import { useOwnScope } from '../../lib/useOwnScope'
 import { useAuth } from '../../context/Auth'
+import { isSalesRole } from '../../data/roles'
 import { exportCSV } from '../../lib/exportCSV'
 import {
   UPDATE_SLOTS, slotLabel, todayISO, nowHM, timeLabel,
@@ -70,7 +71,9 @@ const reviewTone = (v) => (v === 'Approved' ? 'emerald' : v === 'Rework' ? 'rose
 export default function DailyUpdateView() {
   const { toast, setExporter } = useCrmUI()
   const { rows: allRows, add, update } = useCrmCollection('daily_updates')
-  const { users, currentUser, inMyTeam } = useAuth()
+  const { users, currentUser, inMyTeam, subRole } = useAuth()
+  // Salespeople: the Sales Portal wrap-up already sends the evening update.
+  const wrapFillsEvening = isSalesRole(subRole)
   const scope = useOwnScope()
   const isEmployee = scope.isOwnOnly
 
@@ -290,12 +293,18 @@ export default function DailyUpdateView() {
                   </div>
                 )}
 
+                {wrapFillsEvening && slot.id === 'evening' ? (
+                  <p className="mt-4 rounded-2xl bg-sky-500/10 px-4 py-2.5 text-center text-[12px] font-semibold text-sky-700">
+                    {row ? 'Sent from your Sales Portal wrap-up.' : 'Sent automatically when you end your shift with a wrap-up in the Sales Portal.'}
+                  </p>
+                ) : (
                 <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}
                   onClick={() => setSubmitFor({ slot, row })}
                   className={`shine mt-4 flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-[13px] font-bold text-white shadow-lg ${
                     row ? 'bg-gradient-to-r from-slate-500 to-slate-600' : 'bg-gradient-to-r from-emerald-500 to-teal-500'}`}>
                   {row ? <><RotateCcw size={15} /> Edit Update</> : <><Send size={15} /> Submit Update</>}
                 </motion.button>
+                )}
               </motion.div>
             )
           })}
@@ -345,7 +354,8 @@ export default function DailyUpdateView() {
         onAdd={isEmployee
           // Jo slot abhi baaki hai wahi khulta hai (dono ho gaye to aakhri edit)
           ? () => {
-              const next = UPDATE_SLOTS.find((s) => !rowFor(s.id)) || UPDATE_SLOTS[UPDATE_SLOTS.length - 1]
+              const own = UPDATE_SLOTS.filter((s) => !(wrapFillsEvening && s.id === 'evening'))
+              const next = own.find((s) => !rowFor(s.id)) || own[own.length - 1]
               setSubmitFor({ slot: next, row: rowFor(next.id) })
             }
           : () => exportCSV('first-owner-daily-updates', rows, EXPORT_COLS)}

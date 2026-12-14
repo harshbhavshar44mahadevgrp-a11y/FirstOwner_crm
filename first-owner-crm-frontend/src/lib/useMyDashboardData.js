@@ -12,9 +12,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { apiList } from './crmApi'
+import { salesLeads } from './salesLeads'
 
 const COLLECTIONS = [
-  'leads', 'customers', 'staff',
+  'bde_leads', 'customers', 'staff',
   'receipts', 'approvals', 'staff_reports', 'attendance', 'incentives',
   'staff_leaves', 'staff_advances',
 ]
@@ -203,22 +204,22 @@ function computeEmployee(data, who, R, today) {
     return open && (!f || f <= today)
   })
   const myPending = [
-    { work: 'Follow-up Calls Due', count: followUpDue.length, amount: 0, page: 'leads' },
-    { work: 'Hot Leads Open', count: myLeads.filter((l) => /hot/i.test(String(l.status))).length, amount: 0, page: 'leads' },
+    { work: 'Follow-up Calls Due', count: followUpDue.length, amount: 0, page: 'bde-desk' },
+    { work: 'Hot Leads Open', count: myLeads.filter((l) => /hot/i.test(String(l.status))).length, amount: 0, page: 'bde-desk' },
   ]
 
   // "Today" wale KPI STRICTLY aaj ke hisaab se (old CRM jaisa) — agar aaj koi
   // lead/report nahi to 0 dikhe, kal wali report ka number nahi. (Daily Reporting
   // Performance panel alag hai, wo aakhri submit report dikhata rehta hai.)
-  const leadsToday = todayLeads.length                    // aaj Lead Master me bani leads
+  const leadsToday = todayLeads.length                    // leads added in the Sales Portal today
   const callsToday = num(todayReport?.calls)              // aaj ki report ke calls (na ho to 0)
   const leadsTotal = myLeads.length || monthReports.reduce((s, r) => s + num(r.leads), 0)
 
   const kpis = [
-    { id: 'my-today-leads', label: 'My Today Leads', value: leadsToday, icon: 'lead', accent: 'fuchsia', sub: 'Lead Master' },
+    { id: 'my-today-leads', label: 'My Today Leads', value: leadsToday, icon: 'lead', accent: 'fuchsia', sub: 'Sales Portal' },
     { id: 'my-collection-today', label: 'My Collection Today', value: collectionToday, prefix: '₹', icon: 'collection', accent: 'emerald' },
     { id: 'my-calls', label: 'My Today Calls', value: callsToday, icon: 'call', accent: 'cyan', sub: todayReport ? 'Today' : 'No report today' },
-    { id: 'my-total-leads', label: 'My Total Leads', value: leadsTotal, icon: 'lead', accent: 'violet', sub: myLeads.length ? 'Lead Master' : 'This month reporting' },
+    { id: 'my-total-leads', label: 'My Total Leads', value: leadsTotal, icon: 'lead', accent: 'violet', sub: myLeads.length ? 'Sales Portal' : 'This month reporting' },
   ]
 
   /* — 7 din ka mera trend — */
@@ -304,6 +305,7 @@ export function useMyDashboardData(currentUser) {
       data[c] = r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : []
       if (r.status !== 'fulfilled') failed += 1
     })
+    data.leads = salesLeads(data.bde_leads) // Sales Portal leads, old field names
     if (failed === COLLECTIONS.length) setError('Could not load dashboard data.')
     setRaw(data)
     setLoading(false)

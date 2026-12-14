@@ -152,3 +152,20 @@ export function buildQuotationFromLead(lead) {
     notes: '',
   }
 }
+
+/* ----- The row saved in the `quotations` store (crm_quotations) -----
+ * The form says quotationNo 'AUTO'; the saved row gets a real number. */
+export function quotationRow(form, extra = {}) {
+  const { id: _id, createdAt: _c, updatedAt: _u, ...clean } = form // the server owns these
+  const { subtotal, gstAmount, finalAmount } = computeAmounts(clean)
+  const d = new Date()
+  const no = form.quotationNo && form.quotationNo !== 'AUTO'
+    ? form.quotationNo
+    : `QT-${toISODate(d).replace(/-/g, '')}-${d.getTime().toString(36).slice(-4).toUpperCase()}`
+  return { ...clean, quotationNo: no, subtotal, gstAmount, finalAmount, ...extra }
+}
+
+/** The lead's quotation (one per lead; the newest if older duplicates exist). */
+export const quoteForLead = (rows, leadId) => (rows || [])
+  .filter((q) => leadId && String(q.leadId) === String(leadId))
+  .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0] || null

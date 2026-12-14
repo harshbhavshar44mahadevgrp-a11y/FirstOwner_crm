@@ -14,7 +14,7 @@ import DictateButton from './DictateButton'
  * initial: object of starting values (Edit) or {} (Add)
  * onSave(values) — called with collected values
  */
-export default function FormModal({ open, title, subtitle, fields = [], initial = {}, saveLabel = 'Save', onSave, onDelete, onClose }) {
+export default function FormModal({ open, title, subtitle, fields = [], initial = {}, saveLabel = 'Save', onSave, onDelete, onClose, extra }) {
   const [values, setValues] = useState(initial)
 
   useEffect(() => { if (open) setValues(initial || {}) }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -159,6 +159,8 @@ export default function FormModal({ open, title, subtitle, fields = [], initial 
                   Delete
                 </button>
               )}
+              {/* Optional extra action (e.g. Make quotation) */}
+              {extra && <div className={onDelete ? '' : 'mr-auto'}>{extra}</div>}
               <button
                 type="button"
                 onClick={onClose}

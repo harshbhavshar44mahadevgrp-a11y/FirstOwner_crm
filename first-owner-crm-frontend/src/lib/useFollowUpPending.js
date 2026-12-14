@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useCrmCollection } from './useCrmCollection'
+import { useSalesLeads } from './salesLeads'
 
 /* ============================================================
    Follow-up pending — har staff member ka baaki kaam.
@@ -48,7 +48,7 @@ const norm = (s) => String(s || '').trim().toLowerCase()
 export function useFollowUpPending(people = []) {
   // Leads yahin ek baar load hoti hain — caller ko bhi wahi list/update milta hai,
   // taaki ek page do baar server se leads na mangwaye.
-  const { rows: leads, loading, update: updateLead } = useCrmCollection('leads')
+  const { rows: leads, loading, update: updateLead } = useSalesLeads()
 
   return useMemo(() => {
     const today = localISO(new Date())

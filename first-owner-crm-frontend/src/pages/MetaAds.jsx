@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { motion } from 'motion/react'
 import {
   Facebook, LayoutDashboard, Megaphone, PlusCircle, Users, Images, Wallet as WalletIcon,
@@ -16,10 +16,9 @@ import { useCrmUI } from '../context/CrmUI'
 import { AD_STATS, CAMPAIGNS, AUDIENCES, POSTS, TRANSACTIONS } from '../data/metaAds'
 import {
   loadAccount, saveAccount, loadPages, savePages, fetchAccount, fetchMetaResource,
-  fetchCampaignLeads, getMetaError,
+  getMetaError,
 } from '../data/metaConfig'
 import { useCrmCollection } from '../lib/useCrmCollection'
-import { SERVICES } from '../data/leads'
 
 const TABS = [
   { id: 'overview',  label: 'Overview',       icon: LayoutDashboard },
@@ -31,25 +30,11 @@ const TABS = [
   { id: 'settings',  label: 'Settings',       icon: Settings2 },
 ]
 
-// Form ke jo sawaal name/phone/email me map nahi hote (jaise "what would you
-// like to improve?") wo notes me chale jaate hain — warna client ka diya jawab
-// CRM me kahin dikhta hi nahi.
-const MAPPED = new Set([
-  'full_name', 'name', 'first_name', 'last_name',
-  'phone_number', 'phone', 'mobile_number', 'email', 'city', 'town',
-])
-const tidy = (s) => String(s || '').replace(/_/g, ' ').trim()
-const answersOf = (fields) => Object.entries(fields || {})
-  .filter(([k, v]) => !MAPPED.has(k) && String(v || '').trim())
-  .map(([k, v]) => `${tidy(k)}: ${tidy(v)}`)
-  .join('\n')
-
 export default function MetaAds() {
   const { toast } = useCrmUI()
   const [tab, setTab] = useState('overview')
   const { rows: dbCampaigns, update: updateCampaign, add: addCampaign, remove: removeCampaign } = useCrmCollection('meta_campaigns', CAMPAIGNS)
   const { rows: dbTransactions, add: addTransaction } = useCrmCollection('meta_spend', TRANSACTIONS)
-  const { rows: crmLeads, add: addCrmLead, update: updateCrmLead } = useCrmCollection('leads')
 
   const [metaCampaigns, setMetaCampaigns] = useState([])
   const transactions = Array.isArray(dbTransactions) ? dbTransactions : []
@@ -111,72 +96,6 @@ export default function MetaAds() {
       .catch(() => { /* server na mile to cached values chalte rahenge */ })
     return () => { alive = false }
   }, [syncFromMeta])
-
-  // Pull a campaign's lead-form submissions straight into Lead Master.
-  // Skips anything already imported (matched on the Meta lead id).
-  const importingRef = useRef(false)
-  const importLeads = useCallback(async (c) => {
-    // Do click / do tab se import ek saath chal jaata tha aur dono ko wahi
-    // purani list dikhti thi — isliye har lead do baar banti thi. Ab ek waqt
-    // me ek hi import. (Asli taala server par hai; ye sirf bekaar ka call
-    // bachata hai.)
-    if (importingRef.current) return
-    importingRef.current = true
-    try {
-      const { leads: rows, note } = await fetchCampaignLeads(c.id)
-      if (!rows.length) { toast(note || 'No lead form submissions in this campaign yet', 'info'); return }
-      const existing = new Map((Array.isArray(crmLeads) ? crmLeads : [])
-        .filter(l => l.metaLeadId).map(l => [String(l.metaLeadId), l]))
-      const today = new Date().toISOString().slice(0, 10)
-      let added = 0
-      let fixed = 0
-      const doneThisRun = new Set()
-      for (const r of rows) {
-        // Meta ek hi lead do node se de de (ad + page form) to wo rows me do
-        // baar aa sakti hai — ek run me ek hi baar banao.
-        if (doneThisRun.has(String(r.id))) continue
-        doneThisRun.add(String(r.id))
-        const old = existing.get(String(r.id))
-        if (old) {
-          // Pehle import kiye leads me leadBy tha hi nahi — dobara dabane par
-          // wo bhar do, warna wo hamesha khaali hi rehte.
-          const patch = {}
-          if (!old.leadBy) Object.assign(patch, { leadBy: c.name, assignedTo: old.assignedTo || c.name, updatedBy: c.name })
-          const ans = answersOf(r.fields)
-          if (ans && !old.notes) patch.notes = ans
-          if (Object.keys(patch).length) { await updateCrmLead(old.id, patch); fixed++ }
-          continue
-        }
-        await addCrmLead({
-          metaLeadId: r.id,
-          name: r.name || 'Meta Lead',
-          mobile: r.mobile,
-          email: r.email || '',
-          service: SERVICES[0],
-          leadDate: (r.createdAt || '').slice(0, 10) || today,
-          followUp: today,
-          followUpTime: '12:00:00',
-          stage: 'new',
-          status: 'Warm',
-          source: `Meta · ${c.name}`,
-          // Lead campaign se aaya hai, kisi employee se nahi — isliye Lead By me
-          // campaign ka hi naam dikhta hai.
-          leadBy: c.name,
-          assignedTo: c.name,
-          updatedBy: c.name,
-          notes: answersOf(r.fields),
-          amount: 0, packageTotal: 0, registrationNo: '', startDate: '',
-        })
-        added++
-      }
-      const msg = added ? `${added} leads added to CRM ✅` : fixed ? `${fixed} existing leads updated ✅` : 'All leads are already in CRM'
-      toast(msg, added || fixed ? 'success' : 'info')
-    } catch (e) {
-      toast(e.message || 'Could not fetch leads — check the token', 'error')
-    } finally {
-      importingRef.current = false
-    }
-  }, [crmLeads, addCrmLead, updateCrmLead, toast])
 
   const activeCount = useMemo(() => campaigns.filter((c) => c.status === 'active').length, [campaigns])
 
@@ -308,7 +227,7 @@ export default function MetaAds() {
         {tab === 'overview' ? (
           <Overview account={account} stats={stats} onGoTab={setTab} />
         ) : tab === 'campaigns' ? (
-          <Campaigns campaigns={campaigns} updateCampaign={updateCampaign} addCampaign={addCampaign} removeCampaign={removeCampaign} onCreate={() => setTab('create')} onImportLeads={importLeads} />
+          <Campaigns campaigns={campaigns} updateCampaign={updateCampaign} addCampaign={addCampaign} removeCampaign={removeCampaign} onCreate={() => setTab('create')} />
         ) : tab === 'create' ? (
           <AdComposer audiences={audiences} connected={connected} onLaunch={launchCampaign} />
         ) : tab === 'audiences' ? (

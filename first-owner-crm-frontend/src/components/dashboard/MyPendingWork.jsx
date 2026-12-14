@@ -48,7 +48,7 @@ export default function MyPendingWork({ rows, onNavigate, title = 'My Pending Wo
             <span className="text-right">
               <button
                 disabled={r.count === 0}
-                onClick={() => r.count > 0 && onNavigate?.(r.page || 'leads')}
+                onClick={() => r.count > 0 && onNavigate?.(r.page || 'bde-desk')}
                 className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-brand-600 to-accent-500 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-30 disabled:shadow-none"
               >
                 Open <ArrowRight size={12} />

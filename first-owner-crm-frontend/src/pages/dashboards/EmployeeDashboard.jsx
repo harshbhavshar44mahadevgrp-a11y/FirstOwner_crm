@@ -19,8 +19,8 @@ import {
  * kabhi nahi dikhta; sab kuch logged-in employee ke naam par filter hota hai.
  */
 const ACTIONS = [
-  { id: 'add-lead',   label: '+ Add Lead',      page: 'leads',          icon: UserPlus,      primary: true },
-  { id: 'my-leads',   label: 'My Leads',        page: 'leads',          icon: PhoneCall,     grad: 'from-fuchsia-500 to-pink-500' },
+  { id: 'add-lead',   label: '+ Add Lead',      page: 'bde-desk',       icon: UserPlus,      primary: true },
+  { id: 'my-leads',   label: 'My Leads',        page: 'bde-desk',       icon: PhoneCall,     grad: 'from-fuchsia-500 to-pink-500' },
   { id: 'customer',   label: 'Customers',       page: 'customer',       icon: Users,         grad: 'from-emerald-500 to-teal-500' },
   { id: 'reporting',  label: 'Daily Reporting', page: 'staff',          icon: FileBarChart,  grad: 'from-violet-500 to-purple-500' },
   { id: 'profile',    label: 'My Profile',      page: 'my-profile',     icon: UserRound,     grad: 'from-slate-500 to-slate-600' },

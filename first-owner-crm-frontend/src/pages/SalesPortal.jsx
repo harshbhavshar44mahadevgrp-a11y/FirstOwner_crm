@@ -4,6 +4,7 @@ import {
   User, Phone, Mail, Building2, MapPin, StickyNote, CalendarClock, Link2, MessageSquare, History,
   CalendarDays, ArrowRight, ArrowUpRight, Plus, Search, Download, LogOut, LayoutGrid, PlayCircle, StopCircle,
   ClipboardList, BellRing, ChevronDown, ChevronLeft, ChevronRight, IndianRupee, Target, GripVertical,
+  FileText, RefreshCw,
 } from 'lucide-react'
 import FormModal from '../components/ui/FormModal'
 import Select from '../components/ui/Select'
@@ -16,6 +17,10 @@ import { useWorkSession, sessionStatus, localDay, officeMinutes } from '../conte
 import { isSalesRole } from '../data/roles'
 import { LeadImportPanel, useImportQueue, readLeadFile } from '../components/sales/LeadImport'
 import { ShiftHero, NextUp, FloorBoard, Confetti, useCrossing, StatusDot, hhmm, hm12 } from '../components/sales/SalesFloor'
+import MetaLeadsList from '../components/sales/MetaLeads'
+import QuotationModal from '../components/leads/QuotationModal'
+import { quotationRow, quoteForLead } from '../data/quotation'
+import { fetchNewMetaLeads } from '../lib/metaLeads'
 
 /*
  * Sales Portal — its own full-screen app for BDE / BDM / sales staff.
@@ -26,7 +31,7 @@ import { ShiftHero, NextUp, FloorBoard, Confetti, useCrossing, StatusDot, hhmm, 
 
 const STATUS = ['Connection Sent', 'Message Sent', 'Active Conversation', 'No Response', 'Interested', 'Follow-up', 'Meeting Fixed', 'Converted', 'Not Interested']
 const INDUSTRIES = ['Real Estate', 'Construction', 'Education', 'Healthcare', 'Hospitality', 'Travel & Tourism', 'Retail', 'E-commerce', 'Manufacturing', 'IT / Software', 'Finance & Insurance', 'Automobile', 'Food & Restaurant', 'Logistics', 'Media & Marketing', 'Other']
-const SOURCES = ['Cold Call', 'WhatsApp', 'Reference', 'LinkedIn', 'Instagram', 'Website', 'Walk-in', 'Other']
+const SOURCES = ['Cold Call', 'WhatsApp', 'Reference', 'LinkedIn', 'Instagram', 'Website', 'Walk-in', 'Meta Ads', 'Other']
 const DONE = ['Converted', 'Not Interested']
 const TASK_DONE = ['Submitted', 'Approved']
 const WRAP_FIELDS = [
@@ -134,6 +139,8 @@ function useNow(ms = 30000) {
 const SECTIONS = [
   { id: 'today', label: 'Today', tint: '#ffd2b8' },
   { id: 'leads', label: 'Leads', tint: '#d9ccff' },
+  // Facebook / Instagram form leads waiting for the super admin to assign them
+  { id: 'meta', label: 'Meta Leads', tint: '#dbe6ff', superOnly: true },
   { id: 'meetings', label: 'Meetings', tint: '#cfe9e4' },
   { id: 'followups', label: 'Follow-ups', tint: '#fbe2ae' },
   { id: 'team', label: 'Team', tint: '#f7c6d2', boss: true },
@@ -758,7 +765,13 @@ export default function SalesPortal({ onExit, onNavigate }) {
   const { currentUser, subRole, logout, users, teamOf } = useAuth()
   const work = useWorkSession() || {}
   const { rows: staff } = useCrmCollection('staff')
-  const { rows, setRows: setLeadRows, loading, add, update, remove } = useCrmCollection('bde_leads')
+  const { rows: allRows, setRows: setLeadRows, loading, add, update, remove } = useCrmCollection('bde_leads')
+  // Meta leads not yet assigned (metaPool) are nobody's: kept off every board and count.
+  const rows = useMemo(() => allRows.filter((r) => !r.metaPool), [allRows])
+  const pool = useMemo(() => allRows.filter((r) => r.metaPool)
+    .sort((a, b) => String(b.metaAt || b.createdAt).localeCompare(String(a.metaAt || a.createdAt))), [allRows])
+  const { rows: quoteRows, add: addQuote, update: updateQuote } = useCrmCollection('quotations')
+  const [quoteFor, setQuoteFor] = useState(null) // lead the quotation form is open for
   const { rows: targetRows, add: addTarget, update: updateTarget } = useCrmCollection('targets')
   const { rows: taskRows, loading: tasksLoading } = useCrmCollection('daily_tasks')
   const now = useNow()
@@ -925,7 +938,7 @@ export default function SalesPortal({ onExit, onNavigate }) {
   }
   const handleAdd = async (v) => {
     if (!String(v.clientName || '').trim()) return toast('Enter the lead name', 'error')
-    const dup = digits(v.mobile) && rows.find((r) => digits(r.mobile) === digits(v.mobile))
+    const dup = digits(v.mobile) && allRows.find((r) => digits(r.mobile) === digits(v.mobile))
     if (dup) return toast(isBoss ? `This number is already with ${dup.bdeName || 'another BDE'} (${dup.clientName})` : 'This number already exists with another salesperson', 'error')
     try {
       const row = await add(newLead(v))
@@ -1043,6 +1056,53 @@ export default function SalesPortal({ onExit, onNavigate }) {
       toast(e.message, 'error')
     }
   }
+  // One quotation per lead, kept in the quotations store. First save creates it; later saves update it.
+  const savedQuote = quoteFor ? quoteForLead(quoteRows, quoteFor.id) : null
+  const saveQuote = async (form) => {
+    const r = quoteFor
+    const old = quoteForLead(quoteRows, r.id)
+    try {
+      const body = { ...form, email: form.email || r.email || '' }
+      const q = old
+        ? await updateQuote(old.id, quotationRow(body, { updatedBy: who }))
+        : await addQuote(quotationRow(body, { leadId: r.id, leadStore: 'bde_leads', bdeId: r.bdeId || '', bdeName: r.bdeName || '', createdBy: who }))
+      await update(r.id, {
+        lastQuotationNo: q?.quotationNo || '', lastQuotationTotal: Number(q?.finalAmount) || 0,
+        talkLog: `[${stampNow()} • ${who}] Quotation ${q?.quotationNo || ''} ${old ? 'updated' : 'made'} · ${money(q?.finalAmount)}\n${r.talkLog || ''}`.trim(),
+        ...(isBoss ? {} : sellerPatch()),
+      })
+      setQuoteFor(null)
+      toast(`Quotation ${q?.quotationNo || ''} ${old ? 'updated' : 'saved'} · ${money(q?.finalAmount)}`, 'success')
+    } catch (e) { toast(e.message, 'error') }
+  }
+  /* Meta leads (super admin): fetch new form leads into the pool, then assign each to a salesperson. */
+  const [metaBusy, setMetaBusy] = useState(false)
+  const fetchMeta = async () => {
+    if (metaBusy) return
+    setMetaBusy(true)
+    try {
+      const res = await fetchNewMetaLeads(allRows)
+      for (const row of res.rows) await add(row)
+      toast(res.rows.length ? `${res.rows.length} new Meta lead${res.rows.length === 1 ? '' : 's'} added` : `No new Meta leads (${res.campaigns} campaigns checked)`,
+        res.rows.length ? 'success' : 'info')
+      if (res.failed) toast(`${res.failed} campaign${res.failed === 1 ? '' : 's'} could not be read from Meta`, 'error')
+    } catch (e) { toast(e.message || 'Could not reach Meta', 'error') }
+    setMetaBusy(false)
+  }
+  const assignMeta = async (r, u) => {
+    try {
+      await update(r.id, {
+        metaPool: false, bdeId: String(u.id), bdeName: u.name, assignedTo: u.name, assignedAt: new Date().toISOString(),
+        nextFollowUp: t, adminSeen: true, handledBy: who,
+        talkLog: `[${stampNow()} • ${who}] Meta lead${r.campaign ? ` (${r.campaign})` : ''} assigned to ${u.name}\n${r.talkLog || ''}`.trim(),
+      })
+      toast(`${r.clientName || 'Lead'} → ${u.name}`, 'success')
+    } catch (e) { toast(e.message, 'error') }
+  }
+  const deleteMeta = async (r) => {
+    if (!(await confirm({ title: `Delete ${r.clientName || 'this lead'}?`, message: 'Use this for spam or test leads. It goes to the trash.', confirmLabel: 'Delete', tone: 'rose' }))) return
+    try { await remove(r.id); toast('Meta lead deleted', 'success') } catch (e) { toast(e.message, 'error') }
+  }
   const handleDelete = async () => {
     try { await remove(detail.id); setDetail(null); toast('Lead deleted', 'success') } catch (e) { toast(e.message, 'error') }
   }
@@ -1070,7 +1130,7 @@ export default function SalesPortal({ onExit, onNavigate }) {
     } catch (e) { toast(e.message, 'error') }
   }
 
-  const sections = SECTIONS.filter((s) => !s.boss || isBoss)
+  const sections = SECTIONS.filter((s) => (!s.boss || isBoss) && (!s.superOnly || isSuper))
   const tint = SECTIONS.find((s) => s.id === section)?.tint || '#ffd2b8'
   const status = sessionStatus(work.session, now)
   const counts = {
@@ -1078,6 +1138,7 @@ export default function SalesPortal({ onExit, onNavigate }) {
     meetings: meetings.today.length + meetings.tomorrow.length + meetings.week.length + meetings.later.length,
     followups: follow.overdue.length + follow.today.length,
     wrapups: isBoss ? (work.sessions || []).filter((s) => s.date === t && s.wrap).length : 0,
+    meta: pool.length,
   }
 
   const Filters = (
@@ -1231,6 +1292,15 @@ export default function SalesPortal({ onExit, onNavigate }) {
               </>
             )}
 
+            {section === 'meta' && isSuper && (
+              <>
+                <Headline a="Meta leads," b="to assign." sub="Facebook / Instagram form leads. Pick a salesperson for each one and it moves onto their board with today's follow-up.">
+                  <PillBtn icon={RefreshCw} onClick={fetchMeta}>{metaBusy ? 'Fetching…' : 'Fetch from Meta'}</PillBtn>
+                </Headline>
+                <MetaLeadsList rows={pool} people={salesUsers} onAssign={assignMeta} onDelete={deleteMeta} />
+              </>
+            )}
+
             {section === 'meetings' && (
               <>
                 <Headline a="Meetings" b="booked." sub="Every meeting with a date and time, soonest first.">
@@ -1297,6 +1367,19 @@ export default function SalesPortal({ onExit, onNavigate }) {
         onSave={handleSave}
         onDelete={isBoss ? handleDelete : undefined}
         onClose={() => setDetail(null)}
+        extra={detail && (
+          <button type="button" onClick={() => { setQuoteFor(detail); setDetail(null) }}
+            className="inline-flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-[13px] font-bold text-brand-600 hover:bg-brand-500/10">
+            <FileText size={15} /> {quoteForLead(quoteRows, detail.id) ? `Edit quotation ${quoteForLead(quoteRows, detail.id).quotationNo || ''}` : 'Make quotation'}
+          </button>
+        )}
+      />
+      <QuotationModal
+        open={!!quoteFor}
+        lead={quoteFor && { name: quoteFor.clientName, mobile: quoteFor.mobile }}
+        quote={savedQuote}
+        onClose={() => setQuoteFor(null)}
+        onSave={saveQuote}
       />
       <FormModal
         open={addOpen}

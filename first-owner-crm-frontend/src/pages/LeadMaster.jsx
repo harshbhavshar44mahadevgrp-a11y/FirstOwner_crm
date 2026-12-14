@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import { motion } from 'motion/react'
-import { Search, Plus, MessageSquareText, Users2, User, Phone, MapPin, CalendarClock, Upload } from 'lucide-react'
+import { Search, Plus, MessageSquareText, Users2, User, Phone, MapPin, CalendarClock, Upload, Archive } from 'lucide-react'
 import LeadFilters from '../components/leads/LeadFilters'
 import LeadTable from '../components/leads/LeadTable'
 import LeadDetails from '../components/leads/LeadDetails'
@@ -9,7 +9,7 @@ import ImportLeadsModal from '../components/leads/ImportLeadsModal'
 import FormModal from '../components/ui/FormModal'
 import { leads as seedLeads, SERVICES, EMPLOYEES, STATUS_OPTIONS, STAGES } from '../data/leads'
 import { useCrmCollection } from '../lib/useCrmCollection'
-import { computeAmounts } from '../data/quotation'
+import { quotationRow, quoteForLead } from '../data/quotation'
 import { formatINR } from '../lib/format'
 import { exportCSV, openWhatsApp } from '../lib/exportCSV'
 import { useCrmUI } from '../context/CrmUI'
@@ -121,12 +121,17 @@ export default function LeadMaster() {
     } catch (e) { toast(e.message, 'error') }
   }
 
+  // One quotation per lead (crm_quotations): first save creates it, later saves update it.
+  const { rows: quoteRows, add: addQuote, update: updateQuote } = useCrmCollection('quotations')
   const handleQuoteSave = async (data) => {
+    const old = quoteForLead(quoteRows, quoteLead?.id)
     try {
+      const q = old
+        ? await updateQuote(old.id, quotationRow(data, { updatedBy: meName }))
+        : await addQuote(quotationRow(data, { leadId: quoteLead?.id || '', leadStore: 'leads', createdBy: meName }))
       if (quoteLead) await update(quoteLead.id, { stage: 'quotation' })
-      const { finalAmount } = computeAmounts(data)
       setQuoteLead(null)
-      toast(`Quotation ready • ₹${formatINR(finalAmount)}`, 'success')
+      toast(`Quotation ${q?.quotationNo || ''} ${old ? 'updated' : 'saved'} • ₹${formatINR(q?.finalAmount)}`, 'success')
     } catch (e) { toast(e.message, 'error') }
   }
 
@@ -218,9 +223,15 @@ export default function LeadMaster() {
           <h1 className="text-[22px] font-extrabold tracking-tight text-slate-800">
             Leads &amp; <span className="text-gradient">Inquiries</span>
           </h1>
-          <p className="text-[12.5px] font-medium text-slate-500">Manage inquiries, follow-ups and lead status</p>
+          <p className="text-[12.5px] font-medium text-slate-500">Archived · {rows.length} old lead{rows.length === 1 ? '' : 's'} kept for history</p>
         </div>
       </motion.div>
+
+      {/* Archived: new leads live in the Sales Portal. Adding and importing here is off. */}
+      <div className="flex items-center gap-2 rounded-2xl bg-amber-500/12 px-4 py-3 text-[12.5px] font-semibold text-amber-800">
+        <Archive size={15} className="shrink-0" />
+        This page is archived. New leads and Meta leads go to the Sales Portal. You can still view these old leads and make quotations for them.
+      </div>
 
       {/* Toolbar */}
       <motion.div
@@ -248,25 +259,6 @@ export default function LeadMaster() {
           >
             <MessageSquareText size={16} />
             Edit Stage-wise WA Messages
-          </motion.button>
-          <motion.button
-            whileHover={{ y: -2 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={() => setImportOpen(true)}
-            className="glass shine flex items-center gap-2 rounded-2xl px-4 py-2.5 text-[13px] font-bold text-slate-600 hover:text-brand-600 transition-colors"
-          >
-            <Upload size={16} />
-            Import Leads
-          </motion.button>
-          <motion.button
-            whileHover={{ y: -2, scale: 1.02 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setAddOpen(true)}
-            className="shine flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2.5 text-[13.5px] font-bold text-white shadow-lg"
-            style={{ boxShadow: '0 10px 26px rgba(53,148,99,0.4)' }}
-          >
-            <Plus size={17} strokeWidth={2.6} />
-            Add
           </motion.button>
         </div>
       </motion.div>
@@ -307,7 +299,7 @@ export default function LeadMaster() {
       <LeadDetails lead={selected} onClose={() => setSelectedId(null)} onStage={onStage} />
 
       {/* Quotation modal */}
-      <QuotationModal open={!!quoteLead} lead={quoteLead} onClose={() => setQuoteLead(null)} onSave={handleQuoteSave} />
+      <QuotationModal open={!!quoteLead} lead={quoteLead} quote={quoteLead ? quoteForLead(quoteRows, quoteLead.id) : null} onClose={() => setQuoteLead(null)} onSave={handleQuoteSave} />
 
       {/* Add lead — employee ke liye "Lead By" khud ke naam par locked, taaki
           lead uske "My Leads" me dikhe; admin/super-admin kisi ko bhi de sakte */}

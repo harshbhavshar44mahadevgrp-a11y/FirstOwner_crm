@@ -13,10 +13,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { apiList } from './crmApi'
+import { salesLeads } from './salesLeads'
 
 /* Collections jinse dashboard ke numbers bante hain */
 const COLLECTIONS = [
-  'leads', 'customers', 'staff',
+  'bde_leads', 'customers', 'staff',
   'payments', 'receipts', 'expenses', 'banking', 'approvals',
   'staff_leaves', 'staff_advances', 'vendors',
 ]
@@ -328,6 +329,7 @@ export function useDashboardData(audience, period, currentUser) {
       data[c] = r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : []
       if (r.status !== 'fulfilled') failed += 1
     })
+    data.leads = salesLeads(data.bde_leads) // Sales Portal leads, old field names
     if (failed === COLLECTIONS.length) setError('Could not load dashboard data.')
     setRaw(data)
     setLoading(false)

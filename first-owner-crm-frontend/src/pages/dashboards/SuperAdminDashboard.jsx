@@ -34,7 +34,7 @@ export default function SuperAdminDashboard({ audience, setAudience, period, set
   const getKpiHandler = (id) => {
     if (id === 'netcash') return () => setNetCashOpen(true)
     if (id === 'custpending') return () => setDuesOpen(true)
-    if (id === 'leads') return () => onNavigate?.('leads')
+    if (id === 'leads') return () => onNavigate?.('bde-desk')
     if (id === 'clients') return () => onNavigate?.('customer')
     if (id === 'approval') return () => onNavigate?.('approval')
     if (id === 'balance') return () => onNavigate?.('banking-master')

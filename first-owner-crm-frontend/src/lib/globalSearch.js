@@ -9,8 +9,8 @@ const join = (...parts) => parts.filter(Boolean).join(' · ')
 
 /* Har source ka data `datasets[key]` se aata hai. */
 const SOURCES = [
-  { key: 'leads', type: 'Lead', page: 'leads', accent: 'brand',
-    title: (r) => r.name, subtitle: (r) => join(r.mobile, r.service) },
+  { key: 'leads', type: 'Lead', page: 'bde-desk', accent: 'brand',
+    title: (r) => r.name, subtitle: (r) => join(r.mobile, r.company, r.bdeName) },
   { key: 'customers', type: 'Customer', page: 'customer', accent: 'sky',
     title: (r) => r.name, subtitle: (r) => join(r.mobile, r.lastService) },
   { key: 'registrations', type: 'Registration', page: 'customer', accent: 'cyan',

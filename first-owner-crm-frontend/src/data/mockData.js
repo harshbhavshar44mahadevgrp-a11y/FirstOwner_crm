@@ -4,7 +4,7 @@ import {
   Settings, Building2, Palette, MessageSquareText, Activity, HeartPulse, CircleUser,
   UsersRound, Bot, Megaphone, Facebook, MessagesSquare,
   Inbox, Send, Landmark, Handshake, Truck, ClipboardList, PiggyBank, PenLine, IdCard,
-  Code2, Briefcase, Laptop, ListTodo, Headset, FileText,
+  Code2, Briefcase, Laptop, ListTodo, Headset, FileText, Archive,
 } from 'lucide-react'
 
 /* ----- Current user ----- */
@@ -19,9 +19,10 @@ export const navMain = [
   { id: 'dashboard', label: 'Main Dashboard', icon: LayoutDashboard },
   // Roz ka kaam — admin assign karta hai, team submit karti hai
   { id: 'daily-tasks', label: 'Daily Work Tasks', icon: ListTodo },
-  { id: 'leads', label: 'Leads & Inquiries', icon: Phone },
   { id: 'approval', label: 'Approvals & Signoffs', icon: CheckCircle2 },
   { id: 'customer', label: 'Clients & Accounts', icon: Building2 },
+  // Every quotation made from a lead (super admin edits, admin views)
+  { id: 'quotations', label: 'Quotations', icon: FileText },
   // Client ko bhejne wala customized service brochure (packages + pricing)
   { id: 'brochure', label: 'Brochure Studio', icon: BookOpen },
   { id: 'blog-studio', label: 'Blog & Case Studies', icon: PenLine },
@@ -74,6 +75,15 @@ export const navGroups = [
       { id: 'user-management', label: 'User Management',    icon: UsersRound },
       { id: 'activity-log',    label: 'Activity Log',        icon: Activity },
       { id: 'my-profile',      label: 'My Profile',          icon: CircleUser },
+    ],
+  },
+  {
+    // Old screens kept for history. New leads live in the Sales Portal.
+    id: 'archived',
+    label: 'Archived',
+    icon: Archive,
+    items: [
+      { id: 'leads', label: 'Leads & Inquiries (old)', icon: Phone },
     ],
   },
 ]

@@ -17,7 +17,7 @@ export default function ListEditor({ items, onChange, variant = 'include', place
   const add = () => onChange([...items, ''])
 
   return (
-    <div className="field max-h-52 overflow-y-auto scroll-area rounded-2xl p-2">
+    <div className="field rounded-2xl p-2">
       <div className="space-y-1.5">
         <AnimatePresence initial={false}>
           {items.map((item, i) => (
@@ -27,20 +27,22 @@ export default function ListEditor({ items, onChange, variant = 'include', place
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 10, transition: { duration: 0.15 } }}
-              className={`group flex items-center gap-2 rounded-xl bg-white/50 px-2.5 py-1.5 ring-1 ring-transparent transition ${v.ring}`}
+              className={`group flex items-start gap-2 rounded-xl bg-white/50 px-2.5 py-1.5 ring-1 ring-transparent transition ${v.ring}`}
             >
               {Icon ? (
-                <Icon size={15} className={`shrink-0 ${v.color}`} strokeWidth={2.4} />
+                <Icon size={15} className={`mt-0.5 shrink-0 ${v.color}`} strokeWidth={2.4} />
               ) : (
-                <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md bg-brand-500/12 text-[10px] font-extrabold ${v.color}`}>
+                <span className={`mt-px grid h-5 w-5 shrink-0 place-items-center rounded-md bg-brand-500/12 text-[10px] font-extrabold ${v.color}`}>
                   {i + 1}
                 </span>
               )}
-              <input
+              {/* Grows with the text, so long lines wrap instead of being cut off */}
+              <textarea
+                rows={1}
                 value={item}
-                onChange={(e) => update(i, e.target.value)}
+                onChange={(e) => update(i, e.target.value.replace(/\n/g, ' '))}
                 placeholder={placeholder}
-                className="w-full bg-transparent text-[12.5px] font-medium text-slate-700 placeholder:text-slate-400 focus:outline-none"
+                className="field-sizing-content w-full resize-none bg-transparent text-[12.5px] font-medium leading-[1.45] text-slate-700 placeholder:text-slate-400 focus:outline-none"
               />
               <button
                 type="button"

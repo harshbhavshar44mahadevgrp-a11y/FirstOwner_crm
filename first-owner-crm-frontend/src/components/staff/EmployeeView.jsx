@@ -366,12 +366,15 @@ export default function EmployeeView({ onNavigate }) {
       return
     }
     try {
-      // Har lead server par sach me dusre employee ke naam ho jati hai
+      // Sales Portal leads belong to a login (bdeId), so the new owner's user id moves too.
+      const owner = (users || []).find((u) => sameName(u.name, target.name) || (target.username && sameName(u.username, target.username)))
+      if (!owner) return toast(`${target.name} has no CRM login, so leads cannot be moved to them`, 'error')
       await Promise.all(list.map((l) => updateLead(l.id, {
-        leadBy: target.name,
-        assignedTo: target.name,
+        bdeId: String(owner.id),
+        bdeName: owner.name,
+        assignedTo: owner.name,
         assignedAt: new Date().toISOString(),
-        updatedBy: currentUser?.name || 'CRM',
+        handledBy: currentUser?.name || 'CRM',
       })))
       toast(`${list.length} lead${list.length === 1 ? '' : 's'} transferred: ${source.name} → ${target.name}`, 'success')
     } catch (e) { toast(e.message, 'error') }
@@ -574,7 +577,7 @@ export default function EmployeeView({ onNavigate }) {
         data={pending}
         kind="Employee"
         onClose={() => setAlertOpen(false)}
-        onOpenLeads={() => { setAlertOpen(false); onNavigate?.('leads') }}
+        onOpenLeads={() => { setAlertOpen(false); onNavigate?.('bde-desk') }}
       />
     </motion.div>
   )

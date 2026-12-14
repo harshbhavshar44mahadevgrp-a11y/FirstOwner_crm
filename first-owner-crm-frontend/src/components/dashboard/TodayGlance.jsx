@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { motion } from 'motion/react'
 import { Sun } from 'lucide-react'
 import { useCrmCollection } from '../../lib/useCrmCollection'
+import { useSalesLeads } from '../../lib/salesLeads'
 import { formatINR } from '../../lib/format'
 
 /*
@@ -20,7 +21,7 @@ const toDay = (v) => {
 const CLOSED = /won|lost|closed|converted|cancel/i
 
 export default function TodayGlance({ onNavigate }) {
-  const { rows: leads } = useCrmCollection('leads')
+  const { rows: leads } = useSalesLeads()
   const { rows: receipts } = useCrmCollection('receipts')
 
   const g = useMemo(() => {
@@ -47,11 +48,11 @@ export default function TodayGlance({ onNavigate }) {
   }, [leads, receipts])
 
   const tiles = [
-    { label: 'Follow-ups overdue', value: g.overdue, tone: g.overdue ? 'text-rose-600' : 'text-slate-800', page: 'leads' },
-    { label: 'Follow-ups due today', value: g.dueToday, tone: g.dueToday ? 'text-amber-600' : 'text-slate-800', page: 'leads' },
-    { label: 'Leads without a date', value: g.noDate, tone: 'text-slate-800', page: 'leads' },
-    { label: 'Untouched 7+ days', value: g.stale, tone: g.stale ? 'text-amber-600' : 'text-slate-800', page: 'leads' },
-    { label: 'New leads yesterday', value: g.leadsKal, tone: 'text-slate-800', page: 'leads' },
+    { label: 'Follow-ups overdue', value: g.overdue, tone: g.overdue ? 'text-rose-600' : 'text-slate-800', page: 'bde-desk' },
+    { label: 'Follow-ups due today', value: g.dueToday, tone: g.dueToday ? 'text-amber-600' : 'text-slate-800', page: 'bde-desk' },
+    { label: 'Leads without a date', value: g.noDate, tone: 'text-slate-800', page: 'bde-desk' },
+    { label: 'Untouched 7+ days', value: g.stale, tone: g.stale ? 'text-amber-600' : 'text-slate-800', page: 'bde-desk' },
+    { label: 'New leads yesterday', value: g.leadsKal, tone: 'text-slate-800', page: 'bde-desk' },
     { label: 'Collection yesterday', value: g.collKal ? `₹${formatINR(g.collKal)}` : '—', tone: 'text-emerald-600', page: 'receive-master' },
     { label: 'Receipts to approve', value: g.pending, tone: g.pending ? 'text-rose-600' : 'text-slate-800', page: 'receive-master' },
   ]

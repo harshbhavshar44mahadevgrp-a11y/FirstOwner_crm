@@ -18,6 +18,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import { BellRing, Phone, MessageCircle, X, Clock } from 'lucide-react'
 import { useAuth } from '../../context/Auth'
 import { useCrmCollection } from '../../lib/useCrmCollection'
+import { useSalesLeads } from '../../lib/salesLeads'
 
 const CHECK_MS = 30000
 const SEEN_KEY = 'fo_followup_seen'
@@ -66,7 +67,7 @@ const CLOSED = ['won', 'lost', 'closed', 'dropped']
 
 export default function FollowUpReminder() {
   const { currentUser } = useAuth()
-  const { rows: leads = [], reload } = useCrmCollection('leads', [])
+  const { rows: leads = [], reload } = useSalesLeads()
   const [tick, setTick] = useState(0)
   const [dismissed, setDismissed] = useState(() => loadSeen())
 
@@ -89,7 +90,7 @@ export default function FollowUpReminder() {
     return leads.filter((l) => {
       if (!l?.id || dismissed[l.id]) return false
       // Band ho chuki lead ka reminder bekaar hai.
-      if (CLOSED.includes(norm(l.status))) return false
+      if (CLOSED.includes(norm(l.status)) || l.stage === 'converted' || l.stage === 'lost') return false
 
       const mine = [l.leadBy, l.assignedTo, l.owner, l.employee].some((v) => {
         const n = norm(v)

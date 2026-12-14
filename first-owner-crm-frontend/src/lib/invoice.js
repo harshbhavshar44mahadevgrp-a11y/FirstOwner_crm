@@ -26,7 +26,7 @@ export const COMPANY = {
 }
 
 /* ---- Amount in words (Indian numbering) ---- */
-function amountInWords(num) {
+export function amountInWords(num) {
   let n = Math.round(Number(num) || 0)
   if (n === 0) return 'Zero Rupees Only'
   const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen']

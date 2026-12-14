@@ -32,8 +32,10 @@ export type NotifInput = {
 
 // Repeating events become ONE row per day that updates ("New leads today · 6"),
 // instead of a new bell line each time. Only for role-wide (admin) alerts.
-const GROUPS: Record<string, { kind: string; title: (n: number) => string }> = {
+const GROUPS: Record<string, { kind: string; title: (n: number) => string; action?: boolean }> = {
   "lead-new": { kind: "leads-today", title: (n) => `New leads today · ${n}` },
+  // Meta form leads waiting in the Sales Portal pool: the super admin must assign them.
+  "meta-lead": { kind: "meta-leads-today", title: (n) => `New Meta leads to assign · ${n}`, action: true },
   "shift-inactive-admin": { kind: "shift-alerts", title: (n) => `Shift alerts today · ${n}` },
   "shift-offline": { kind: "shift-alerts", title: (n) => `Shift alerts today · ${n}` },
   "shift-abandoned": { kind: "shift-alerts", title: (n) => `Shift alerts today · ${n}` },
@@ -79,7 +81,7 @@ export async function notifyOnce(list: NotifInput[]) {
         ...(old || { id: genId("notif_"), createdAt: now, type: n.type || "system", page: n.page, forRole: n.forRole, kind: g.kind, dateKey: day }),
         title: g.title(items.length),
         desc: items.slice(0, 3).map((i) => i.title).join(" · "),
-        items, count: items.length, read: false, updatedAt: now,
+        items, count: items.length, read: false, updatedAt: now, ...(g.action ? { action: true } : {}),
       };
       next = next.filter((r) => r !== old);
       const at = added.indexOf(old);
@@ -134,6 +136,24 @@ export function notifyOnCreate(col: string, row: any) {
           type: "lead", page: "leads", forUser: owner,
         });
       }
+      break;
+    }
+    case "bde_leads": {
+      // Sales Portal lead. Meta pool rows the super admin fetched by hand need no alert.
+      if (row.metaPool) {
+        if (row.metaVia === "fetch") break;
+        pushNotification({
+          title: s(row.clientName) || s(row.mobile) || "Meta lead",
+          desc: [s(row.campaign), s(row.mobile)].filter(Boolean).join(" · "),
+          type: "lead", page: "bde-desk", forRole: "super-admin", kind: "meta-lead",
+        });
+        break;
+      }
+      pushNotification({
+        title: `${s(row.clientName) || s(row.mobile) || "Lead"}${row.bdeName ? ` (${s(row.bdeName)})` : ""}`,
+        desc: [s(row.company), s(row.status)].filter(Boolean).join(" · "),
+        type: "lead", page: "bde-desk", forRole: "admin", kind: "lead-new",
+      });
       break;
     }
     case "customer_registrations": {
@@ -288,6 +308,17 @@ function notifyDailyTask(row: any, patch: any) {
 
 export function notifyOnUpdate(col: string, row: any, patch: any) {
   if (col === "daily_tasks") { notifyDailyTask(row, patch); return; }
+  // A Meta lead handed to a salesperson: tell them.
+  if (col === "bde_leads") {
+    if (patch?.metaPool === false && s(row.bdeName)) {
+      pushNotification({
+        title: `New Meta lead for you: ${s(row.clientName) || s(row.mobile) || "Lead"}`,
+        desc: [s(row.campaign), s(row.mobile), "follow up today"].filter(Boolean).join(" · "),
+        type: "lead", page: "bde-desk", forUser: s(row.bdeName), action: true,
+      });
+    }
+    return;
+  }
 
   const status = s(patch?.status) || s(patch?.approval);
   if (!status) return;
@@ -324,8 +355,7 @@ export function notifyOnUpdate(col: string, row: any, patch: any) {
 // Once a day each staff member gets ONE "Today's follow-ups" line for their own
 // leads. The admin-wide follow-up summary and yesterday's summary used to land
 // in the bell every day; they now live on the dashboard ("Today at a glance").
-const CLOSED = /won|lost|closed|converted|cancel/i;
-const isOpenLead = (l: any) => !CLOSED.test(`${s(l?.status)} ${s(l?.stage)}`);
+const SALES_DONE = ["Converted", "Not Interested"];
 const toDay = (v: any) => {
   const str = s(v);
   if (!str) return "";
@@ -348,10 +378,12 @@ export async function ensureFollowupDigest() {
   }
 
   const perOwner = new Map<string, { overdue: number; dueToday: number; noDate: number }>();
-  for (const l of (await readAllAsync<any>("crm_leads")).filter(isOpenLead)) {
-    const f = toDay(l.followUp);
-    const bucket = !f ? "noDate" : f < today ? "overdue" : f === today ? "dueToday" : "";
-    const owner = s(l.leadBy) || s(l.assignedTo) || s(l.employee);
+  // Sales Portal leads. A lead with no follow-up date is not counted as due there.
+  for (const l of await readAllAsync<any>("crm_bde_leads")) {
+    if (l.metaPool || SALES_DONE.includes(s(l.status))) continue;
+    const f = toDay(l.nextFollowUp);
+    const bucket = !f ? "" : f < today ? "overdue" : f === today ? "dueToday" : "";
+    const owner = s(l.bdeName);
     if (!bucket || !owner) continue;
     const rec = perOwner.get(owner) || { overdue: 0, dueToday: 0, noDate: 0 };
     rec[bucket as "overdue" | "dueToday" | "noDate"]++;
@@ -369,7 +401,7 @@ export async function ensureFollowupDigest() {
         c.dueToday ? `${c.dueToday} due today` : "",
         c.noDate ? `${c.noDate} without date` : "",
       ].filter(Boolean).join(" · "),
-      type: "lead", page: "leads", forUser: owner, action: true,
+      type: "lead", page: "bde-desk", forUser: owner, action: true,
       kind: "followup-user", dateKey: today,
     });
   }

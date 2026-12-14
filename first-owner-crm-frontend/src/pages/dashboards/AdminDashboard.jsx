@@ -29,7 +29,7 @@ const HIDDEN_COMMAND = new Set(['c-balance', 'c-netcash'])
 
 const ACTIONS = [
   { id: 'approval', label: 'Approvals',      page: 'approval',       icon: ShieldCheck, primary: true },
-  { id: 'leads',    label: 'Lead Master',    page: 'leads',          icon: UserPlus,    grad: 'from-fuchsia-500 to-pink-500' },
+  { id: 'leads',    label: 'Sales Portal',   page: 'bde-desk',          icon: UserPlus,    grad: 'from-fuchsia-500 to-pink-500' },
   { id: 'staff',    label: 'Staff & Team',   page: 'staff',          icon: Users,       grad: 'from-sky-500 to-blue-500' },
   { id: 'reports',  label: 'Reports',        page: 'reports',        icon: FileBarChart,grad: 'from-violet-500 to-purple-500' },
   { id: 'receive',  label: 'Receive Master', page: 'receive-master', icon: Wallet2,     grad: 'from-emerald-500 to-teal-500' },

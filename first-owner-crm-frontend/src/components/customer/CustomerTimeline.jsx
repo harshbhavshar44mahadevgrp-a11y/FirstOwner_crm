@@ -3,6 +3,7 @@ import {
   UserPlus, HandCoins, Star, TicketPercent, Route, History,
 } from 'lucide-react'
 import { useCrmCollection } from '../../lib/useCrmCollection'
+import { useSalesLeads } from '../../lib/salesLeads'
 import { formatINR } from '../../lib/format'
 
 /*
@@ -28,7 +29,7 @@ const fmtDate = (v) => {
 }
 
 export default function CustomerTimeline({ customer }) {
-  const { rows: leads } = useCrmCollection('leads')
+  const { rows: leads } = useSalesLeads()
   const { rows: receipts } = useCrmCollection('receipts')
   const { rows: creditNotes } = useCrmCollection('credit_notes')
   const { rows: feedback } = useCrmCollection('feedback')

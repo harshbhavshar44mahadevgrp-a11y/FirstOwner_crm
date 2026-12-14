@@ -7,6 +7,7 @@ import {
 import { useCrmUI } from '../context/CrmUI'
 import { useAuth } from '../context/Auth'
 import { useCrmCollection } from '../lib/useCrmCollection'
+import { useSalesLeads } from '../lib/salesLeads'
 import { searchAll } from '../lib/globalSearch'
 
 // Needs action: the server marks it (action: true). Older rows have no flag,
@@ -55,7 +56,7 @@ export default function Topbar({ onRefresh, refreshing, onNavigate, onPlayIntro,
   const blurTimer = useRef(null)
 
   // Global search ke saare datasets — ek baar mount pe load, phir memory me.
-  const { rows: leadRows } = useCrmCollection('leads')
+  const { rows: leadRows } = useSalesLeads()
   const { rows: customerRows } = useCrmCollection('customers')
   const { rows: registrationRows } = useCrmCollection('customer_registrations')
   const { rows: specialFormRows } = useCrmCollection('special_groups')
