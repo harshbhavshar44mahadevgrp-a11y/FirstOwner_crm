@@ -65,9 +65,13 @@ export const ROLE_ORDER = ['super-admin', 'admin', 'employee']
 export const isSalesRole = (subRole) =>
   ADMIN_TEAMS.BDM.some((r) => r.toLowerCase() === String(subRole || '').trim().toLowerCase())
 
+/* Meta Ads Center (nav id 'meta-ads') — the MetaAds staff work here. */
+export const isMetaAdsRole = (subRole) => String(subRole || '').trim().toLowerCase() === 'metaads'
+
 export function roleCanAccess(roleId, navId, subRole = '') {
   // Employee side: only the sales sub-roles (BDE / Sales Executive / Telecaller).
   if (navId === 'bde-desk' && roleId === 'employee') return isSalesRole(subRole)
+  if (navId === 'meta-ads' && roleId === 'employee') return isMetaAdsRole(subRole)
   const r = ROLES[roleId]
   if (!r) return false
   return r.nav === 'all' || r.nav.includes(navId)

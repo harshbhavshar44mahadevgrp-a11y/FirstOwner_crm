@@ -26,6 +26,7 @@ import { actorFromRequest, withCors, crmOptions, type Actor } from "@/lib/crmAut
 import { readFilter, sanitize, canRead, canCreate, canUpdate, canDelete } from "@/lib/crmPolicy";
 import { beforeCreate, beforeUpdate, afterUpdate, afterDelete, RuleError, sweepLeadImports } from "@/lib/crmRules";
 import { readAllAsync } from "@/lib/db";
+import { isMetaAdsPerson } from "@/lib/people";
 import { ensureDailyBackup } from "@/lib/backup";
 import { notifyOnCreate, notifyOnUpdate, ensureFollowupDigest } from "@/lib/notify";
 import { sweepShifts } from "@/lib/workShift";
@@ -42,24 +43,28 @@ async function resolve(ctx: { params: Promise<{ collection: string }> }): Promis
 }
 
 /** Caller, with their display name (needed to match name-keyed rows). */
-async function who(req: NextRequest): Promise<Actor | null> {
+async function who(req: NextRequest, col?: CrmCollection): Promise<Actor | null> {
   const a = await actorFromRequest(req);
   if (!a) return null;
   if (a.id && !a.name) {
     const u = (await readAllAsync<any>("crm_users")).find((x) => String(x.id) === a.id);
     if (u) { a.name = String(u.name || ""); a.username = String(u.username || a.username); }
   }
+  // MetaAds employees run the Meta Ads Center, so its data is theirs to use
+  // like an admin's (the Meta login token itself stays admin-only).
+  if (a.role === "employee" && col && META_COLS.has(col) && await isMetaAdsPerson(a)) return { ...a, role: "admin" };
   return a;
 }
+const META_COLS = new Set<CrmCollection>(["meta_campaigns", "meta_spend", "marketing_spend"]);
 
 const onError = (e: any) =>
   e instanceof RuleError ? bad(e.message, e.status) : bad(e?.message || "bad request", 400);
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ collection: string }> }) {
-  const actor = await who(req);
-  if (!actor) return withCors(req, bad("Please log in again.", 401));
   const col = await resolve(ctx);
   if (!col) return withCors(req, bad("unknown collection", 404));
+  const actor = await who(req, col);
+  if (!actor) return withCors(req, bad("Please log in again.", 401));
   const perm = canRead(actor, col);
   if (!perm.ok) return withCors(req, bad(perm.error, perm.status));
 
@@ -89,10 +94,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ collection:
 }
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ collection: string }> }) {
-  const actor = await who(req);
-  if (!actor) return withCors(req, bad("Please log in again.", 401));
   const col = await resolve(ctx);
   if (!col) return withCors(req, bad("unknown collection", 404));
+  const actor = await who(req, col);
+  if (!actor) return withCors(req, bad("Please log in again.", 401));
 
   try {
     const body = await req.json();
@@ -133,10 +138,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ collection
 }
 
 export async function PATCH(req: NextRequest, ctx: { params: Promise<{ collection: string }> }) {
-  const actor = await who(req);
-  if (!actor) return withCors(req, bad("Please log in again.", 401));
   const col = await resolve(ctx);
   if (!col) return withCors(req, bad("unknown collection", 404));
+  const actor = await who(req, col);
+  if (!actor) return withCors(req, bad("Please log in again.", 401));
 
   try {
     const body = await req.json();
@@ -160,10 +165,10 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ collectio
 }
 
 export async function DELETE(req: NextRequest, ctx: { params: Promise<{ collection: string }> }) {
-  const actor = await who(req);
-  if (!actor) return withCors(req, bad("Please log in again.", 401));
   const col = await resolve(ctx);
   if (!col) return withCors(req, bad("unknown collection", 404));
+  const actor = await who(req, col);
+  if (!actor) return withCors(req, bad("Please log in again.", 401));
 
   const id = req.nextUrl.searchParams.get("id") || "";
   if (!id) return withCors(req, bad("id required"));

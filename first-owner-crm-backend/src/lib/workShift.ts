@@ -21,7 +21,7 @@
 // day from a Vercel cron, so it needs no server of its own.
 // ─────────────────────────────────────────────────────────────────────────────
 import { readAllAsync, writeAllAsync, genId } from "./db";
-import { applyLateCut, baseSalaryOf, earlyCutFor, HALFDAY_AFTER, OFFICE_END, LATE_CUT_REASON, EARLY_CUT_REASON } from "./salaryCut";
+import { applyLateCut, baseSalaryOf, earlyCutFor, OFFICE_END, LATE_CUT_REASON, EARLY_CUT_REASON, shiftOf, shiftFrom, shiftLabel } from "./salaryCut";
 import { sendMail } from "./mail";
 import { withLock } from "./lock";
 import { notifyOnce, type NotifInput } from "./notify";
@@ -110,7 +110,7 @@ async function checkOut(u: any, date: string, outMin: number, early: boolean) {
   let earlyCut = 0;
   if (early) {
     try {
-      const amt = earlyCutFor(outMin, await baseSalaryOf(u.name, u.username), Number(row.salaryCut) || 0);
+      const amt = earlyCutFor(outMin, await baseSalaryOf(u.name, u.username), Number(row.salaryCut) || 0, await shiftOf({ id: u.id, name: u.name, username: u.username }));
       if (amt > 0) {
         const r = await applyLateCut({ name: u.name, username: u.username, minutes: outMin, date, amount: amt, reason: EARLY_CUT_REASON, via: "sales-portal" });
         earlyCut = r.applied ? r.amount : 0;
@@ -184,13 +184,14 @@ async function startShiftInner(u: any) {
   const sessions = await readAllAsync<any>(SESS);
   const existing = sessions.find((s) => String(s.userId) === String(u.id) && s.date === office.date);
   if (existing) return existing;
-  if (office.minutes >= OFFICE_END) throw new Error("Office hours are over (6:00 PM). Start your shift tomorrow.");
 
   // Who may start a day from the CRM (instead of the office kiosk):
   //   - sales roles (the Sales Portal is their tool, in the office or remote)
   //   - staff whose work mode is Work from home / Hybrid
   //   - anyone with an approved Work From Home request for today
   const card = await staffCardOf({ id: u.id, name: u.name, username: u.username });
+  const shift = shiftFrom(card);
+  if (office.minutes >= shift.end) throw new Error(`Your working hours are over (${shiftLabel(shift.end)}). Start your shift tomorrow.`);
   const mode = norm(card?.workMode || "Office");
   const sales = SALES.includes(norm(card?.role));
   const wfhToday = mode === "office" ? await approvedWfhOn({ id: u.id, name: u.name, username: u.username }, office.date) : null;
@@ -203,7 +204,7 @@ async function startShiftInner(u: any) {
   const att = await readAllAsync<any>(ATT);
   let row = att.find((r) => attOf(u)(r) && r.date === office.date);
   if (!row) {
-    const halfDay = office.minutes > HALFDAY_AFTER;
+    const halfDay = office.minutes > shift.lateAfter;
     let cut = 0;
     if (halfDay) {
       try {
@@ -298,8 +299,9 @@ export async function reopenShift(actor: any, id: string) {
   if (!s) throw new Error("Shift not found.");
   if (!s.endAt) return s;
   if (s.date !== office.date) throw new Error("Only today's shift can be restarted.");
-  if (office.minutes >= OFFICE_END) throw new Error("Office hours are over (6:00 PM).");
   const u = (await readAllAsync<any>(USERS)).find((x) => String(x.id) === String(s.userId)) || { id: s.userId, name: s.name };
+  const shift = await shiftOf({ id: String(u.id), name: u.name, username: u.username });
+  if (office.minutes >= shift.end) throw new Error(`Working hours are over (${shiftLabel(shift.end)}).`);
 
   const att = await readAllAsync<any>(ATT);
   const row = att.find((r) => attOf(u)(r) && r.date === s.date);
@@ -313,7 +315,7 @@ export async function reopenShift(actor: any, id: string) {
     if (keep.length !== cuts.length) await writeAllAsync(CUTS, keep, cuts);
   } else if (!row) {
     const at = officeNow(new Date(s.startAt));
-    const halfDay = at.minutes > HALFDAY_AFTER;
+    const halfDay = at.minutes > shift.lateAfter;
     let cut = 0;
     if (halfDay) {
       try {
@@ -361,9 +363,10 @@ async function pauseShiftInner(u: any) {
   if (!s) throw new Error("Start your shift first.");
   if (openPause(s)) return s;
   if ((s.pauses || []).length) throw new Error("You have already used today's 1-hour pause.");
-  if (office.minutes >= OFFICE_END) throw new Error("Office hours are over (6:00 PM).");
+  const { end } = await shiftOf({ id: String(u.id), name: u.name, username: u.username });
+  if (office.minutes >= end) throw new Error(`Working hours are over (${shiftLabel(end)}).`);
   const from = nowIso();
-  const until = new Date(Math.min(Date.now() + PAUSE_MIN * 60000, Date.parse(officeInstant(office.date, OFFICE_END)))).toISOString();
+  const until = new Date(Math.min(Date.now() + PAUSE_MIN * 60000, Date.parse(officeInstant(office.date, end)))).toISOString();
   const next = await patchSession(s.id, { pauses: [{ from, until }] });
   await notifyShift([{
     kind: "shift-pause", dateKey: `${s.date}:${u.id}`, forRole: "super-admin",
@@ -434,25 +437,28 @@ export async function sweepShifts(force = false) {
     if (s.endAt) continue;
     const u = userOf(s);
     const past = s.date < office.date;
+    // Each person's own end time (staff card), default 6:00 PM.
+    const end = shiftFrom(staff.find((c) => String(c.id) === String(u.id) || (u.username && norm(c.username) === norm(u.username)) || norm(c.name) === norm(u.name))).end;
+    const endLabel = shiftLabel(end);
 
-    // 1) 6:00 PM (or an old day left open) → close at 18:00, no cut.
-    if (past || office.minutes >= OFFICE_END) {
-      const at18 = officeInstant(s.date, OFFICE_END);
+    // 1) End time (or an old day left open) → close at the end time, no cut.
+    if (past || office.minutes >= end) {
+      const at18 = officeInstant(s.date, end);
       // Last time the CRM was open. Closed more than 30 min before 6 PM = left
       // early without ending the shift: checked out at that time, with the
       // usual early-checkout cut. Otherwise closed at 18:00 with no cut.
       const seenAt = Math.max(Date.parse(s.lastSeenAt || s.startAt) || 0, lastPauseEnd(s));
       const abandoned = Number.isFinite(seenAt) && seenAt < Date.parse(at18) - OFFLINE_ALERT_MIN * 60000;
       const endAt = abandoned ? new Date(seenAt).toISOString() : (Date.parse(s.startAt) < Date.parse(at18) ? at18 : (s.lastSeenAt || s.startAt));
-      const outMin = abandoned ? officeNow(new Date(seenAt)).minutes : OFFICE_END;
+      const outMin = abandoned ? officeNow(new Date(seenAt)).minutes : end;
       try { await checkOut(u, s.date, outMin, abandoned); } catch (e) { console.error("work: auto checkout fail", e); }
       const op = openPause(s);
       patches.set(s.id, { endAt, endedBy: abandoned ? "auto-abandoned" : "auto-18:00",
         ...(op ? { pauses: [...s.pauses.slice(0, -1), { ...op, to: new Date(Math.min(Date.parse(op.until), Date.parse(endAt))).toISOString(), endedBy: "auto" }] } : {}) });
-      notes.push({ kind: "shift-autoend", action: true, dateKey: `${s.date}:${s.userId}`, forUser: u.name, title: abandoned ? `Your shift was closed at ${officeNow(new Date(seenAt)).hm}` : "Your shift closed at 6:00 PM", desc: abandoned ? "The CRM was closed long before 6 PM, so you were checked out at the last time it was open. Please fill the wrap-up." : "Open the Sales Portal and fill today's wrap-up." });
+      notes.push({ kind: "shift-autoend", action: true, dateKey: `${s.date}:${s.userId}`, forUser: u.name, title: abandoned ? `Your shift was closed at ${officeNow(new Date(seenAt)).hm}` : `Your shift closed at ${endLabel}`, desc: abandoned ? "The CRM was closed long before your end time, so you were checked out at the last time it was open. Please fill the wrap-up." : "Open the Sales Portal and fill today's wrap-up." });
       if (abandoned) notes.push({ kind: "shift-abandoned", dateKey: `${s.date}:${s.userId}`, forRole: "admin", title: `${u.name} left without ending the shift`, desc: `CRM last open at ${officeNow(new Date(seenAt)).hm}; checked out then with the early check-out cut.` });
-      mails.push([await emailOf(u), "Your shift closed at 6:00 PM",
-        `Hi ${u.name},\n\nYour Sales Portal shift for ${s.date} was closed automatically at 6:00 PM and you were checked out.\n\nPlease open the Sales Portal and fill today's wrap-up (what you did, tomorrow's plan, blockers):\n${CRM_URL}\n\nFirst Owner CRM`]);
+      mails.push([await emailOf(u), `Your shift closed at ${endLabel}`,
+        `Hi ${u.name},\n\nYour Sales Portal shift for ${s.date} was closed automatically at ${endLabel} and you were checked out.\n\nPlease open the Sales Portal and fill today's wrap-up (what you did, tomorrow's plan, blockers):\n${CRM_URL}\n\nFirst Owner CRM`]);
       continue;
     }
     // Paused: no alerts until the hour is up; then the pause closes itself.

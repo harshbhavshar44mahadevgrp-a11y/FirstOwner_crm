@@ -6,10 +6,12 @@
    page turant khule.
    ============================================================ */
 import { AD_ACCOUNT, CONNECTED } from './metaAds'
+import { authHeaders } from '../lib/session'
 
 const BASE = import.meta.env.VITE_API_BASE || ''
 const KEY = import.meta.env.VITE_CRM_API_KEY || ''
-const headers = { 'Content-Type': 'application/json', 'x-crm-key': KEY }
+// Getter: the login session is read at call time (the server needs it since 8 Dec)
+const h = () => ({ 'Content-Type': 'application/json', 'x-crm-key': KEY, ...authHeaders() })
 const URL_ = `${BASE}/api/crm/meta`
 
 const ACC_KEY = 'first-owner-meta-account-v2'
@@ -69,13 +71,13 @@ async function handle(res) {
 
 // Saved account from the server (token never comes back — only `hasToken`).
 export async function fetchAccount() {
-  const d = await handle(await fetch(URL_, { headers, cache: 'no-store' }))
+  const d = await handle(await fetch(URL_, { headers: h(), cache: 'no-store' }))
   return { ...defaultAccount, ...d.account }
 }
 
 export async function saveAccountToServer(account) {
   const d = await handle(await fetch(URL_, {
-    method: 'POST', headers, body: JSON.stringify({ op: 'save', account }),
+    method: 'POST', headers: h(), body: JSON.stringify({ op: 'save', account }),
   }))
   return { ...defaultAccount, ...d.account }
 }
@@ -83,14 +85,14 @@ export async function saveAccountToServer(account) {
 // Live token check. Runs on the SERVER, so Meta's CORS block no longer applies.
 export async function verifyTokenOnServer(accessToken) {
   const d = await handle(await fetch(URL_, {
-    method: 'POST', headers, body: JSON.stringify({ op: 'verify', accessToken: accessToken || undefined }),
+    method: 'POST', headers: h(), body: JSON.stringify({ op: 'verify', accessToken: accessToken || undefined }),
   }))
   return { ...defaultAccount, ...d.account }
 }
 
 export async function disconnectOnServer() {
   const d = await handle(await fetch(URL_, {
-    method: 'POST', headers, body: JSON.stringify({ op: 'disconnect' }),
+    method: 'POST', headers: h(), body: JSON.stringify({ op: 'disconnect' }),
   }))
   return { ...defaultAccount, ...d.account }
 }
@@ -100,7 +102,7 @@ export async function disconnectOnServer() {
 // existing placeholder data instead of showing an empty screen.
 export async function fetchMetaResource(resource) {
   try {
-    const d = await handle(await fetch(`${URL_}?resource=${resource}`, { headers, cache: 'no-store' }))
+    const d = await handle(await fetch(`${URL_}?resource=${resource}`, { headers: h(), cache: 'no-store' }))
     if (!d.connected) { lastMetaError = d.error || 'Meta account not connected'; return null }
     lastMetaError = ''
     return d[resource] ?? d.stats ?? null
@@ -116,7 +118,7 @@ export const getMetaError = () => lastMetaError
 
 // Lead-form submissions for one campaign. Throws with Meta's own message.
 export async function fetchCampaignLeads(campaignId) {
-  const d = await handle(await fetch(`${URL_}?resource=leads&campaign=${encodeURIComponent(campaignId)}`, { headers, cache: 'no-store' }))
+  const d = await handle(await fetch(`${URL_}?resource=leads&campaign=${encodeURIComponent(campaignId)}`, { headers: h(), cache: 'no-store' }))
   return { leads: d.leads || [], note: d.note || '' }
 }
 

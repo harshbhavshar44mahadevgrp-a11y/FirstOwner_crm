@@ -107,6 +107,17 @@ export const hmFromISO = (iso) => {
 /* ── attendance rule ──────────────────────────────────────────────────────── */
 
 // 10:10 ke baad hai? (cutoff se strictly aage)
+/* Per-employee timing from the staff card (shiftStart / shiftEnd, set by the
+ * super admin). Late = after start + 10 min. No timing → 10:00 – 18:00. */
+export const LATE_GRACE_MIN = 10
+export function shiftOfCard(card) {
+  const s = hmToMin(card?.shiftStart), e = hmToMin(card?.shiftEnd)
+  if (s === null || e === null || e <= s) return { start: '10:00', end: '18:00', cutoff: ATTENDANCE_CUTOFF, custom: false }
+  const c = s + LATE_GRACE_MIN
+  const hm = (n) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`
+  return { start: hm(s), end: hm(e), cutoff: hm(c), custom: true }
+}
+
 export const isLateCheckIn = (hm, cutoff = ATTENDANCE_CUTOFF) => {
   const t = hmToMin(hm); const c = hmToMin(cutoff)
   return t !== null && c !== null && t > c

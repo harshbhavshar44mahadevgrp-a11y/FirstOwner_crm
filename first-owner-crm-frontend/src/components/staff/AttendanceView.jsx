@@ -27,7 +27,7 @@ import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
 import { useCrmCollection } from '../../lib/useCrmCollection'
 import { useAuth } from '../../context/Auth'
-import { ATTENDANCE_CUTOFF, timeLabel, todayISO, isLateCheckIn } from '../../lib/employeeRules'
+import { timeLabel, todayISO, isLateCheckIn, shiftOfCard } from '../../lib/employeeRules'
 
 const GRID = 'grid-cols-[1.4fr_0.9fr_0.8fr_0.8fr_0.8fr_0.8fr_1.1fr]'
 const GRID_RO = 'grid-cols-[1.4fr_0.9fr_0.8fr_0.8fr_0.8fr_0.8fr]'
@@ -140,7 +140,7 @@ export default function AttendanceView() {
       outTime: away ? '' : (v.outTime || ''),
       hours: away ? 0 : calcHours(v.inTime, v.outTime),
       status,
-      lateIn: !away && !!v.inTime && isLateCheckIn(v.inTime),
+      lateIn: !away && !!v.inTime && isLateCheckIn(v.inTime, shiftOfCard(staffRows.find((s) => String(s?.name || '').trim().toLowerCase() === v.emp.trim().toLowerCase())).cutoff),
       editedBy: currentUser?.name || currentUser?.username || 'Super Admin',
       editedAt: new Date().toISOString(),
     }
@@ -188,7 +188,7 @@ export default function AttendanceView() {
         <span className="flex items-center gap-1.5">
           {time(LogIn, r.inTime)}
           {r.lateIn && (
-            <span className="flex items-center gap-0.5 rounded-full bg-rose-500/12 px-1.5 py-0.5 text-[10px] font-bold text-rose-600" title={`After ${timeLabel(ATTENDANCE_CUTOFF)}`}>
+            <span className="flex items-center gap-0.5 rounded-full bg-rose-500/12 px-1.5 py-0.5 text-[10px] font-bold text-rose-600" title={r.shiftStart ? `Shift starts ${timeLabel(r.shiftStart)} · late after 10 min` : 'Late check-in'}>
               <AlarmClock size={10} /> LATE
             </span>
           )}

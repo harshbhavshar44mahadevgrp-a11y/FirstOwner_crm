@@ -14,6 +14,7 @@ import IncentiveView from '../components/staff/IncentiveView'
 import SalaryCutView from '../components/staff/SalaryCutView'
 import PayrollView from '../components/staff/PayrollView'
 import AttendanceView from '../components/staff/AttendanceView'
+import { isMetaAdsRole } from '../data/roles'
 
 const VIEWS = {
   employees:  EmployeeView,
@@ -28,12 +29,14 @@ const VIEWS = {
 }
 
 export default function Staff({ onNavigate }) {
-  const { filterTabs, roleId } = useAuth()
+  const { filterTabs, roleId, subRole } = useAuth()
   // Employee ke liye ye team section nahi, uska apna kaam hai
   const mine = roleId === 'employee'
+  // MetaAds staff give their daily update inside the Meta Ads Center.
+  const metaStaff = mine && isMetaAdsRole(subRole)
   // Employee ko sirf Daily Reporting / Daily Update / Attendance / Leave /
   // Advance dikhte hain — Employee List aur Incentive Report super-admin ke liye.
-  const tabs = useMemo(() => filterTabs('staff', STAFF_TABS), [filterTabs])
+  const tabs = useMemo(() => filterTabs('staff', STAFF_TABS).filter((t) => !(metaStaff && t.id === 'daily-update')), [filterTabs, metaStaff])
   const [tab, setTab] = useState(() => tabs[0]?.id || 'employees')
   const activeTab = tabs.some((t) => t.id === tab) ? tab : tabs[0]?.id
   const View = VIEWS[activeTab] || EmployeeView

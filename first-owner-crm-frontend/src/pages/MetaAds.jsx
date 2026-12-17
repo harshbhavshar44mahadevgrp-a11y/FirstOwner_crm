@@ -19,6 +19,9 @@ import {
   getMetaError,
 } from '../data/metaConfig'
 import { useCrmCollection } from '../lib/useCrmCollection'
+import { useAuth } from '../context/Auth'
+import DailyUpdateView from '../components/staff/DailyUpdateView'
+import { NotebookPen } from 'lucide-react'
 
 const TABS = [
   { id: 'overview',  label: 'Overview',       icon: LayoutDashboard },
@@ -32,6 +35,13 @@ const TABS = [
 
 export default function MetaAds() {
   const { toast } = useCrmUI()
+  const { roleId } = useAuth()
+  // MetaAds staff: no Settings (the Meta login token is admin-only); their
+  // daily update lives here instead of under My Work.
+  const metaStaff = roleId === 'employee'
+  const tabs = metaStaff
+    ? [...TABS.filter((t) => t.id !== 'settings'), { id: 'daily-update', label: 'Daily Update', icon: NotebookPen }]
+    : TABS
   const [tab, setTab] = useState('overview')
   const { rows: dbCampaigns, update: updateCampaign, add: addCampaign, remove: removeCampaign } = useCrmCollection('meta_campaigns', CAMPAIGNS)
   const { rows: dbTransactions, add: addTransaction } = useCrmCollection('meta_spend', TRANSACTIONS)
@@ -168,7 +178,7 @@ export default function MetaAds() {
       {/* Not-connected banner */}
       {!account.connected && (
         <motion.button
-          initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} whileHover={{ y: -2 }} onClick={() => setTab('settings')}
+          initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} whileHover={{ y: -2 }} onClick={() => (metaStaff ? toast('Ask your admin to connect the Meta account in Settings', 'info') : setTab('settings'))}
           className="glass-strong glass-sheen depth-1 flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/50 bg-amber-50/40 px-5 py-3.5 text-left"
         >
           <div className="flex items-center gap-3">
@@ -207,7 +217,7 @@ export default function MetaAds() {
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2.5">
-        {TABS.map((t) => {
+        {tabs.map((t) => {
           const Icon = t.icon
           const active = tab === t.id
           const badge = t.id === 'campaigns' ? campaigns.length : null
@@ -236,7 +246,9 @@ export default function MetaAds() {
           <SocialPages connected={connected} posts={posts} setPosts={setPosts} onBoost={boostToCampaign} onManage={() => setTab('settings')} />
         ) : tab === 'wallet' ? (
           <Wallet account={account} setAccount={setAccount} transactions={transactions} addTransaction={addTransaction} />
-        ) : (
+        ) : tab === 'daily-update' ? (
+          <DailyUpdateView />
+        ) : metaStaff ? null : (
           <Settings account={account} setAccount={setAccount} connected={connected} setConnected={setConnected} />
         )}
       </motion.div>

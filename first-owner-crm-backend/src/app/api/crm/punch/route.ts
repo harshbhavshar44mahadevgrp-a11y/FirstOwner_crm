@@ -8,9 +8,10 @@
  * Employee apna naam chun ke Check-In / Check-Out karta hai.
  * Kab → SERVER ka office time (laptop ka clock badal ke koi bach nahi sakta).
  *
- * Rule (office 10:00 AM – 6:00 PM):
- *   10:10 ke baad check-in      → Half Day, aadhe din ki salary cut
- *   6:00 PM se pehle check-out  → jitne minute pehle gaya utne ki salary cut
+ * Rule — each employee's own timing (staff card shiftStart / shiftEnd,
+ * default 10:00 AM – 6:00 PM):
+ *   after start + 10 min        → Half Day, half a day's salary cut
+ *   check-out before their end  → cut per minute left early
  *
  * POST { op: "login", username, password }      → { token }
  * GET  ?userId=&month=YYYY-MM  (x-portal-token)  → employees + us bande ka hisaab
@@ -23,7 +24,7 @@ import { withCors, crmOptions } from "@/lib/crmAuth";
 import { withLock } from "@/lib/lock";
 import {
   applyLateCut, baseSalaryOf, earlyCutFor,
-  LATE_CUT_REASON, EARLY_CUT_REASON, HALFDAY_AFTER,
+  LATE_CUT_REASON, EARLY_CUT_REASON, shiftOf, shiftLabel, minToHm,
 } from "@/lib/salaryCut";
 
 const ATTENDANCE = "crm_attendance";
@@ -85,9 +86,10 @@ export async function GET(req: NextRequest) {
   const cuts = (await readAllAsync<any>("crm_salary_cuts")).filter((c) => norm(c.emp) === norm(u.name)
     && String(c.date).startsWith(month) && [LATE_CUT_REASON, EARLY_CUT_REASON].includes(c.reason));
   const base = await baseSalaryOf(u.name, u.username);
+  const sh = await shiftOf({ id: String(u.id), name: u.name, username: u.username });
   return withCors(req, NextResponse.json({
     ok: true, employees, today: officeNow().date,
-    person: { id: String(u.id), name: u.name, base },
+    person: { id: String(u.id), name: u.name, base, shift: { start: minToHm(sh.start), end: minToHm(sh.end), lateAfter: minToHm(sh.lateAfter) } },
     rows: rows.map(({ inFace, outFace, ...r }: any) => r),
     cuts: cuts.map((c) => ({ date: c.date, amount: c.amount, reason: c.reason })),
   }));
@@ -116,11 +118,12 @@ async function punch(req: NextRequest, op: string, user: any) {
   const nowIso = new Date().toISOString();
   const rows = await readAllAsync<any>(ATTENDANCE);
   const todayRow = rows.find((r) => isOf(user)(r) && r.date === office.date);
+  const shift = await shiftOf({ id: String(user.id), name: user.name, username: user.username });
 
   if (op === "in") {
     if (todayRow) return withCors(req, bad(`Already checked in today at ${todayRow.inTime}.`));
-    if (office.minutes >= 18 * 60) return withCors(req, bad("Office hours are over (6:00 PM). Check in tomorrow."));
-    const halfDay = office.minutes > HALFDAY_AFTER;
+    if (office.minutes >= shift.end) return withCors(req, bad(`Your working hours are over (${shiftLabel(shift.end)}). Check in tomorrow.`));
+    const halfDay = office.minutes > shift.lateAfter;
     let cutAmt = 0;
     if (halfDay) {
       try {
@@ -136,6 +139,7 @@ async function punch(req: NextRequest, op: string, user: any) {
       lateIn: halfDay, autoHalfDay: halfDay,
       salaryCut: cutAmt, cutReason: cutAmt ? LATE_CUT_REASON : "",
       earlyCut: 0, via: "portal",
+      shiftStart: minToHm(shift.start), shiftEnd: minToHm(shift.end),
       markedAt: nowIso, createdAt: nowIso, updatedAt: nowIso,
     };
     await writeAllAsync(ATTENDANCE, [row, ...rows]);
@@ -150,7 +154,7 @@ async function punch(req: NextRequest, op: string, user: any) {
     let earlyCut = 0;
     try {
       const base = await baseSalaryOf(user.name, user.username);
-      const amt = earlyCutFor(office.minutes, base, Number(todayRow.salaryCut) || 0);
+      const amt = earlyCutFor(office.minutes, base, Number(todayRow.salaryCut) || 0, shift);
       if (amt > 0) {
         const r = await applyLateCut({
           name: user.name, username: user.username, minutes: office.minutes,

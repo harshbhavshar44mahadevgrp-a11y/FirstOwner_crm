@@ -54,6 +54,8 @@ export default function AttendancePortal({ onExit }) {
   const cutOn = (d, reason) => cuts.filter((c) => c.date === d && c.reason === reason).reduce((s, c) => s + (Number(c.amount) || 0), 0)
   const myToday = rows.find((r) => r.date === today)
   const base = data?.person?.base || 0
+  // The selected person's own timing (super admin sets it on the staff card).
+  const sh = data?.person?.shift || { start: '10:00', end: '18:00', lateAfter: '10:10' }
   const totalCut = cuts.reduce((s, c) => s + (Number(c.amount) || 0), 0)
 
   const punch = async (op) => {
@@ -63,11 +65,11 @@ export default function AttendancePortal({ onExit }) {
       const who = data?.person?.name || ''
       if (op === 'in') {
         setMsg(r.status === 'Half Day'
-          ? { text: `${who} — Check-In ${timeLabel(r.inTime)}. After 10:10 AM, so Half Day · ${inr(r.salaryCut)} cut.`, tone: 'bad' }
+          ? { text: `${who} — Check-In ${timeLabel(r.inTime)}. After ${timeLabel(sh.lateAfter)}, so Half Day · ${inr(r.salaryCut)} cut.`, tone: 'bad' }
           : { text: `${who} — Check-In ${timeLabel(r.inTime)} · Full Day ✓`, tone: 'good' })
       } else {
         setMsg(r.earlyCut > 0
-          ? { text: `${who} — Check-Out ${timeLabel(r.outTime)}. Before 6 PM · ${inr(r.earlyCut)} cut (${r.hours} hrs).`, tone: 'bad' }
+          ? { text: `${who} — Check-Out ${timeLabel(r.outTime)}. Before ${timeLabel(sh.end)} · ${inr(r.earlyCut)} cut (${r.hours} hrs).`, tone: 'bad' }
           : { text: `${who} — Check-Out ${timeLabel(r.outTime)} · ${r.hours} ghante ✓`, tone: 'good' })
       }
       await load()
@@ -98,7 +100,9 @@ export default function AttendancePortal({ onExit }) {
           <div className="min-w-0 flex-1">
             <h1 className="text-[18px] font-extrabold text-slate-800">Attendance Portal</h1>
             <p className="text-[12px] font-medium text-slate-500">
-              Office 10:00 AM – 6:00 PM · After 10:10 AM = Half Day · leaving before 6 PM is cut per minute
+              {data?.person
+                ? `${data.person.name}: ${timeLabel(sh.start)} – ${timeLabel(sh.end)} · After ${timeLabel(sh.lateAfter)} = Half Day · leaving before ${timeLabel(sh.end)} is cut per minute`
+                : 'Each person has their own timing · 10 minutes late = Half Day · leaving early is cut per minute'}
             </p>
           </div>
           <button onClick={exit} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[12.5px] font-bold text-rose-600 ring-1 ring-rose-300 hover:bg-rose-50">

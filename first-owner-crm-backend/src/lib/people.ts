@@ -147,3 +147,8 @@ export async function staffCardOf(p: Person): Promise<any | null> {
 export function officeDate(at = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: process.env.CRM_TIMEZONE || "Asia/Kolkata" }).format(at);
 }
+
+/** Staff card sub-role is "MetaAds" — they work in the Meta Ads Center. */
+export async function isMetaAdsPerson(p: Person): Promise<boolean> {
+  return norm((await staffCardOf(p))?.role) === "metaads";
+}

@@ -96,8 +96,25 @@ export async function beforeCreate(a: Actor, col: CrmCollection, data: any): Pro
   }
   if (col === "targets") d.amount = money(d.amount, "Target", true);
   if (col === "staff" && d.salary !== undefined && d.salary !== "") d.salary = money(d.salary, "Salary", true);
+  if (col === "staff") shiftRule(a, {}, d);
   if (col === "daily_tasks") return { data: applyDailyTaskRules(undefined, d) };
   return { data: d };
+}
+
+/* Working hours on the staff card (shiftStart / shiftEnd). Only the super
+ * admin sets them; both blank = office default 10:00 – 18:00. */
+function shiftRule(a: Actor, existing: any, d: any) {
+  if (d.shiftStart === undefined && d.shiftEnd === undefined) return;
+  const start = String(d.shiftStart ?? existing?.shiftStart ?? "").trim();
+  const end = String(d.shiftEnd ?? existing?.shiftEnd ?? "").trim();
+  const changed = start !== String(existing?.shiftStart ?? "").trim() || end !== String(existing?.shiftEnd ?? "").trim();
+  if (!changed) return;
+  if (a.role !== "super-admin") fail("Only the super admin can set working hours.");
+  if (!start && !end) { d.shiftStart = ""; d.shiftEnd = ""; return; }
+  const s = hmToMin(start), e = hmToMin(end);
+  if (s === null || e === null) fail("Working hours need both a start and an end time (HH:MM).");
+  if ((e as number) <= (s as number)) fail("The end time must be after the start time.");
+  d.shiftStart = start; d.shiftEnd = end;
 }
 
 /* ── update ──────────────────────────────────────────────────────────────── */
@@ -111,6 +128,7 @@ export async function beforeUpdate(a: Actor, col: CrmCollection, existing: any, 
   if (col === "salary_cuts" && p.amount !== undefined) p.amount = money(p.amount, "Cut amount");
   if (col === "targets" && p.amount !== undefined) p.amount = money(p.amount, "Target", true);
   if (col === "staff" && p.salary !== undefined && p.salary !== "") p.salary = money(p.salary, "Salary", true);
+  if (col === "staff") shiftRule(a, existing, p);
 
   if (col === "staff_advances") {
     if (p.amount !== undefined) p.amount = money(p.amount, "Advance amount");

@@ -22,7 +22,7 @@
 // jaate the aur ek ka cut doosre pe lag jaata tha.
 // ─────────────────────────────────────────────────────────────────────────────
 import { readAllAsync, writeAllAsync, genId } from "./db";
-import { approvedLeaveOn, findUser } from "./people";
+import { approvedLeaveOn, findUser, staffCardOf, type Person } from "./people";
 
 const CUTS = "crm_salary_cuts";
 const USERS = "crm_users";
@@ -53,13 +53,40 @@ export const HALFDAY_AFTER = 10 * 60 + 10;  // 10:10 ke baad check-in → Half D
 export const OFFICE_END = 18 * 60;          // 6:00 PM
 export const EARLY_CUT_REASON = "For Early Check-Out";
 
+/* Per-employee timing, set by the super admin on the staff card as
+ * shiftStart / shiftEnd ("HH:MM"). Late = after start + LATE_GRACE minutes.
+ * No timing on the card → the office default 10:00 – 18:00. */
+export const LATE_GRACE = 10;
+export type Shift = { start: number; end: number; lateAfter: number };
+export const DEFAULT_SHIFT: Shift = { start: OFFICE_START, end: OFFICE_END, lateAfter: HALFDAY_AFTER };
+export const hmToMin = (v: unknown): number | null => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(v ?? "").trim());
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return null;
+  return Number(m[1]) * 60 + Number(m[2]);
+};
+export const minToHm = (n: number) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+export function shiftFrom(card: any): Shift {
+  const start = hmToMin(card?.shiftStart);
+  const end = hmToMin(card?.shiftEnd);
+  if (start === null || end === null || end <= start) return DEFAULT_SHIFT;
+  return { start, end, lateAfter: start + LATE_GRACE };
+}
+export async function shiftOf(p: Person): Promise<Shift> {
+  try { return shiftFrom(await staffCardOf(p)); } catch { return DEFAULT_SHIFT; }
+}
+/** 660 → "11:00 AM", for messages. */
+export const shiftLabel = (n: number) => {
+  const h = Math.floor(n / 60), m = n % 60;
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
+
 /**
  * Late aane par kitna katega.
  *   minutes  — office time, aadhi raat se minute (10:15 → 615)
  *   10:10 tak theek, uske baad Half Day = (salary / 30) / 2
  */
-export function lateCutFor(minutes: number, baseSalary: number): { amount: number; halfDay: boolean } {
-  if (minutes <= HALFDAY_AFTER) return { amount: 0, halfDay: false };
+export function lateCutFor(minutes: number, baseSalary: number, shift: Shift = DEFAULT_SHIFT): { amount: number; halfDay: boolean } {
+  if (minutes <= shift.lateAfter) return { amount: 0, halfDay: false };
   const daily = (Number(baseSalary) || DEFAULT_SALARY) / 30;
   return { amount: Math.round(daily / 2), halfDay: true };
 }
@@ -68,11 +95,11 @@ export function lateCutFor(minutes: number, baseSalary: number): { amount: numbe
  * 6 PM se pehle check-out → jitne minute pehle gaya utne ki salary cut.
  * Ek minute = (salary / 30) / 480. Us din ka kul cut ek din ki salary se zyada nahi.
  */
-export function earlyCutFor(outMinutes: number, baseSalary: number, alreadyToday = 0): number {
-  if (outMinutes >= OFFICE_END) return 0;
+export function earlyCutFor(outMinutes: number, baseSalary: number, alreadyToday = 0, shift: Shift = DEFAULT_SHIFT): number {
+  if (outMinutes >= shift.end) return 0;
   const daily = (Number(baseSalary) || DEFAULT_SALARY) / 30;
-  const short = OFFICE_END - Math.max(outMinutes, OFFICE_START);
-  const amount = Math.round((daily * short) / (OFFICE_END - OFFICE_START));
+  const short = shift.end - Math.max(outMinutes, shift.start);
+  const amount = Math.round((daily * short) / (shift.end - shift.start));
   return Math.max(0, Math.min(amount, Math.round(daily) - alreadyToday));
 }
 
@@ -116,7 +143,7 @@ export async function applyLateCut(opts: {
   const userId = user ? String(user.id) : "";
 
   const baseSalary = await baseSalaryOf(name, username);
-  const amount = opts.amount ?? lateCutFor(minutes, baseSalary).amount;
+  const amount = opts.amount ?? lateCutFor(minutes, baseSalary, await shiftOf({ id: userId, name, username })).amount;
 
   const cuts = await readAllAsync<any>(CUTS);
   // Sirf ISI MAHINE ke cut jodte hain. Pehle saare mahine jud jaate the,

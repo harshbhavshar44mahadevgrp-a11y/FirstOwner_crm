@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { readAllAsync, writeAllAsync } from "@/lib/db";
 import { actorFromRequest, withCors, crmOptions } from "@/lib/crmAuth";
+import { isMetaAdsPerson } from "@/lib/people";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -141,7 +142,11 @@ export async function OPTIONS(req: NextRequest) {
 
 /* ── GET: saved account, or live Graph data via ?resource= ───────────────── */
 export async function GET(req: NextRequest) {
-  if (!((a) => a && (a.role === "admin" || a.role === "super-admin"))(await actorFromRequest(req))) return withCors(req, bad("Admins only.", 403));
+  // Reading (account view + live Meta data) is also open to MetaAds employees;
+  // saving / verifying the token (POST) stays admin-only.
+  const a = await actorFromRequest(req);
+  const ok = !!a && (a.role === "admin" || a.role === "super-admin" || await isMetaAdsPerson({ id: a.id, username: a.username }));
+  if (!ok) return withCors(req, bad("Admins only.", 403));
 
   const acc = await loadAsync();
   const resource = req.nextUrl.searchParams.get("resource");

@@ -17,7 +17,7 @@ import TeamProfile from './pages/TeamProfile'
 import Customer from './pages/Customer'
 import Staff from './pages/Staff'
 import SalesPortal from './pages/SalesPortal'
-import { isSalesRole } from './data/roles'
+import { isSalesRole, isMetaAdsRole } from './data/roles'
 import InvoiceMaster from './pages/InvoiceMaster'
 import Reports from './pages/Reports'
 import MetaAds from './pages/MetaAds'
@@ -108,6 +108,9 @@ export default function App() {
     (currentUser?.role === 'employee' && isSalesRole(subRole)) ||
     (currentUser?.role === 'admin' && String(subRole).toUpperCase() === 'BDM')
   useEffect(() => { if (portalUser) setActive('bde-desk') }, [portalUser])
+  // MetaAds staff land straight in the Meta Ads Center.
+  const metaUser = currentUser?.role === 'employee' && isMetaAdsRole(subRole)
+  useEffect(() => { if (metaUser) setActive('meta-ads') }, [metaUser])
   const [audience, setAudience] = useState('All Team')
   const [period, setPeriod] = useState('Overall')
   const [refreshing, setRefreshing] = useState(false)

@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { motion } from 'motion/react'
-import { Users, UserCheck, Wallet, Percent, Eye, Pencil, IdCard, KeyRound, ArrowLeftRight, UserMinus, UserX, User, Phone, Mail, StickyNote, Filter, Scissors } from 'lucide-react'
+import { Users, UserCheck, Wallet, Percent, Eye, Pencil, IdCard, KeyRound, ArrowLeftRight, UserMinus, UserX, User, Phone, Mail, StickyNote, Filter, Scissors, Clock } from 'lucide-react'
 import StatCards from './StatCards'
 import StaffTable from './StaffTable'
 import DetailModal from './DetailModal'
@@ -16,7 +16,7 @@ import { useFollowUpPending } from '../../lib/useFollowUpPending'
 import { takeOnce, FOLLOWUP_ALERT } from '../../lib/oncePerLogin'
 import { useAuth } from '../../context/Auth'
 import { formatINR } from '../../lib/format'
-import { WORK_MODES } from '../../lib/employeeRules'
+import { WORK_MODES, shiftOfCard, timeLabel } from '../../lib/employeeRules'
 import { samePerson, rowMonth, currentMonth, monthLabel } from '../../lib/payroll'
 import { exportCSV } from '../../lib/exportCSV'
 import { useCrmUI } from '../../context/CrmUI'
@@ -26,7 +26,18 @@ const GRID = 'grid-cols-[1.5fr_1fr_1fr_1.8fr_1fr_0.75fr_1fr_0.65fr]'
 const SUB_ROLE_OPTIONS = ['Telecaller', 'HR', 'Sales Executive', 'MetaAds', 'BDE', 'Developer']
 const STATUS_OPTIONS = ['Active', 'Inactive']
 
-const getEmpFields = (values = {}) => {
+/* Working-hours dropdown: AM / PM labels, every 15 min from 6:00 AM to
+ * 11:45 PM. The saved value stays "HH:MM" (24 h) — that's what the server reads. */
+const TIME_OPTIONS = (blankLabel) => [
+  { value: '', label: blankLabel },
+  ...Array.from({ length: (24 - 6) * 4 }, (_, i) => {
+    const n = 6 * 60 + i * 15
+    const value = `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`
+    return { value, label: timeLabel(value) }
+  }),
+]
+
+const getEmpFields = (values = {}, canSetHours = false) => {
   const mainRole = values.mainRole || (values.role === 'Admin' ? 'Admin' : 'Employee')
   return [
     { key: 'name', label: 'Full Name', icon: User },
@@ -41,6 +52,12 @@ const getEmpFields = (values = {}) => {
     { key: 'mobile', label: 'Mobile', type: 'tel', icon: Phone },
     { key: 'email', label: 'Email', type: 'email', icon: Mail, full: true },
     { key: 'salary', label: 'Base Salary (₹)', type: 'number', icon: Wallet },
+    // Working hours — super admin only. Late after start + 10 min; leaving
+    // before the end time is an early check-out. Blank = 10:00 – 18:00.
+    ...(canSetHours ? [
+      { key: 'shiftStart', label: 'Working hours — start (late after +10 min)', type: 'select', options: TIME_OPTIONS('Not set (10:00 AM)'), icon: Clock },
+      { key: 'shiftEnd', label: 'Working hours — end', type: 'select', options: TIME_OPTIONS('Not set (6:00 PM)'), icon: Clock },
+    ] : []),
     { key: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS },
     { key: 'username', label: 'Login Username (lower-case, no spaces)', icon: IdCard },
     { key: 'password', label: 'Login Password (at least 8 characters)', type: 'password', icon: KeyRound },
@@ -59,7 +76,7 @@ const EXPORT_COLS = [
 
 export default function EmployeeView({ onNavigate }) {
   const { toast, confirm, setExporter } = useCrmUI()
-  const { currentUser, users, updateUser, deleteUser, addUser, inMyTeam } = useAuth()
+  const { currentUser, users, updateUser, deleteUser, addUser, inMyTeam, roleId } = useAuth()
   // Server-backed: staff records shared across every CRM user.
   const { rows: data, loading: dataLoading, error: dataError, add, update, remove, reload } =
     useCrmCollection('staff', seedEmployees)
@@ -224,6 +241,7 @@ export default function EmployeeView({ onNavigate }) {
         { label: 'Net Payable Salary', value: `₹${formatINR(net)}` },
         ...(reason ? [{ label: 'Deduction Reason', value: reason }] : []),
       ] : []),
+      { label: 'Working Hours', value: (() => { const s = shiftOfCard(r); return `${timeLabel(s.start)} – ${timeLabel(s.end)} · late after ${timeLabel(s.cutoff)}${s.custom ? '' : ' (default)'}` })() },
       { label: 'Status', value: r.status },
       { label: 'Approval', value: r.approval },
       ...(r.branch ? [{ label: 'Branch', value: r.branch }] : []),
@@ -537,7 +555,7 @@ export default function EmployeeView({ onNavigate }) {
         open={addOpen}
         title="Add New Employee"
         subtitle="Create a fresh employee record"
-        fields={getEmpFields}
+        fields={(v) => getEmpFields(v, roleId === 'super-admin')}
         initial={{ mainRole: 'Employee', subRole: 'Sales Executive', status: 'Active', targetMult: 10, incentivePct: 5 }}
         saveLabel="Add Employee"
         onSave={handleAdd}
@@ -548,7 +566,7 @@ export default function EmployeeView({ onNavigate }) {
         open={!!editRow}
         title={`Edit Employee — ${editRow?.name || ''}`}
         subtitle="Update employee details"
-        fields={getEmpFields}
+        fields={(v) => getEmpFields(v, roleId === 'super-admin')}
         initial={editRow ? { ...editRow, mainRole: editRow.role === 'Admin' ? 'Admin' : 'Employee', subRole: SUB_ROLE_OPTIONS.includes(editRow.role) ? editRow.role : 'Sales Executive' } : {}}
         saveLabel="Save Changes"
         onSave={handleEdit}
