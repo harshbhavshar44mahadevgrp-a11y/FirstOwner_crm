@@ -18,6 +18,7 @@ const COLLECTIONS = [
   'bde_leads', 'customers', 'staff',
   'receipts', 'approvals', 'staff_reports', 'attendance', 'incentives',
   'staff_leaves', 'staff_advances',
+  'targets', 'daily_tasks', 'daily_updates',
 ]
 
 /* ---------- helpers ---------- */
@@ -240,6 +241,121 @@ function computeEmployee(data, who, R, today) {
   }
 }
 
+/* ---------- SALES (BDE) — numbers come from the Sales Portal, not typed reports ---------- */
+const SALES_DONE = ['Converted', 'Not Interested']
+const LANES = [
+  { label: 'New contact', statuses: ['Connection Sent', 'Message Sent'], accent: 'indigo' },
+  { label: 'Talking', statuses: ['Active Conversation', 'Interested', 'Follow-up'], accent: 'sky' },
+  { label: 'Meeting fixed', statuses: ['Meeting Fixed'], accent: 'cyan' },
+  { label: 'Converted', statuses: ['Converted'], accent: 'emerald' },
+  { label: 'Rejected / no response', statuses: ['No Response', 'Not Interested'], accent: 'rose' },
+]
+const TASK_DONE = ['Submitted', 'Approved']
+
+/* Today's assigned tasks (plus older ones still open) and today's daily updates. */
+function myDay(data, user, who, today, slots) {
+  const tasks = data.daily_tasks.filter((x) => (String(x.assignedToId) === String(user?.id) || isMine(x, who, ['assignedTo']))
+    && (toISO(x.date) === today || (toISO(x.date) < today && !TASK_DONE.includes(x.status))))
+  const tasksDone = tasks.filter((x) => TASK_DONE.includes(x.status)).length
+  const updates = data.daily_updates.filter((u) => toISO(u.date) === today && (String(u.empId) === String(user?.id) || isMine(u, who, ['emp'])))
+  const updatesLeft = Math.max(0, slots - updates.length)
+  return { tasks, tasksDone, updatesLeft }
+}
+
+function computeSales(data, user, who, R, today) {
+  const leads = data.bde_leads.filter((r) => !r.metaPool && (String(r.bdeId) === String(user?.id) || isMine(r, who, ['bdeName'])))
+  const open = leads.filter((r) => !SALES_DONE.includes(r.status))
+  const addedOn = (r) => toISO(r.createdAt)
+  const touchedToday = leads.filter((r) => toISO(r.lastUpdateAt) === today || addedOn(r) === today).length
+  const newToday = leads.filter((r) => addedOn(r) === today).length
+  const overdue = open.filter((r) => r.nextFollowUp && r.nextFollowUp < today)
+  const dueToday = open.filter((r) => r.nextFollowUp === today)
+  const meetingsToday = open.filter((r) => String(r.meetingAt || '').slice(0, 10) === today)
+  const monthAdded = leads.filter((r) => inRange(addedOn(r), R.from, R.to))
+  const won = leads.filter((r) => r.status === 'Converted' && inRange(toISO(r.convertedAt), R.from, R.to))
+  const wonValue = sum(won, 'dealValue')
+  const reachedMeeting = monthAdded.filter((r) => ['Meeting Fixed', 'Converted'].includes(r.status)).length
+
+  // Monthly ₹ target set by the super admin (Sales Portal → Targets)
+  const tg = data.targets.find((x) => x.kind === 'sales-month' && String(x.userId) === String(user?.id) && x.month === R.key)
+  const target = num(tg?.amount)
+  const inc = data.incentives.find((i) => isMine(i, who, ['emp', 'employee', 'name']) && String(i.month || '').slice(0, 7) === R.key)
+  const { tasks, tasksDone, updatesLeft } = myDay(data, user, who, today, 1) // evening update comes from the wrap-up
+
+  const toMeeting = ratio(reachedMeeting, monthAdded.length)
+  const winRate = ratio(won.length, monthAdded.length)
+  const meetToWin = ratio(won.length, won.length + open.filter((r) => r.status === 'Meeting Fixed').length)
+
+  return {
+    kpis: [
+      { id: 's-new', label: 'Leads Added Today', value: newToday, icon: 'lead', accent: 'fuchsia', sub: `${monthAdded.length} this month` },
+      { id: 's-follow', label: 'Follow-ups Due', value: overdue.length + dueToday.length, icon: 'call', accent: 'amber', sub: overdue.length ? `${overdue.length} overdue` : 'All on time' },
+      { id: 's-meet', label: 'Meetings Today', value: meetingsToday.length, icon: 'time', accent: 'cyan', sub: 'Sales Portal' },
+      { id: 's-won', label: 'Converted This Month', value: won.length, icon: 'target', accent: 'emerald', sub: wonValue ? `₹${wonValue.toLocaleString('en-IN')}` : 'No conversions yet' },
+    ],
+    performance: {
+      title: 'Sales Portal performance', cta: 'Open Sales Portal', page: 'bde-desk',
+      subtitleText: `${leads.length} leads on your board · ${open.length} open`,
+      submitted: true,
+      stats: [
+        { label: 'Leads worked today', value: touchedToday },
+        { label: 'New today', value: newToday },
+        { label: 'Meetings Today', value: meetingsToday.length },
+        { label: 'Won this month', value: won.length },
+      ],
+      ratios: [
+        { id: 'to-meeting', label: 'Lead → Meeting', value: toMeeting, ...rating(toMeeting, 10, 25) },
+        { id: 'meet-win', label: 'Meeting → Converted', value: meetToWin, ...rating(meetToWin, 20, 40) },
+        { id: 'win', label: 'Lead → Converted', value: winRate, ...rating(winRate, 3, 8) },
+      ],
+      breakdown: LANES.map((l) => ({ label: l.label, value: leads.filter((r) => l.statuses.includes(r.status || 'Interested')).length, accent: l.accent, unit: 'leads' })),
+      target: target ? `Monthly target ₹${target.toLocaleString('en-IN')} · achieved ₹${wonValue.toLocaleString('en-IN')} from converted leads (this month's rates use leads added this month)`
+        : "No monthly target set yet. The super admin sets it in Sales Portal → Targets.",
+    },
+    incentive: {
+      target, achieved: wonValue,
+      pct: target > 0 ? Math.min(100, Math.round((wonValue / target) * 100)) : 0,
+      earned: num(inc?.incentive || inc?.earned),
+      status: inc?.status || (target && wonValue >= target ? 'Eligible' : 'Not Eligible'),
+    },
+    myPending: [
+      { work: 'Overdue follow-ups', count: overdue.length, amount: 0, page: 'bde-desk' },
+      { work: 'Follow-ups due today', count: dueToday.length, amount: 0, page: 'bde-desk' },
+      { work: 'Meetings today', count: meetingsToday.length, amount: 0, page: 'bde-desk' },
+      { work: 'Tasks still to submit', count: tasks.length - tasksDone, amount: 0, page: 'daily-tasks' },
+      { work: 'Afternoon update still due', count: updatesLeft, amount: 0, page: 'staff' },
+    ],
+  }
+}
+
+/* ---------- STAFF (developers and others) — tasks, updates, attendance ---------- */
+function computeStaff(data, user, who, R, today) {
+  const att = data.attendance.filter((a) => isMine(a, who, ['emp', 'employee', 'staff', 'name']))
+  const attToday = att.find((a) => toISO(a.date) === today)
+  const monthAtt = att.filter((a) => inRange(toISO(a.date), R.from, R.to))
+  const present = monthAtt.filter((a) => a.inTime || /present|late|half/i.test(String(a.status))).length
+  const hours = Math.round(sum(monthAtt, 'hours') * 10) / 10
+  const { tasks, tasksDone, updatesLeft } = myDay(data, user, who, today, 2)
+  const pendingLeaves = data.staff_leaves.filter((l) => isMine(l, who, ['emp', 'employee', 'name']) && /pending/i.test(String(l.status))).length
+  const monthTasks = data.daily_tasks.filter((x) => (String(x.assignedToId) === String(user?.id) || isMine(x, who, ['assignedTo'])) && inRange(toISO(x.date), R.from, R.to))
+  const approved = monthTasks.filter((x) => x.review === 'Approved' || x.status === 'Approved').length
+  return {
+    kpis: [
+      { id: 'd-tasks', label: "Today's Tasks Done", text: `${tasksDone} / ${tasks.length}`, icon: 'service', accent: 'indigo', sub: tasks.length ? (tasksDone === tasks.length ? 'All submitted' : `${tasks.length - tasksDone} left`) : 'None assigned' },
+      { id: 'd-att', label: 'Checked In Today', text: attToday?.inTime || '—', icon: 'attendance', accent: 'emerald', sub: attToday?.outTime ? `Out ${attToday.outTime}` : attToday ? 'On shift' : 'Not checked in' },
+      { id: 'd-days', label: 'Present This Month', value: present, icon: 'time', accent: 'cyan', sub: `${hours} h worked` },
+      { id: 'd-approved', label: 'Tasks Approved (Month)', value: approved, icon: 'target', accent: 'violet', sub: `${monthTasks.length} assigned this month` },
+    ],
+    performance: null,
+    incentive: null,
+    myPending: [
+      { work: 'Tasks still to submit', count: tasks.length - tasksDone, amount: 0, page: 'daily-tasks' },
+      { work: 'Daily updates still due today', count: updatesLeft, amount: 0, page: 'staff' },
+      { work: 'Leave requests pending', count: pendingLeaves, amount: 0, page: 'staff' },
+    ],
+  }
+}
+
 /* ---------- TEAM (admin / super-admin ke liye) ---------- */
 function computeTeam(data, R, today) {
   const monthReports = data.staff_reports.filter((r) => inRange(toISO(r.date), R.from, R.to))
@@ -290,7 +406,8 @@ function computeTeam(data, R, today) {
 }
 
 /* ---------- hook ---------- */
-export function useMyDashboardData(currentUser) {
+// opts.sales: the employee is a salesperson (numbers from the Sales Portal).
+export function useMyDashboardData(currentUser, opts = {}) {
   const [raw, setRaw] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -320,12 +437,14 @@ export function useMyDashboardData(currentUser) {
     const R = monthRange()
     const today = localISO(new Date())
     return {
-      employee: computeEmployee(raw, who, R, today),
+      employee: { ...computeEmployee(raw, who, R, today),
+        // Real work numbers replace the old typed-report ones.
+        ...(opts.sales ? computeSales(raw, currentUser, who, R, today) : computeStaff(raw, currentUser, who, R, today)) },
       team: computeTeam(raw, R, today),
       rangeLabel: R.label,
       today,
     }
-  }, [raw, currentUser])
+  }, [raw, currentUser, opts.sales])
 
   return { ...(computed || {}), loading, error, reload: load }
 }

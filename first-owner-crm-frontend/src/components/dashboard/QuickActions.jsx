@@ -26,7 +26,8 @@ export default function QuickActions({ actions, onNavigate, title = 'My Quick Ac
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+      {/* Cards share the row evenly, so a short list does not leave an empty gap on the right */}
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
         {actions.map((a, i) => {
           const Icon = a.icon
           return (
@@ -38,8 +39,9 @@ export default function QuickActions({ actions, onNavigate, title = 'My Quick Ac
               whileHover={{ y: -4, scale: 1.03 }}
               whileTap={{ scale: 0.96 }}
               onClick={() => onNavigate?.(a.page)}
-              className={`glass shine flex flex-col items-start gap-2.5 rounded-2xl p-3.5 text-left transition-colors ${
-                a.primary ? 'bg-gradient-to-br from-brand-600 to-accent-500 text-white shadow-lg' : 'text-slate-700 hover:text-brand-600'
+              // The primary card must not get `glass`: its white background would hide the gradient (white text on white).
+              className={`shine flex flex-col items-start gap-2.5 rounded-2xl p-3.5 text-left transition-colors ${
+                a.primary ? 'bg-gradient-to-br from-brand-600 to-accent-500 text-white shadow-lg' : 'glass text-slate-700 hover:text-brand-600'
               }`}
             >
               <span
@@ -50,6 +52,7 @@ export default function QuickActions({ actions, onNavigate, title = 'My Quick Ac
                 <Icon size={16} strokeWidth={2.2} />
               </span>
               <span className="text-[12.5px] font-extrabold leading-tight">{a.label}</span>
+              {a.hint && <span className={`-mt-1.5 text-[11px] font-medium ${a.primary ? 'text-white/75' : 'text-slate-400'}`}>{a.hint}</span>}
             </motion.button>
           )
         })}

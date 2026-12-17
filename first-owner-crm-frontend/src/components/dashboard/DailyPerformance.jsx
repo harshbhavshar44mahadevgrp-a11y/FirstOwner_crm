@@ -26,7 +26,7 @@ function Bar({ row, max, index }) {
   return (
     <div className="grid grid-cols-[minmax(130px,1.1fr)_auto_3fr] items-center gap-3">
       <span className="truncate text-[12.5px] font-bold text-slate-600">{row.label}</span>
-      <span className="tnum w-16 text-right text-[12px] font-bold text-slate-400">{row.value} calls</span>
+      <span className="tnum w-16 text-right text-[12px] font-bold text-slate-400">{row.value} {row.unit || 'calls'}</span>
       <div className="h-2.5 overflow-hidden rounded-full bg-slate-400/15">
         <motion.div
           initial={{ width: 0 }}
@@ -57,10 +57,10 @@ export default function DailyPerformance({ perf, onNavigate, subtitle, page = 's
           </div>
           <div>
             <h2 className="text-[18px] font-extrabold tracking-tight text-slate-800">
-              Daily Reporting <span className="text-gradient">Performance</span>
+              {perf.title || <>Daily Reporting <span className="text-gradient">Performance</span></>}
             </h2>
             <p className="mt-0.5 text-[12px] font-medium text-slate-500">
-              {subtitle || (perf.submitted
+              {subtitle || perf.subtitleText || (perf.submitted
                 ? <>Report date · <span className="font-bold text-brand-600">{perf.isToday ? 'Today' : perf.date}</span></>
                 : "Today's daily report has not been submitted yet.")}
             </p>
@@ -69,19 +69,21 @@ export default function DailyPerformance({ perf, onNavigate, subtitle, page = 's
         <motion.button
           whileHover={{ y: -2, scale: 1.02 }}
           whileTap={{ scale: 0.96 }}
-          onClick={() => onNavigate?.(page)}
+          onClick={() => onNavigate?.(perf.page || page)}
           className="glass shine flex items-center gap-2 self-start rounded-2xl px-4 py-2.5 text-[13px] font-bold text-slate-600 transition-colors hover:text-brand-600"
         >
-          Open Daily Reporting <ArrowUpRight size={15} />
+          {perf.cta || 'Open Daily Reporting'} <ArrowUpRight size={15} />
         </motion.button>
       </div>
 
       {/* Din ke total */}
       <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {perf.stats ? perf.stats.map((x) => <Stat key={x.label} label={x.label} value={x.value} suffix={x.suffix} />) : <>
         <Stat label="Total Calls" value={perf.totals.calls} />
         <Stat label="Leads" value={perf.totals.leads} />
         <Stat label="Orders" value={perf.totals.orders} />
         <Stat label="Closing" value={perf.totals.closing} suffix="%" />
+        </>}
       </div>
 
       {/* Conversion ratios */}

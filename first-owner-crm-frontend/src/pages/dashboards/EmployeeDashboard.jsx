@@ -10,7 +10,7 @@ import TodayTasksPanel from '../../components/dashboard/TodayTasksPanel'
 import ShiftPanel from '../../components/sales/ShiftPanel'
 import { isSalesRole } from '../../data/roles'
 import {
-  UserPlus, PhoneCall, BookMarked, Users, CalendarCheck, FileBarChart, Route, UserRound,
+  UserPlus, PhoneCall, BookMarked, Users, CalendarCheck, FileBarChart, Route, UserRound, ListChecks,
 } from 'lucide-react'
 
 /*
@@ -18,20 +18,22 @@ import {
  * Company ka paisa (expense, net cash, account balance, owner capital) yahan
  * kabhi nahi dikhta; sab kuch logged-in employee ke naam par filter hota hai.
  */
+// `sales`: true = salespeople only, false = everyone else, unset = all.
 const ACTIONS = [
-  { id: 'add-lead',   label: '+ Add Lead',      page: 'bde-desk',       icon: UserPlus,      primary: true },
-  { id: 'my-leads',   label: 'My Leads',        page: 'bde-desk',       icon: PhoneCall,     grad: 'from-fuchsia-500 to-pink-500' },
+  { id: 'portal',     label: 'Open Sales Portal', page: 'bde-desk',     icon: PhoneCall,     primary: true, sales: true },
+  { id: 'tasks',      label: 'Daily Work Tasks', page: 'daily-tasks',   icon: ListChecks,    grad: 'from-amber-500 to-orange-500' },
   { id: 'customer',   label: 'Customers',       page: 'customer',       icon: Users,         grad: 'from-emerald-500 to-teal-500' },
-  { id: 'reporting',  label: 'Daily Reporting', page: 'staff',          icon: FileBarChart,  grad: 'from-violet-500 to-purple-500' },
+  { id: 'my-work',    label: 'My Work',         page: 'staff',          icon: FileBarChart,  grad: 'from-violet-500 to-purple-500', hint: 'Updates, leave, attendance' },
   { id: 'profile',    label: 'My Profile',      page: 'my-profile',     icon: UserRound,     grad: 'from-slate-500 to-slate-600' },
 ]
 
 export default function EmployeeDashboard({ onNavigate }) {
   const { currentUser, canAccess, subRole } = useAuth()
-  const d = useMyDashboardData(currentUser)
+  const sales = isSalesRole(subRole)
+  const d = useMyDashboardData(currentUser, { sales })
   const e = d.employee
 
-  const actions = ACTIONS.filter((a) => canAccess(a.page))
+  const actions = ACTIONS.filter((a) => canAccess(a.page) && (a.sales === undefined || a.sales === sales))
   // Staff module employee ko allowed nahi hai — un buttons ko profile par bhejo
   const staffPage = canAccess('staff') ? 'staff' : 'my-profile'
 
@@ -42,7 +44,7 @@ export default function EmployeeDashboard({ onNavigate }) {
         roleId="employee"
         loading={d.loading}
         onReload={d.reload}
-        subtitle={`Your data only · ${d.rangeLabel || 'This Month'} · Your leads, calls and attendance.`}
+        subtitle={`Your data only · ${d.rangeLabel || 'This Month'} · ${sales ? 'Your Sales Portal leads, follow-ups and target.' : 'Your tasks, updates and attendance.'}`}
       />
 
       {d.error && (
@@ -62,14 +64,16 @@ export default function EmployeeDashboard({ onNavigate }) {
         {(e?.kpis || []).map((kpi, i) => <StatCard key={kpi.id} kpi={kpi} index={i} />)}
       </div>
 
-      <DailyPerformance perf={e?.performance} onNavigate={onNavigate} page={staffPage} />
+      {e?.performance && <DailyPerformance perf={e.performance} onNavigate={onNavigate} page={staffPage} />}
 
       <QuickActions actions={actions} onNavigate={onNavigate} />
 
       {/* Attendance + target side by side */}
-      <div className="mx-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <TargetProgress inc={e?.incentive} />
-      </div>
+      {e?.incentive && (
+        <div className="mx-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <TargetProgress inc={e.incentive} />
+        </div>
+      )}
 
       <div className="mx-6 grid grid-cols-1 gap-4">
         <MyPendingWork rows={e?.myPending} onNavigate={onNavigate} />
