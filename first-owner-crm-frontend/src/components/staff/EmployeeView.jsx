@@ -262,6 +262,11 @@ export default function EmployeeView({ onNavigate }) {
       if (!v.name?.trim()) return toast('Enter the employee name', 'error')
       if (!username) return toast('Enter a login username', 'error')
       if (password.length < 8) return toast('Login password must be at least 8 characters', 'error')
+      // Same checks the server makes on the employee card, BEFORE any login is
+      // created — a refused card used to leave a half-made login behind.
+      if (!!v.shiftStart !== !!v.shiftEnd) return toast('Pick both a start and an end time, or leave both as Not set', 'error')
+      if (v.shiftStart && v.shiftEnd <= v.shiftStart) return toast('The end time must be after the start time', 'error')
+      if ((users || []).some((u) => String(u.username || '').toLowerCase() === username)) return toast(`The username "${username}" is already taken`, 'error')
       // Plain password kabhi staff row me nahi jaata — sirf auth API ko.
       const { password: _pw, ...staffValues } = v
       const payload = {
@@ -289,7 +294,14 @@ export default function EmployeeView({ onNavigate }) {
         status: v.status || 'Active',
         salary,
       })
-      await add({ ...payload, id: created?.id || undefined })
+      // If the employee card is refused, remove the login just created so the
+      // username is free again and no half-made profile is left.
+      try {
+        await add({ ...payload, id: created?.id || undefined })
+      } catch (e) {
+        if (created?.id) await deleteUser(created.id).catch(() => {})
+        throw e
+      }
 
       setAddOpen(false)
       // Shown once, in a dialog that stays until closed (the password is never shown again).

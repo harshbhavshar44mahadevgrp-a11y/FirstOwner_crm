@@ -343,7 +343,10 @@ export async function POST(req: NextRequest) {
         try {
           const { deleteRow } = await import("@/lib/crmStore");
           const staff = await readAllAsync<any>("crm_staff");
-          for (const s of staff.filter((r) => String(r.id) === String(g.id) || (r.username && norm(r.username) === norm(g.username)) || norm(r.name) === norm(g.name))) {
+          // Match by name only when no other login keeps that name — otherwise
+          // deleting a duplicate login would remove the real person's card.
+          const nameFree = !next.some((y) => norm(y.name) === norm(g.name));
+          for (const s of staff.filter((r) => String(r.id) === String(g.id) || (r.username && norm(r.username) === norm(g.username)) || (nameFree && !r.username && norm(r.name) === norm(g.name)))) {
             await deleteRow("staff", String(s.id), actor.name || actor.username);
           }
         } catch (e) { console.error("auth: staff delete fail", e); }

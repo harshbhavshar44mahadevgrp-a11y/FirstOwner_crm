@@ -5,6 +5,7 @@ import {
   User, AtSign, Lock, Phone, Mail, X, Check, AlertTriangle, KeyRound, Eye, EyeOff, Briefcase, Wallet,
 } from 'lucide-react'
 import { useAuth } from '../context/Auth'
+import { useCrmCollection } from '../lib/useCrmCollection'
 import { ROLES, ROLE_ORDER } from '../data/roles'
 import CountUp from '../components/CountUp'
 import Select from '../components/ui/Select'
@@ -240,6 +241,21 @@ export default function UserManagement() {
 
   const flash = (m) => { setToast(m); setTimeout(() => setToast(''), 2200) }
 
+  // Logins left behind by a failed "Add Employee": no employee card, and
+  // another login has the same name. Tagged so they are easy to delete.
+  const { rows: staffRows } = useCrmCollection('staff')
+  const leftover = useMemo(() => {
+    const low = (x) => String(x || '').trim().toLowerCase()
+    const set = new Set()
+    for (const u of users) {
+      if (u.role === 'super-admin') continue
+      const hasCard = (staffRows || []).some((s) => String(s.id) === String(u.id) || (s.username && low(s.username) === low(u.username)))
+      const twin = users.some((o) => o.id !== u.id && low(o.name) === low(u.name))
+      if (!hasCard && twin) set.add(String(u.id))
+    }
+    return set
+  }, [users, staffRows])
+
   const usernameTaken = (uname, selfId) =>
     users.some((u) => u.username.toLowerCase() === uname.toLowerCase() && u.id !== selfId)
 
@@ -390,6 +406,7 @@ export default function UserManagement() {
                         <div className="flex items-center gap-1.5 text-slate-600">
                           <AtSign size={12} className="text-slate-400" />
                           <span className="truncate text-[12.5px] font-semibold">{u.username}</span>
+                          {leftover.has(String(u.id)) && <span className="shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700" title="Same name as another login and no employee card — likely left by a failed Add Employee">No employee card</span>}
                         </div>
                         {/* Role */}
                         <div>
