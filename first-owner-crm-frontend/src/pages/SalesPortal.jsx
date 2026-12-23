@@ -18,6 +18,7 @@ import { isSalesRole } from '../data/roles'
 import { LeadImportPanel, useImportQueue, readLeadFile } from '../components/sales/LeadImport'
 import { ShiftHero, NextUp, FloorBoard, Confetti, useCrossing, StatusDot, hhmm, hm12 } from '../components/sales/SalesFloor'
 import MetaLeadsList from '../components/sales/MetaLeads'
+import DeletedLeads from '../components/sales/DeletedLeads'
 import QuotationModal from '../components/leads/QuotationModal'
 import { quotationRow, quoteForLead } from '../data/quotation'
 import { fetchNewMetaLeads } from '../lib/metaLeads'
@@ -147,6 +148,8 @@ const SECTIONS = [
   { id: 'targets', label: 'Targets', tint: '#fde4c8', boss: true },
   { id: 'wrapups', label: 'Wrap-ups', tint: '#e4f1d4' },
   { id: 'history', label: 'History', tint: '#dfe7ff' },
+  // Recycle Bin for Sales Portal leads (last 30 days)
+  { id: 'deleted', label: 'Deleted', tint: '#ece8e1', superOnly: true },
 ]
 
 /* Big two-tone uppercase headline, the website's signature. */
@@ -765,7 +768,7 @@ export default function SalesPortal({ onExit, onNavigate }) {
   const { currentUser, subRole, logout, users, teamOf } = useAuth()
   const work = useWorkSession() || {}
   const { rows: staff } = useCrmCollection('staff')
-  const { rows: allRows, setRows: setLeadRows, loading, add, update, remove } = useCrmCollection('bde_leads')
+  const { rows: allRows, setRows: setLeadRows, loading, add, update, remove, reload: reloadLeads } = useCrmCollection('bde_leads')
   // Meta leads not yet assigned (metaPool) are nobody's: kept off every board and count.
   const rows = useMemo(() => allRows.filter((r) => !r.metaPool), [allRows])
   const pool = useMemo(() => allRows.filter((r) => r.metaPool)
@@ -801,7 +804,9 @@ export default function SalesPortal({ onExit, onNavigate }) {
   const [wrapFor, setWrapFor] = useState(null) // { mode: 'end' } | { mode: 'wrap', id, date }
 
   const mine = useMemo(() => rows.filter((r) => String(r.bdeId) === String(currentUser?.id)), [rows, currentUser])
-  const scope = isBoss ? rows : mine
+  // Boss with a salesperson picked: every section (Today, Leads, Meetings,
+  // Follow-ups) shows only that person's leads.
+  const scope = useMemo(() => (isBoss ? (person ? rows.filter((r) => String(r.bdeId || r.bdeName) === person) : rows) : mine), [isBoss, person, rows, mine])
   // Today's tasks the admin assigned (plus older ones still open) replace the fixed daily target.
   const myTasks = useMemo(() => taskRows.filter((x) => String(x.assignedToId) === String(currentUser?.id)
     && (x.date === t || (x.date < t && !TASK_DONE.includes(x.status)))), [taskRows, currentUser, t])
@@ -1141,6 +1146,40 @@ export default function SalesPortal({ onExit, onNavigate }) {
     meta: pool.length,
   }
 
+  /* Super admin: pick one BDE to see their work. Everyone on the sales team is
+   * listed (even with no leads yet), plus anyone else who still owns leads. */
+  const bdeChoices = useMemo(() => {
+    const count = new Map()
+    for (const r of rows) { const k = String(r.bdeId || r.bdeName); count.set(k, (count.get(k) || 0) + 1) }
+    const list = salesUsers.map((u) => ({ key: String(u.id), name: u.name, n: count.get(String(u.id)) || 0 }))
+    for (const [k, n] of sellers) if (!list.some((x) => x.key === k)) list.push({ key: k, name: n, n: count.get(k) || 0 })
+    return list.sort((a, b) => a.name.localeCompare(b.name))
+  }, [rows, salesUsers, sellers])
+  const pickedName = bdeChoices.find((b) => b.key === person)?.name
+  const needsPick = isSuper && !person && ['leads', 'meetings', 'followups'].includes(section)
+  const BdePicker = isSuper && ['today', 'leads', 'meetings', 'followups'].includes(section) && (
+    <div className="mb-6 rounded-[24px] bg-white p-4 shadow-sm ring-1 ring-ink/5">
+      <p className="mb-3 text-[12px] font-semibold uppercase tracking-[0.1em] text-ink-400">
+        {person ? <>Showing <span className="text-ink">{pickedName || 'one BDE'}</span>'s work</> : 'Select a BDE to see their leads and work'}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {bdeChoices.map((b) => (
+          <button key={b.key} onClick={() => setPerson(b.key === person ? '' : b.key)} aria-pressed={b.key === person}
+            className={`rounded-full px-4 py-2 text-[14px] font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-300 ${b.key === person ? 'bg-ink text-cream' : 'bg-cream text-ink hover:bg-sand'}`}>
+            {b.name}<span className={`ml-1.5 text-[12px] tabular-nums ${b.key === person ? 'text-cream/60' : 'text-ink-400'}`}>{b.n}</span>
+          </button>
+        ))}
+        {person && <button onClick={() => setPerson('')} className="rounded-full px-4 py-2 text-[14px] font-semibold text-ink-400 hover:text-ink">Clear · all BDEs</button>}
+      </div>
+    </div>
+  )
+  const PickFirst = (
+    <div className="rounded-[24px] bg-white px-6 py-12 text-center shadow-sm ring-1 ring-ink/5">
+      <p className="text-[16px] font-semibold">Select a BDE above</p>
+      <p className="mt-1 text-[14px] text-ink-400">Their leads, meetings and follow-ups show here.</p>
+    </div>
+  )
+
   const Filters = (
     <div className="flex flex-wrap items-center gap-2">
       <label className="flex min-w-[220px] flex-1 items-center gap-2 rounded-full bg-white px-4 py-2.5 shadow-sm ring-1 ring-ink/5 focus-within:ring-4 focus-within:ring-brand-300">
@@ -1153,7 +1192,7 @@ export default function SalesPortal({ onExit, onNavigate }) {
           {INDUSTRIES.map((i) => <option key={i} value={i}>{i}</option>)}
         </Select>
       </div>
-      {isBoss && (
+      {isBoss && !isSuper && (
         <div className="w-[190px]">
           <Select value={person} onChange={(e) => setPerson(e.target.value)} ariaLabel="Filter by salesperson" className="rounded-full bg-white px-4 py-2.5 text-[14px] font-semibold text-ink shadow-sm ring-1 ring-ink/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">
             <option value="">All salespeople</option>
@@ -1221,6 +1260,7 @@ export default function SalesPortal({ onExit, onNavigate }) {
             <Banner text="Your shift closes automatically at 6:00 PM. Fill your wrap-up and end the shift now." action="End shift" onClick={() => setWrapFor({ mode: 'end' })} />
           </div>
         )}
+        {BdePicker}
         <AnimatePresence mode="wait">
           <motion.div key={section} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} className="space-y-7">
 
@@ -1266,8 +1306,8 @@ export default function SalesPortal({ onExit, onNavigate }) {
                   {isBoss && <PillBtn icon={Download} onClick={exportLeads}>Export</PillBtn>}
                   {isSeller && !isBoss && <InkBtn onClick={() => setAddOpen(true)}>Add lead</InkBtn>}
                 </Headline>
-                {Filters}
-                {loading ? <p className="text-[14px] text-ink-400">Loading leads…</p> : <LeadsBoard rows={filtered} showBde={isBoss} onOpen={openDetail} onMove={handleMove} />}
+                {needsPick ? PickFirst : Filters}
+                {needsPick ? null : loading ? <p className="text-[14px] text-ink-400">Loading leads…</p> : <LeadsBoard rows={filtered} showBde={isBoss} onOpen={openDetail} onMove={handleMove} />}
                 {isSeller && !isBoss && (
                   <LeadImportPanel
                     queue={importQ.queue}
@@ -1301,27 +1341,38 @@ export default function SalesPortal({ onExit, onNavigate }) {
               </>
             )}
 
+            {section === 'deleted' && isSuper && (
+              <>
+                <Headline a="Deleted" b="leads." sub="Sales Portal leads deleted in the last 30 days. Restore puts a lead back on its BDE's board exactly as it was." />
+                <DeletedLeads toast={toast} onRestored={() => reloadLeads?.()} />
+              </>
+            )}
+
             {section === 'meetings' && (
               <>
                 <Headline a="Meetings" b="booked." sub="Every meeting with a date and time, soonest first.">
                   <InkBtn icon={CalendarDays} onClick={() => setMeetOpen(true)}>Schedule meeting</InkBtn>
                 </Headline>
-                {Filters}
+                {needsPick ? PickFirst : Filters}
+                {!needsPick && (<>
                 <AgendaGroup title="Needs an outcome" tone="bg-rose-500" items={meetings.past} showBde={isBoss} onOpen={openDetail} when={(r) => shortDate(meetingDay(r))} />
                 <AgendaGroup title="Today" tone="bg-logo-teal" items={meetings.today} showBde={isBoss} onOpen={openDetail} when={(r) => String(r.meetingAt).slice(11, 16)} empty="No meetings today. Schedule one from any open lead." />
                 <AgendaGroup title="Tomorrow" tone="bg-brand-500" items={meetings.tomorrow} showBde={isBoss} onOpen={openDetail} when={(r) => String(r.meetingAt).slice(11, 16)} />
                 <AgendaGroup title="This week" tone="bg-accent-500" items={meetings.week} showBde={isBoss} onOpen={openDetail} when={(r) => shortDate(meetingDay(r))} />
                 <AgendaGroup title="Later" tone="bg-slate-400" items={meetings.later} showBde={isBoss} onOpen={openDetail} when={(r) => shortDate(meetingDay(r))} />
+                </>)}
               </>
             )}
 
             {section === 'followups' && (
               <>
                 <Headline a="Follow-ups" b="due." sub="Call or WhatsApp straight from the list. Open a lead to log what happened and set the next date." />
-                {Filters}
+                {needsPick ? PickFirst : Filters}
+                {!needsPick && (<>
                 <AgendaGroup title="Overdue" tone="bg-rose-500" items={follow.overdue} showBde={isBoss} onOpen={openDetail} when={(r) => shortDate(r.nextFollowUp)} />
                 <AgendaGroup title="Today" tone="bg-accent-500" items={follow.today} showBde={isBoss} onOpen={openDetail} when={() => 'Today'} empty="Nothing due today." />
                 <AgendaGroup title="Next 7 days" tone="bg-brand-500" items={follow.upcoming} showBde={isBoss} onOpen={openDetail} when={(r) => shortDate(r.nextFollowUp)} />
+                </>)}
               </>
             )}
 

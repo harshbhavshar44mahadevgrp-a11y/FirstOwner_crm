@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { actorFromRequest, withCors, crmOptions } from "@/lib/crmAuth";
-import { readAll, writeAll } from "@/lib/db";
-import { isCrmCollection, createRow } from "@/lib/crmStore";
+import { readAllAsync, writeAllAsync } from "@/lib/db";
+import { isCrmCollection, restoreRow } from "@/lib/crmStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,17 +30,18 @@ const bad = (error: string, status = 400) =>
   NextResponse.json({ ok: false, error }, { status });
 
 // 30 din se purani entries hata ke jo bachi wapas likhta hai
-function loadFresh() {
+// Async (cloud) reads: the sync read can be a stale copy on a cold Vercel lambda.
+async function loadFresh() {
   const cutoff = Date.now() - KEEP_DAYS * 86400000;
-  const all = readAll<any>(COL);
+  const all = await readAllAsync<any>(COL);
   const fresh = all.filter((t) => new Date(t.deletedAt).getTime() >= cutoff);
-  if (fresh.length !== all.length) writeAll(COL, fresh, all);
+  if (fresh.length !== all.length) await writeAllAsync(COL, fresh, all);
   return fresh;
 }
 
 export async function GET(req: NextRequest) {
   if (!((a) => a && (a.role === "admin" || a.role === "super-admin"))(await actorFromRequest(req))) return withCors(req, bad("Admins only.", 403));
-  return withCors(req, NextResponse.json({ ok: true, items: loadFresh() }));
+  return withCors(req, NextResponse.json({ ok: true, items: await loadFresh() }));
 }
 
 export async function POST(req: NextRequest) {
@@ -48,18 +49,16 @@ export async function POST(req: NextRequest) {
   try {
     const b = await req.json().catch(() => ({}));
     const op = String(b?.op || "");
-    const items = readAll<any>(COL);
+    const items = await readAllAsync<any>(COL);
 
     if (op === "restore") {
       const id = String(b?.id || "");
       const entry = items.find((t) => String(t.id) === id);
       if (!entry) return withCors(req, bad("not found", 404));
       if (!isCrmCollection(entry.collection)) return withCors(req, bad("Cannot restore to that section"));
-      // Original row ko dobara create karte hain (naya id milta hai — purana
-      // reference toot chuka hoga, par data poora wapas aa jata hai).
-      const { id: _oldId, ...data } = entry.row || {};
-      const row = await createRow(entry.collection, data);
-      writeAll(COL, items.filter((t) => String(t.id) !== id), items);
+      // Same id and createdAt as before the delete.
+      const row = await restoreRow(entry.collection, entry.row || {});
+      await writeAllAsync(COL, items.filter((t) => String(t.id) !== id), items);
       return withCors(req, NextResponse.json({ ok: true, restoredTo: entry.collection, row }));
     }
 
@@ -67,12 +66,12 @@ export async function POST(req: NextRequest) {
       const id = String(b?.id || "");
       const next = items.filter((t) => String(t.id) !== id);
       if (next.length === items.length) return withCors(req, bad("not found", 404));
-      writeAll(COL, next, items);
+      await writeAllAsync(COL, next, items);
       return withCors(req, NextResponse.json({ ok: true }));
     }
 
     if (op === "empty") {
-      writeAll(COL, [], items);
+      await writeAllAsync(COL, [], items);
       return withCors(req, NextResponse.json({ ok: true }));
     }
 

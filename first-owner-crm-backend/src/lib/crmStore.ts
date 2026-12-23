@@ -185,6 +185,17 @@ export async function createRow(c: CrmCollection, data: Record<string, any>): Pr
   return row;
 }
 
+/** Put a row from the Recycle Bin back exactly as it was (same id and
+ * createdAt), so a restored lead does not look like a new one. */
+export async function restoreRow(c: CrmCollection, row: Record<string, any>): Promise<CrmRow> {
+  const rows = await loadRowsAsync(c);
+  const back: CrmRow = { ...row, id: String(row.id || genId(`${c}_`)), updatedAt: new Date().toISOString() } as CrmRow;
+  const idx = rows.findIndex((r) => String(r.id) === back.id);
+  if (idx !== -1) rows[idx] = back; else rows.unshift(back);
+  await saveRowsAsync(c, rows);
+  return back;
+}
+
 export async function updateRow(c: CrmCollection, id: string, patch: Record<string, any>): Promise<CrmRow | null> {
   const rows = await loadRowsAsync(c);
   const i = rows.findIndex((r) => String(r.id) === String(id));
